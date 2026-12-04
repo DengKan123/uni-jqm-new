@@ -1,0 +1,16 @@
+{
+  "name": "zego-uniapp-webrtc",
+  "version": "3.11.1",
+  "description": "zego webrtc sdk",
+  "main": "./ZegoExpressWebUniAppWrapper.js",
+  "typings": "./sdk/src/webrtc/zego.uniapp.web.d",
+  "keywords": [
+    "sdk",
+    "zego",
+    "webrtc"
+  ],
+  "author": "zegodev",
+  "license": "ISC",
+  "dependencies": {
+  }
+}

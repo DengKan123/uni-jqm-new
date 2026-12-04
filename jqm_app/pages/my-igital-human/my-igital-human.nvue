@@ -1,0 +1,630 @@
+<template>
+	<view class="container">
+		<!-- 全屏数字人画面 -->
+		<view class="video-layer">
+			<zego-remote-view v-if="agentStreamId" :streamID="agentStreamId" class="video-full"></zego-remote-view>
+			<view v-else class="video-placeholder">
+				<text class="placeholder-text">{{ videoTip }}</text>
+			</view>
+		</view>
+
+		<!-- 顶部：名字 + 状态 + 设置 -->
+		<view class="top-bar">
+			<view class="name-box">
+				<text class="name-title">小吉</text>
+				<text class="name-sub">说话/点击按钮打断我</text>
+			</view>
+			<view class="setting-btn" @click="onSetting">
+				<text class="setting-icon">⚙</text>
+			</view>
+		</view>
+
+		<!-- 对话气泡：从下往上堆叠 -->
+		<view class="chat-list">
+			<view v-for="(m, i) in messages" :key="i" class="msg-row"
+				:class="m.role === 'user' ? 'msg-row-user' : 'msg-row-agent'">
+				<view class="bubble" :class="m.role === 'user' ? 'bubble-user' : 'bubble-agent'">
+					<text class="bubble-text"
+						:class="m.role === 'user' ? 'bubble-text-user' : 'bubble-text-agent'">{{ m.text }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 底部操作栏 -->
+		<view class="bottom-bar">
+			<view class="ctrl" @click="toggleMic">
+				<view class="ctrl-circle" :class="micOn ? 'ctrl-circle-active' : 'ctrl-circle-idle'">
+					<text class="ctrl-icon">🎤</text>
+				</view>
+				<text class="ctrl-label">{{ micOn ? '麦克风已开' : '麦克风已关' }}</text>
+			</view>
+			<view class="ctrl" @click="toggleMusic">
+				<view class="ctrl-circle" :class="musicOn ? 'ctrl-circle-active' : 'ctrl-circle-idle'">
+					<text class="ctrl-icon">🎵</text>
+				</view>
+				<text class="ctrl-label">{{ musicOn ? '音乐已开' : '音乐已关' }}</text>
+			</view>
+			<view class="ctrl" @click="interrupt">
+				<view class="ctrl-circle ctrl-circle-idle">
+					<text class="ctrl-icon">⏸</text>
+				</view>
+				<text class="ctrl-label">打断</text>
+			</view>
+			<view class="ctrl" @click="hangup">
+				<view class="ctrl-circle ctrl-circle-hangup">
+					<text class="ctrl-icon">📞</text>
+				</view>
+				<text class="ctrl-label">挂断</text>
+			</view>
+		</view>
+
+		<!-- 未通话时：开始浮层 -->
+		<view v-if="!isRoomConnected" class="start-mask" @click="startCall">
+			<view class="start-btn">
+				<text class="start-btn-text">开始数字人通话</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script>
+	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine';
+	import ZegoRemoteView from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue';
+	import {
+		getZegoToken,
+		startDigitalHuman,
+		stopAgent,
+		sendAgentTts
+	} from "@/api/zegoApi.js"
+
+	export default {
+		components: {
+			ZegoRemoteView
+		},
+		data() {
+			return {
+				engine: null,
+				userId: "user_app_001",
+				roomId: "room_app_001",
+				userStreamId: "stream_user_app_001",
+				token: "",
+				agentInstanceId: "",
+				agentStreamId: "",
+				appID: 257451127,
+				digital_human_id: "63c3aa64-1d80-4b04-a0be-1c65614eb7eb",
+				config_id: "web",
+				isRoomConnected: false,
+				isPublishing: false,
+				hasPublished: false,
+				playing: false,
+				playTimer: null,
+				micOn: true,
+				musicOn: false,
+				scrollToView: "",
+				// 对话气泡：由语音字幕/后端推送驱动，暂为空
+				messages: [],
+				debugLog: [],
+				lastSoundLog: 0,
+				videoTip: "点击“开始数字人通话”"
+			}
+		},
+		onUnload() {
+			this.stopCall()
+		},
+		methods: {
+			// ================= 日志 =================
+			log(...args) {
+				console.log(...args)
+				const line = args.map(a => (typeof a === 'object' ? JSON.stringify(a) : a)).join(' ')
+				this.debugLog.push(line)
+				if (this.debugLog.length > 40) this.debugLog.shift()
+			},
+
+			toast(title, duration = 2500) {
+				uni.showToast({
+					title: title,
+					icon: 'none',
+					duration: duration
+				})
+			},
+
+			// ================= 对话气泡 =================
+			pushMessage(role, text) {
+				this.messages.push({
+					role: role,
+					text: text
+				})
+				if (this.messages.length > 20) this.messages.shift()
+			},
+
+			// ================= 请求麦克风权限 =================
+			requestRecordPermission() {
+				return new Promise((resolve) => {
+					// #ifdef APP-PLUS
+					try {
+						plus.android.requestPermissions(
+							['android.permission.RECORD_AUDIO'],
+							(res) => {
+								const granted = res && res.granted && res.granted.length > 0
+								this.log('🎤 麦克风权限:', granted ? '已授权' : '未授权', JSON.stringify(res))
+								resolve(granted)
+							},
+							(err) => {
+								this.log('❌ 麦克风权限请求异常:', JSON.stringify(err))
+								resolve(false)
+							}
+						)
+					} catch (e) {
+						this.log('⚠️ 权限请求异常:', e && e.message ? e.message : JSON.stringify(e))
+						resolve(false)
+					}
+					// #endif
+					// #ifndef APP-PLUS
+					resolve(true)
+					// #endif
+				})
+			},
+
+			// ================= 引擎初始化 =================
+			async initEngine() {
+				this.log("【1】初始化引擎 | scenario: 7")
+				this.engine = await ZegoExpressEngine.createEngineWithProfile({
+					appID: this.appID,
+					scenario: 7
+				})
+				this.log("【2】引擎创建成功")
+
+				// 仅推麦克风音频：关闭摄像头采集，避免摄像头权限与多余视频上行
+				try {
+					await this.engine.enableCamera(false)
+					this.log("📷 已关闭摄像头采集（仅推音频）")
+				} catch (e) {}
+
+				this.engine.on('roomStateUpdate', (roomID, state, errorCode, extendedData) => {
+					this.log('🎯 roomStateUpdate:', roomID, '| state:', state, '| err:', errorCode)
+					if (state === 2 || state === 'CONNECTED' || state === 'LOGINED') {
+						this.isRoomConnected = true
+						this.log('✅ 房间 CONNECTED')
+					} else if (state === 0 || state === 'DISCONNECTED') {
+						this.isRoomConnected = false
+					}
+				})
+
+				this.engine.on('playerStateUpdate', (streamID, state, errorCode, extendedData) => {
+					this.log('🎬 playerStateUpdate | id:', streamID, '| state:', state, '| err:', errorCode)
+					if (state === 2 || state === 'PLAYING') {
+						this.playing = true
+					} else if (errorCode) {
+						this.toast(`拉流异常，错误码${errorCode}`)
+					}
+				})
+
+				this.engine.on('publisherStateUpdate', (streamID, state, errorCode, extendedData) => {
+					this.log('📤 publisherStateUpdate | id:', streamID, '| state:', state, '| err:', errorCode)
+					if (state === 2 || state === 'PUBLISHING') {
+						this.isPublishing = true
+						this.hasPublished = true
+					} else if (state === 1 || state === 'PUBLISH_REQUESTING') {
+						this.log('⏳ 推流请求中')
+					} else if (state === 0 || state === 'NO_PUBLISH') {
+						this.isPublishing = false
+					}
+					if (errorCode) this.log('❌ 推流错误码:', errorCode)
+				})
+
+				this.engine.on('roomStreamUpdate', (roomID, updateType, streamList) => {
+					this.log('📡 roomStreamUpdate:', updateType, JSON.stringify(streamList))
+					const isAdd = updateType === 'ADD' || updateType === 0
+					if (isAdd && streamList) {
+						for (let i = 0; i < streamList.length; i++) {
+							const item = streamList[i]
+							if (this.agentStreamId && item.streamID === this.agentStreamId) {
+								this.doPlay(item.streamID)
+							}
+						}
+					}
+				})
+
+				this.engine.on('soundLevelUpdate', (levels) => {
+					const now = Date.now()
+					if (now - this.lastSoundLog < 1000) return
+					this.lastSoundLog = now
+					this.log('🎙 麦克风电平:', JSON.stringify(levels))
+				})
+
+				this.log("【3】监听注册完毕")
+			},
+
+			// ================= 开始通话 =================
+			async startCall() {
+				try {
+					if (this.isRoomConnected) return this.toast("已经在通话中")
+					this.log("【开始通话】")
+					const micOk = await this.requestRecordPermission()
+					if (!micOk) {
+						this.videoTip = "麦克风未授权"
+						this.toast("麦克风未授权，请在系统设置里允许录音", 4000)
+						return
+					}
+					if (!this.engine) await this.initEngine()
+
+					this.agentStreamId = ""
+					this.agentInstanceId = ""
+					this.playing = false
+					this.hasPublished = false
+					this.isPublishing = false
+					this.videoTip = "正在连接…"
+
+					// 1. token
+					this.log("【4】请求 token")
+					const tokenRes = await getZegoToken(this.userId, this.roomId)
+					this.token = tokenRes && tokenRes.data && tokenRes.data.token
+					if (!this.token) return this.toast("token 为空！")
+
+					// 2. 登录房间
+					this.log("【5】loginRoom")
+					await this.engine.loginRoom(this.roomId, {
+						userID: this.userId,
+						userName: "App用户"
+					}, {
+						token: this.token
+					})
+					this.log("【6】loginRoom 完成")
+					this.isRoomConnected = true
+
+					// 3. 推流（App 原生自动采集麦克风）
+					this.log("【7】startPublishingStream | streamID:", this.userStreamId)
+					await this.engine.startPublishingStream(this.userStreamId)
+					this.hasPublished = true
+					this.log("【8】推流已发起")
+
+					// 确保麦克风采集开启且未被静音，并启动采集电平监测
+					// 注意：这些原生接口无回调 Promise，不能 await，否则会卡住后续流程
+					try {
+						const ec = this.engine.enableAudioCaptureDevice(true)
+						if (ec && typeof ec.catch === 'function') ec.catch(() => {})
+						const mp = this.engine.muteMicrophone(false)
+						if (mp && typeof mp.catch === 'function') mp.catch(() => {})
+						const sp = this.engine.startSoundLevelMonitor(100)
+						if (sp && typeof sp.catch === 'function') sp.catch(() => {})
+						this.engine.isMicrophoneMuted().then(m => this.log("🎤 麦克风静音状态:", m)).catch(
+							() => {})
+						this.log("🎤 麦克风已开启，电平监测已启动")
+					} catch (e) {
+						this.log("⚠️ 开启麦克风/电平监测异常:", e && e.message ? e.message : JSON.stringify(e))
+					}
+
+					// 4. 启动数字人
+					this.log("【9】启动数字人")
+					const agentRes = await startDigitalHuman({
+						digital_human_id: this.digital_human_id,
+						config_id: this.config_id,
+						user_id: this.userId,
+						room_id: this.roomId,
+						user_stream_id: this.userStreamId
+					})
+					this.log("【后端返回】code:", agentRes.code, '| msg:', agentRes.message)
+
+					if (agentRes.code !== 0 || !agentRes.agent_instance_id) {
+						this.videoTip = "数字人启动失败"
+						return this.toast("数字人启动失败")
+					}
+
+					this.agentInstanceId = agentRes.agent_instance_id
+					this.agentStreamId = agentRes.agent_stream_id
+					this.log('✅ agentInstanceId:', this.agentInstanceId, '| agentStreamId:', this.agentStreamId)
+					this.videoTip = "等待数字人画面…"
+
+					// 5. 延迟兜底拉流
+					if (this.playTimer) clearTimeout(this.playTimer)
+					this.playTimer = setTimeout(() => {
+						if (!this.playing && this.engine && this.agentStreamId) {
+							this.doPlay(this.agentStreamId)
+						}
+					}, 5000)
+				} catch (e) {
+					const msg = e && e.message ? e.message : JSON.stringify(e)
+					this.log("❌ 启动通话异常:", msg)
+					this.videoTip = "启动失败"
+					this.toast("启动失败:" + msg, 4000)
+				}
+			},
+
+			// ================= 拉流播放 =================
+			async doPlay(streamID) {
+				if (!streamID || this.playing || !this.engine) return
+				try {
+					this.log("▶️ startPlayingStream:", streamID)
+					await this.engine.startPlayingStream(streamID)
+					this.playing = true
+					this.videoTip = "数字人画面加载中…"
+					try {
+						if (typeof this.engine.muteSpeaker === 'function') this.engine.muteSpeaker(false)
+						if (typeof this.engine.setAudioRouteToSpeaker === 'function') this.engine.setAudioRouteToSpeaker(true)
+					} catch (e) {}
+					this.log("✅ startPlayingStream 调用成功")
+				} catch (e) {
+					const msg = e && e.message ? e.message : JSON.stringify(e)
+					this.log("❌ startPlayingStream 异常:", msg)
+				}
+			},
+
+			// ================= 底部操作 =================
+			toggleMic() {
+				this.micOn = !this.micOn
+				try {
+					if (this.engine && typeof this.engine.muteMicrophone === 'function') {
+						const p = this.engine.muteMicrophone(!this.micOn)
+						if (p && typeof p.catch === 'function') p.catch(() => {})
+					}
+				} catch (e) {}
+				this.toast(this.micOn ? "麦克风已开" : "麦克风已关")
+			},
+
+			toggleMusic() {
+				this.musicOn = !this.musicOn
+				// TODO: 数字人背景音乐开关需对接后端/SDK 接口
+				this.toast(this.musicOn ? "音乐已开" : "音乐已关")
+			},
+
+			interrupt() {
+				// TODO: 打断数字人播报需对接后端/SDK 接口；发送空 TTS 可尝试打断
+				this.toast("已打断数字人说话")
+			},
+
+			onSetting() {
+				this.toast("设置")
+			},
+
+			hangup() {
+				this.stopCall()
+			},
+
+			// ================= 结束通话 =================
+			async stopCall() {
+				if (this.playTimer) {
+					clearTimeout(this.playTimer)
+					this.playTimer = null
+				}
+
+				const engine = this.engine
+
+				try {
+					if (engine && this.agentStreamId) {
+						await engine.stopPlayingStream(this.agentStreamId)
+						this.log("⏹ stopPlayingStream 完成")
+					}
+				} catch (e) {}
+
+				try {
+					if (engine && this.hasPublished) {
+						await engine.stopPublishingStream()
+						this.log("⏹ stopPublishingStream 完成")
+					}
+				} catch (e) {}
+				this.hasPublished = false
+				this.isPublishing = false
+				this.playing = false
+
+				try {
+					if (this.agentInstanceId && stopAgent) {
+						await stopAgent(this.agentInstanceId)
+						this.log("⏹ 后端数字人已释放")
+					}
+				} catch (e) {}
+
+				try {
+					if (engine) await engine.logoutRoom(this.roomId)
+				} catch (e) {}
+
+				try {
+					ZegoExpressEngine.destroyEngine()
+				} catch (e) {}
+				this.engine = null
+
+				this.isRoomConnected = false
+				this.agentStreamId = ""
+				this.agentInstanceId = ""
+				this.videoTip = "点击“开始数字人通话”"
+				uni.showToast({
+					title: "通话结束",
+					icon: 'none'
+				})
+			}
+		}
+	}
+</script>
+
+<style>
+	.container {
+		flex: 1;
+		background-color: #000000;
+	}
+
+	/* 全屏视频层 */
+	.video-layer {
+		flex: 1;
+		background-color: #000000;
+		align-items: stretch;
+	}
+
+	.video-full {
+		flex: 1;
+	}
+
+	.video-placeholder {
+		flex: 1;
+		justify-content: center;
+		align-items: center;
+	}
+
+	.placeholder-text {
+		color: #FFFFFF;
+		font-size: 28rpx;
+	}
+
+	/* 顶部信息 */
+	.top-bar {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 750rpx;
+		padding-top: 70rpx;
+		align-items: center;
+	}
+
+	.name-box {
+		background-color: rgba(0, 0, 0, 0.28);
+		border-radius: 28rpx;
+		padding: 14rpx 40rpx;
+		align-items: center;
+	}
+
+	.name-title {
+		color: #FFFFFF;
+		font-size: 34rpx;
+		font-weight: bold;
+	}
+
+	.name-sub {
+		color: #FFFFFF;
+		font-size: 22rpx;
+		margin-top: 4rpx;
+	}
+
+	.setting-btn {
+		position: absolute;
+		top: 80rpx;
+		right: 30rpx;
+		width: 60rpx;
+		height: 60rpx;
+		justify-content: center;
+		align-items: center;
+	}
+
+	.setting-icon {
+		color: #333333;
+		font-size: 44rpx;
+	}
+
+	/* 对话气泡 */
+	/* 对话气泡：位于屏幕下半部，从下往上堆叠，超出中间的部分被裁切 */
+	.chat-list {
+		position: absolute;
+		left: 24rpx;
+		width: 702rpx;
+		top: 50%;
+		bottom: 250rpx;
+		justify-content: flex-end;
+		overflow: hidden;
+	}
+
+	.msg-row {
+		flex-direction: row;
+		margin-bottom: 16rpx;
+	}
+
+	.msg-row-user {
+		justify-content: flex-end;
+	}
+
+	.msg-row-agent {
+		justify-content: flex-start;
+	}
+
+	.bubble {
+		width: 560rpx;
+		padding: 18rpx 26rpx;
+		border-radius: 22rpx;
+	}
+
+	.bubble-user {
+		background-color: #2B7FFF;
+	}
+
+	.bubble-agent {
+		background-color: #FFFFFF;
+	}
+
+	.bubble-text {
+		font-size: 28rpx;
+		line-height: 42rpx;
+	}
+
+	.bubble-text-user {
+		color: #FFFFFF;
+	}
+
+	.bubble-text-agent {
+		color: #222222;
+	}
+
+	/* 底部操作栏 */
+	.bottom-bar {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+		width: 750rpx;
+		flex-direction: row;
+		justify-content: space-around;
+		padding-top: 20rpx;
+		padding-bottom: 50rpx;
+	}
+
+	.ctrl {
+		align-items: center;
+	}
+
+	.ctrl-circle {
+		width: 112rpx;
+		height: 112rpx;
+		border-radius: 56rpx;
+		justify-content: center;
+		align-items: center;
+	}
+
+	.ctrl-circle-active {
+		background-color: #8A8A8A;
+	}
+
+	.ctrl-circle-idle {
+		background-color: rgba(0, 0, 0, 0.28);
+	}
+
+	.ctrl-circle-hangup {
+		background-color: #FF3B30;
+	}
+
+	.ctrl-icon {
+		font-size: 50rpx;
+	}
+
+	.ctrl-label {
+		color: #FFFFFF;
+		font-size: 22rpx;
+		margin-top: 12rpx;
+	}
+
+	/* 开始浮层 */
+	.start-mask {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 750rpx;
+		bottom: 0;
+		justify-content: center;
+		align-items: center;
+		background-color: rgba(0, 0, 0, 0.35);
+	}
+
+	.start-btn {
+		background-color: #007AFF;
+		padding: 26rpx 70rpx;
+		border-radius: 50rpx;
+	}
+
+	.start-btn-text {
+		color: #FFFFFF;
+		font-size: 32rpx;
+	}
+</style>

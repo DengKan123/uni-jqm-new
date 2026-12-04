@@ -1,0 +1,113 @@
+const baseUrl = "https://api.r6978900.nyat.app:56641";
+// 1. 获取zego RTC token
+export function getZegoToken(userId, roomId) {
+	return new Promise((resolve, reject) => {
+		uni.request({
+			url: `${baseUrl}/ai/test/zego-token`,
+			method: "GET",
+			header: {
+				"Content-Type": "application/json"
+			},
+			data: {
+				userId,
+				roomId
+			},
+			success: res => {
+				if (res.statusCode === 200) {
+					resolve(res.data)
+				} else {
+					reject(res)
+				}
+			},
+			fail: err => reject(err)
+		})
+	})
+}
+// 2. 开始数字人视频通话 start-digital-human
+export function startDigitalHuman(params) {
+	console.log("=====API层收到入参params=====", params)
+	return new Promise((resolve, reject) => {
+		const sendBody = {
+			digital_human_id: params.digital_human_id,
+			config_id: params.config_id,
+			user_id: params.user_id,
+			room_id: params.room_id,
+			user_stream_id: params.user_stream_id
+		}
+		console.log("=====实际发给后端的body=====", sendBody)
+		uni.request({
+			url: `${baseUrl}/ai/test/start-digital-human`,
+			method: "POST",
+			header: {
+				"Content-Type": "application/json"
+			},
+			data: sendBody,
+			success: res => {
+				if (res.statusCode === 200) resolve(res.data)
+				else reject(res)
+			},
+			fail: err => reject(err)
+		})
+	})
+}
+//3. 开播数字人
+export function startLiveDigitalHuman(roomId) {
+	return new Promise((resolve, reject) => {
+		uni.request({
+			url: `${baseUrl}/ai/test/start-live-digital-human`,
+			method: "POST",
+			header: {
+				"Content-Type": "application/json"
+			},
+			data: {
+				roomId
+			},
+			success: res => {
+				if (res.statusCode === 200) resolve(res.data)
+				else reject(res)
+			},
+			fail: err => reject(err)
+		})
+	})
+}
+//4. 触发TTS播报
+export function sendAgentTts(instanceId, text) {
+	return new Promise((resolve, reject) => {
+		uni.request({
+			url: `${baseUrl}/ai/test/send-agent-instance-tts`,
+			method: "POST",
+			header: {
+				"Content-Type": "application/json"
+			},
+			data: {
+				agentInstanceId: instanceId,
+				text: text
+			},
+			success: res => {
+				if (res.statusCode === 200) resolve(res.data)
+				else reject(res)
+			},
+			fail: err => reject(err)
+		})
+	})
+}
+//5. 停止通话销毁智能体
+export function stopAgent(instanceId) {
+	return new Promise((resolve, reject) => {
+		uni.request({
+			url: `${baseUrl}/ai/test/stop`,
+			method: "POST",
+			header: {
+				"Content-Type": "application/json"
+			},
+			data: {
+				agentInstanceId: instanceId
+			},
+			success: res => {
+				if (res.statusCode === 200) resolve(res.data)
+				else reject(res)
+			},
+			fail: err => reject(err)
+		})
+	})
+}

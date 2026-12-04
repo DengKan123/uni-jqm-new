@@ -1,0 +1,62 @@
+{
+	"pages": [{
+			"path": "pages/community/community",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		}, {
+			"path": "pages/longin/longin",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		}, {
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "uni-app",
+				"disableScroll": true,
+				"navigationStyle": "custom"
+			}
+		},
+
+		{
+			"path": "pages/component/card-swiper",
+			"style": {
+				"disableScroll": true
+			}
+		},
+		{
+			"path": "pages/component/below-menu"
+		},
+		{
+			"path": "pages/my-igital-human/my-igital-human",
+			"style": {
+				"navigationStyle": "custom",
+				"disableScroll": true
+			}
+		},
+		{
+			"path": "pages/component/top-nav",
+			"style": {}
+		},
+		{
+			"path": "pages/web-human/web-human",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		},
+		{
+			"path": "pages/component/card-swiper-new",
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "RORO",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8"
+	}
+}
