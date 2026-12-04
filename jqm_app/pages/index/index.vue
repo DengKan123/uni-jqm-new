@@ -82,8 +82,14 @@
 				}
 			},
 			onTabChange(index) {
+				// 我的：打开登录页，不切换当前 tab 高亮（登录成功后 reLaunch 回首页）
+				if (index === 4) {
+					uni.navigateTo({
+						url: '/pages/login/login'
+					})
+					return
+				}
 				this.tabIndex = index
-				// tab跳转逻辑自行补充
 			}
 		}
 	}

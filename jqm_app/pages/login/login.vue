@@ -5,11 +5,12 @@
 		<!-- 品牌区 -->
 		<view class="brand">
 			<text class="logo">RORO</text>
-			<text class="slogan">随时有人懂你</text>
+			<text class="slogan">专属心灵栖息地</text>
 		</view>
 
 		<!-- 黑色面板 -->
 		<view class="panel">
+			<image class="panel-bg" src="/pages/login/img.png" mode="scaleToFill" />
 			<!-- ========== 1. 检测 SIM ========== -->
 			<view v-if="step === 'detect'" class="detect">
 				<view class="spinner"></view>
@@ -588,7 +589,7 @@
 		text-align: center;
 		padding: 70rpx 0 120rpx;
 		border-radius: 0 0 50% 50% / 0 0 50rpx 50rpx;
-		z-index: 2;
+		z-index: 0;
 	}
 
 	.logo {
@@ -617,12 +618,21 @@
 		flex: 1;
 		margin-top: -50rpx;
 		padding: 134rpx 58rpx 56rpx;
-		background-color: #0a0a0b;
 		display: flex;
 		flex-direction: column;
 	}
 
+	.panel-bg {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+	}
+
 	.body {
+		position: relative;
+		z-index: 1;
 		flex: 1;
 		display: flex;
 		flex-direction: column;
@@ -639,6 +649,8 @@
 
 	/* 检测中 */
 	.detect {
+		position: relative;
+		z-index: 1;
 		flex: 1;
 		display: flex;
 		flex-direction: column;
@@ -735,7 +747,7 @@
 		border: none;
 		border-radius: 999rpx;
 		font-size: 30rpx;
-		font-weight: 600;
+		font-weight: 100;
 		letter-spacing: 1rpx;
 	}
 
@@ -792,7 +804,7 @@
 	.prefix {
 		margin-right: 20rpx;
 		font-size: 28rpx;
-		font-weight: 600;
+		font-weight: 100;
 		color: #0b0b0c;
 	}
 
@@ -800,7 +812,7 @@
 		width: 1rpx;
 		height: 28rpx;
 		margin-right: 20rpx;
-		background-color: #e3e3e5;
+		background-color: #8a8a8f;
 	}
 
 	.ipt {
@@ -808,24 +820,25 @@
 		height: 96rpx;
 		line-height: 96rpx;
 		font-size: 28rpx;
+		font-weight: 100;
 		color: #0b0b0c;
 		background-color: transparent;
 	}
 
 	.ph {
-		font-size: 28rpx;
+		font-size: 24rpx;
+		font-weight: 100;
 		color: #ababb0;
 	}
 
 	.code-btn {
 		font-size: 26rpx;
-		font-weight: 600;
+		font-weight: 100;
 		color: #0b0b0c;
 		white-space: nowrap;
 	}
 
 	.code-btn.disabled {
-		font-weight: 400;
 		color: #b4b4b9;
 	}
 

@@ -135,6 +135,13 @@
 				item.likes += item.liked ? 1 : -1
 			},
 			onTabChange(index) {
+				// 我的：打开登录页，不切换当前 tab 高亮（登录成功后 reLaunch 回首页）
+				if (index === 4) {
+					uni.navigateTo({
+						url: '/pages/login/login'
+					})
+					return
+				}
 				getApp().globalData.activeTab = index
 				this.globalTab = index
 				if (index === 0) {
@@ -151,8 +158,6 @@
 					console.log('点击发布')
 				} else if (index === 3) {
 					console.log('商城，暂未开发')
-				} else if (index === 4) {
-					console.log('我的，暂未开发')
 				}
 			}
 		}

@@ -1071,7 +1071,7 @@ if (uni.restoreGlobal) {
       ])) : vue.createCommentVNode("v-if", true)
     ]);
   }
-  const PagesLonginLongin = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["render", _sfc_render$5], ["__scopeId", "data-v-9b9d9944"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/longin/longin.vue"]]);
+  const PagesLonginLongin = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["render", _sfc_render$5], ["__scopeId", "data-v-9b9d9944"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/login/login.vue"]]);
   const _sfc_main$5 = {
     props: {
       imgList: {
