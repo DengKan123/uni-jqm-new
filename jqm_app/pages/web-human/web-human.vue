@@ -3,6 +3,11 @@
 		<view class="video-wrap" @click="handleClickPlay">
 			<view v-if="needClickPlay" class="tip">点击画面加载数字人</view>
 			<view id="video-container"></view>
+			<view v-if="subtitle.visible" class="subtitle" :class="subtitle.role">
+				<view class="subtitle-tag">{{ subtitle.role === 'user' ? '我' : '数字人' }}</view>
+				<text class="subtitle-text">{{ subtitle.text }}<text v-if="subtitle.streaming"
+						class="subtitle-caret">▍</text></text>
+			</view>
 			<view v-if="showUnmuteBtn" class="unmute-btn" @click.stop="forceUnmute">
 				🔊 点击开启声音
 			</view>
@@ -37,6 +42,16 @@
 <script>
 	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine';
 	import {
+		pushSubtitle,
+		onSubtitle
+	} from '@/common/subtitle.js'
+	import {
+		ensureZimLogin,
+		enterZimRoom,
+		leaveZimRoom,
+		onZimMessage
+	} from '@/common/zim.js'
+	import {
 		getZegoToken,
 		startDigitalHuman,
 		stopAgent,
@@ -55,7 +70,7 @@
 				token: "",
 				agentInstanceId: "",
 				agentStreamId: "",
-				appID: 257451127,
+				appID: 1858989743,
 				digital_human_id: "63c3aa64-1d80-4b04-a0be-1c65614eb7eb",
 				config_id: "web",
 
@@ -82,11 +97,36 @@
 				showUnmuteBtn: false,
 				delayTimer: null,
 				inputText: '',
-				debugLog: []
+				debugLog: [],
+				subtitle: {
+					visible: false,
+					role: 'agent',
+					text: '',
+					streaming: false,
+					messageId: ''
+				},
+				subtitleBound: false,
+				subtitleHideTimer: null,
+				subtitleUnsub: null,
+				zimSubtitleBound: false,
+				zimConnected: false,
+				zimRoomJoined: false,
+				zimOffMessage: null
 			}
 		},
 
+		onLoad() {
+			// 其他通道（WebSocket / 业务层）可以通过 pushSubtitle 直接喂字幕
+			this.subtitleUnsub = onSubtitle(payload => {
+				if (!payload || !payload.text) return
+				this.applySubtitle(payload.role || 'agent', payload.text, payload.end !== false, true,
+					payload.id || '', true)
+			})
+		},
+
 		onUnload() {
+			if (this.subtitleUnsub) this.subtitleUnsub()
+			if (this.subtitleHideTimer) clearTimeout(this.subtitleHideTimer)
 			this.stopCall()
 		},
 
@@ -351,6 +391,7 @@
 				})
 				this.zg = this.engine.zegoWebRTC || null
 				this.log("【2】引擎创建成功 | zegoWebRTC:", !!this.zg)
+				this.bindSubtitleEvents()
 
 				const zg = this.zg || this.engine
 
@@ -585,6 +626,175 @@
 				this.toast("已开启声音")
 			},
 
+			// ================= ZIM 字幕通道 =================
+			async initZimSubtitle() {
+				if (this.zimSubtitleBound) return
+				this.zimSubtitleBound = true
+				try {
+					this.zimOffMessage = onZimMessage(msg => {
+						if (msg.direction === 1) return
+						// 只解析字幕报文，普通聊天文本不会命中
+						this.handleSubtitlePayload(msg.message)
+						if (msg.extendedData) this.handleSubtitlePayload(msg.extendedData)
+					})
+					await ensureZimLogin()
+					this.zimConnected = true
+					if (this.roomId) {
+						await enterZimRoom(this.roomId)
+						this.zimRoomJoined = true
+					}
+					this.log('🎬 ZIM 字幕通道已连接 | room:', this.roomId)
+				} catch (e) {
+					this.zimConnected = false
+					this.log('⚠️ ZIM 字幕通道未连接:', e && e.message)
+				}
+			},
+
+			closeZimSubtitle() {
+				if (this.zimOffMessage) {
+					this.zimOffMessage()
+					this.zimOffMessage = null
+				}
+				if (this.zimRoomJoined) {
+					leaveZimRoom(this.roomId)
+					this.zimRoomJoined = false
+				}
+				this.zimSubtitleBound = false
+				this.zimConnected = false
+			},
+
+			// ================= 字幕 =================
+			bindSubtitleEvents() {
+				const zg = this.zg || (this.engine && this.engine.zegoWebRTC)
+				if (!zg || typeof zg.on !== 'function' || this.subtitleBound) return
+				this.subtitleBound = true
+				const sub = (name, fn) => {
+					try {
+						zg.on(name, fn)
+						this.log('🎬 已订阅字幕事件:', name)
+					} catch (e) {
+						this.log('⚠️ 字幕事件订阅失败:', name, e && e.message)
+					}
+				}
+				// AI Agent 优化版 Express SDK 的文本回调：Cmd 3=用户 ASR，Cmd 4=智能体回答
+				sub('recvExperimentalAPI', result => {
+					this.log('🎬 recvExperimentalAPI:', JSON.stringify(result).slice(0, 240))
+					this.handleSubtitlePayload(result)
+				})
+				// 兼容通过房间消息/自定义信令下发字幕的实现
+				sub('IMRecvBroadcastMessage', (roomID, list) => this.handleSubtitlePayload(list))
+				sub('IMRecvBarrageMessage', (roomID, list) => this.handleSubtitlePayload(list))
+				sub('IMRecvCustomCommand', (roomID, fromUser, command) => this.handleSubtitlePayload(command))
+			},
+
+			handleSubtitlePayload(raw, depth = 0) {
+				if (raw === null || raw === undefined || depth > 5) return
+
+				if (typeof raw === 'string') {
+					const str = raw.trim()
+					if (!str) return
+					if (str[0] === '{' || str[0] === '[') {
+						try {
+							this.handleSubtitlePayload(JSON.parse(str), depth + 1)
+						} catch (e) {}
+					}
+					return
+				}
+
+				if (Array.isArray(raw)) {
+					raw.forEach(item => this.handleSubtitlePayload(item, depth + 1))
+					return
+				}
+
+				if (typeof raw !== 'object') return
+
+				const cmd = raw.Cmd !== undefined ? raw.Cmd : raw.cmd
+				const data = raw.Data !== undefined ? raw.Data : raw.data
+				if ((cmd === 3 || cmd === 4) && data && typeof data === 'object') {
+					const text = data.Text !== undefined ? data.Text : data.text
+					const end = !!(data.EndFlag !== undefined ? data.EndFlag : data.endFlag)
+					const start = !!(data.StartFlag !== undefined ? data.StartFlag : data.startFlag)
+					const mid = data.MessageId !== undefined ? data.MessageId : data.messageId
+					this.applySubtitle(cmd === 3 ? 'user' : 'agent', text, end, start, mid)
+					return
+				}
+
+				// 业务自定义格式：{ role: 'agent'|'user', text, end, id }
+				if (typeof raw.text === 'string' && (raw.role || raw.type === 'subtitle')) {
+					const role = raw.role === 'user' ? 'user' : 'agent'
+					this.applySubtitle(role, raw.text, raw.end !== false, !!raw.start, raw.id)
+					return
+				}
+
+				const keys = ['msgContent', 'msg_content', 'content', 'message', 'params', 'payload', 'Data',
+					'data'
+				]
+				for (let i = 0; i < keys.length; i++) {
+					const key = keys[i]
+					if (raw[key] !== undefined) this.handleSubtitlePayload(raw[key], depth + 1)
+				}
+			},
+
+			applySubtitle(role, text, end, start, messageId, replace) {
+				if (text === null || text === undefined) return
+				const value = String(text)
+				if (!value.trim() && !end) return
+
+				const nextRole = role === 'user' ? 'user' : 'agent'
+				const nextId = messageId ? String(messageId) : ''
+				const current = this.subtitle || {}
+				const isNew = !!replace || !!start || !current.visible || current.role !== nextRole ||
+					(!!nextId && nextId !== current.messageId)
+
+				if (isNew) {
+					this.subtitle = {
+						visible: true,
+						role: nextRole,
+						text: value,
+						streaming: !end,
+						messageId: nextId
+					}
+				} else {
+					// 用户 ASR 每次是全量文本；智能体回答是增量文本
+					this.subtitle.text = nextRole === 'user' ? value : current.text + value
+					this.subtitle.streaming = !end
+					this.subtitle.visible = true
+				}
+
+				this.log('🎬 字幕[' + nextRole + ']', value.slice(0, 40), end ? '(end)' : '')
+				if (end) this.scheduleSubtitleHide()
+				else this.clearSubtitleHide()
+			},
+
+			scheduleSubtitleHide(delay = 4000) {
+				this.clearSubtitleHide()
+				this.subtitleHideTimer = setTimeout(() => {
+					this.subtitleHideTimer = null
+					if (this.subtitle) {
+						this.subtitle.visible = false
+						this.subtitle.streaming = false
+					}
+				}, delay)
+			},
+
+			clearSubtitleHide() {
+				if (this.subtitleHideTimer) {
+					clearTimeout(this.subtitleHideTimer)
+					this.subtitleHideTimer = null
+				}
+			},
+
+			resetSubtitle() {
+				this.clearSubtitleHide()
+				this.subtitle = {
+					visible: false,
+					role: 'agent',
+					text: '',
+					streaming: false,
+					messageId: ''
+				}
+			},
+
 			// ================= TTS =================
 			async sendTextMsg() {
 				const text = this.inputText.trim()
@@ -594,6 +804,12 @@
 				try {
 					await sendAgentTts(this.agentInstanceId, text)
 					this.inputText = ''
+					pushSubtitle({
+						role: 'agent',
+						text,
+						end: true,
+						source: 'tts'
+					})
 					this.toast("发送成功，数字人正在朗读")
 				} catch (e) {
 					this.log("❌ 发送 TTS 失败:", e.message)
@@ -619,6 +835,7 @@
 
 					this.agentStreamId = ""
 					this.agentInstanceId = ""
+					this.resetSubtitle()
 					this.needClickPlay = false
 					this.showUnmuteBtn = false
 					this.hasPublished = false
@@ -644,6 +861,8 @@
 					})
 					this.log("【7】loginRoom 完成")
 					this.isRoomConnected = true
+					// 尽早建立 ZIM 字幕通道，避免漏掉数字人开场白
+					this.initZimSubtitle()
 
 					// 3. 创建本地纯音频流
 					this.log("【7.1】createZegoStream")
@@ -778,6 +997,9 @@
 				} catch (e) {}
 				this.engine = null
 				this.zg = null
+				this.subtitleBound = false
+				this.resetSubtitle()
+				this.closeZimSubtitle()
 
 				try {
 					if (this.audioCtx && this.audioCtx.state !== 'closed') await this.audioCtx.close()
@@ -900,6 +1122,49 @@
 		z-index: 2;
 		width: 100%;
 		height: 100%;
+	}
+
+	.subtitle {
+		position: absolute;
+		left: 20rpx;
+		right: 20rpx;
+		bottom: 96rpx;
+		z-index: 9;
+		display: flex;
+		align-items: flex-start;
+		padding: 16rpx 18rpx;
+		border-radius: 16rpx;
+		background: rgba(0, 0, 0, 0.66);
+	}
+
+	.subtitle-tag {
+		flex-shrink: 0;
+		margin-right: 12rpx;
+		padding: 2rpx 10rpx;
+		border-radius: 6rpx;
+		font-size: 20rpx;
+		line-height: 1.7;
+		color: #fff;
+		background: rgba(255, 255, 255, 0.18);
+	}
+
+	.subtitle.agent .subtitle-tag {
+		color: #171717;
+		font-weight: 600;
+		background: #f6bc06;
+	}
+
+	.subtitle-text {
+		flex: 1;
+		font-size: 25rpx;
+		line-height: 1.6;
+		color: #fff;
+		word-break: break-all;
+	}
+
+	.subtitle-caret {
+		margin-left: 2rpx;
+		color: #f6bc06;
 	}
 
 	.unmute-btn {

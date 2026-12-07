@@ -115,7 +115,8 @@
 				baseCardWidth: 624,
 				opening: false,
 				openingCardId: null,
-				openTimer: null
+				openTimer: null,
+				navigating: false
 			}
 		},
 		computed: {
@@ -245,14 +246,16 @@
 				this.openingCardId = null
 			},
 			onCardClick(item) {
-				if (this.opening || this.isAnimating || this.flyingId) return
 				if (item.absIdx !== this.focusCardIdx) return
 
-				// 已定格的卡片再次点击：复位收起
+				// 开盖动效已结束、卡片定格：再次点击进入数字人页面
 				if (this.openingCardId === item.id) {
-					this.openingCardId = null
+					if (this.opening) return
+					this.enterWebHuman()
 					return
 				}
+
+				if (this.opening || this.isAnimating || this.flyingId) return
 
 				this.opening = true
 				this.openingCardId = item.id
@@ -261,6 +264,23 @@
 				this.openTimer = setTimeout(() => {
 					this.opening = false
 				}, this.openDuration);
+			},
+			enterWebHuman() {
+				if (this.navigating) return
+				this.navigating = true
+				uni.navigateTo({
+					url: this.jumpUrl,
+					success: () => {
+						// 进入成功后再复位，避免跳转瞬间盖子闪回
+						this.openingCardId = null
+						this.opening = false
+					},
+					complete: () => {
+						setTimeout(() => {
+							this.navigating = false
+						}, 400)
+					}
+				})
 			},
 			getCardStyle(item) {
 				const len = this.totalLen
@@ -303,10 +323,8 @@
 			},
 			handleTouchStart(e) {
 				if (this.isAnimating || this.flyingId || this.opening) return
-				// 有定格中的卡片时，先复位再允许拖动
-				if (this.openingCardId) {
-					this.openingCardId = null
-				}
+				// 这里不清 openingCardId：轻点开盖后的卡片要进入数字人，
+				// 只有真正发生拖动时才收起定格（见 handleTouchMove）
 				const t = e.touches[0];
 				if (!t) return
 				this.touchStartX = t.pageX
@@ -321,6 +339,11 @@
 				if (!t) return
 				const dx = t.pageX - this.touchStartX
 				if (Math.abs(dx) >= Math.abs(t.pageY - this.touchStartY)) {
+					// 拖动卡片时才收起开盖定格，轻点保留给「进入数字人」
+					if (this.openingCardId) {
+						this.openingCardId = null
+						this.opening = false
+					}
 					let p = this.dragStartPos + -dx / this.unitPx
 					p = Math.max(0, Math.min(this.totalLen - 1, p))
 					this.pos = p
