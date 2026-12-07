@@ -8,18 +8,18 @@
 					'is-opening-card': openingCardId === item.id
 				}" :style="getCardStyle(item)" @click.stop="onCardClick(item)">
 
-				<!-- 原图：整张放进卡片，等比完整显示，不裁切 -->
+				<!-- 三层结构：底座背景（最下）→ 内容卡片（中间）→ 盖子（最上） -->
 				<view class="card-inner">
-					<image class="card-img" :src="item.src" mode="aspectFit"></image>
+					<image class="card-base" :src="boxImg" mode="aspectFit"></image>
+					<image class="card-img" :src="item.src" mode="scaleToFill"></image>
 				</view>
 
-				<!-- 可翻动的亚克力盖子：只有这一层板子，不再叠任何边框 -->
+				<!-- 可翻动的亚克力盖子：最顶层 -->
 				<view class="box-shell">
-					<image v-if="boxImg" class="box-base" :src="boxImg" mode="aspectFill"></image>
 					<view class="lid-shadow" :class="{ 'is-open': openingCardId === item.id }"></view>
 					<view class="lid" :class="{ 'is-open': openingCardId === item.id }">
 						<view class="glass"></view>
-						<image v-if="lidImg" class="lid-frame" :src="lidImg" mode="aspectFill"></image>
+						<image class="lid-frame" :src="lidImg" mode="aspectFit"></image>
 					</view>
 				</view>
 			</view>
@@ -76,11 +76,11 @@
 			},
 			boxImg: {
 				type: String,
-				default: ''
+				default: '/static/container/background.png'
 			},
 			lidImg: {
 				type: String,
-				default: ''
+				default: '/static/container/cover.png'
 			},
 			openDuration: {
 				type: Number,
@@ -403,17 +403,13 @@
 
 	.card-item {
 		/*
-	 * 原图自带盒子背面，这里只做"承载"：不加底色、不加圆角、不裁切。
-	 *
-	 * 亚克力盖子 = 一块平板，四边可以分别收，只影响盖子，不动原图。
-	 * 只调 --lid-bottom，就能把盖子从图片下方那条边（盒子的底沿/书脊）上收回来，
-	 * 让"板子"只盖住正面那一块，而不是一路延伸到底。
-	 * 换算：624rpx 的 1% ≈ 6rpx。
-	 */
-		--lid-top: 12rpx;
-		--lid-right: 12rpx;
-		--lid-bottom: 12rpx;
-		--lid-left: 12rpx;
+		 * 盖子保持原图 1180×1244 比例：624rpx 卡高 → 宽 624×1180/1244 ≈ 591rpx，
+		 * 左右各收 (624-591)/2 = 16.5rpx，上下不收。
+		 */
+		--lid-top: 0rpx;
+		--lid-right: 16.5rpx;
+		--lid-bottom: 0rpx;
+		--lid-left: 16.5rpx;
 
 		width: 624rpx;
 		height: 624rpx;
@@ -422,36 +418,46 @@
 		background: transparent;
 	}
 
-	/* 原图：整张铺满，不位移、不缩放、不裁切 */
+	/* 三层容器：底座/内容绝对定位分层，盖子由 box-shell 覆盖在最上 */
 	.card-inner {
 		position: absolute;
 		inset: 0;
 	}
 
-	.card-img {
+	/* 底座背景：最底层 */
+	.card-base {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
-		display: block;
+		z-index: 1;
 	}
 
-	/* 盒身 = 整张卡，盒盖 100% 盖住封面 */
+	/* 内容卡片：中间层，固定 990:1145 比例（约 88% 卡高），在卡内居中 */
+	.card-img {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 475rpx;
+		/* 550rpx 高 × 990/1145 ≈ 475rpx 宽 */
+		height: 565rpx;
+		transform: translate(calc(-50% + 20rpx), -50%);
+		display: block;
+		z-index: 2;
+	}
+
+	/* 盖子壳：始终叠在 card-inner 之上 */
 	.box-shell {
 		position: absolute;
 		left: 0;
 		right: 0;
 		top: 0;
 		bottom: 0;
+		z-index: 3;
 		perspective: 1400rpx;
 		perspective-origin: 1% 50%;
 		transform-style: preserve-3d;
 		pointer-events: none;
-	}
-
-	.box-base {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
 	}
 
 	.lid-shadow {

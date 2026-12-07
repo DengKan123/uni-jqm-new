@@ -1,4 +1,4 @@
-const baseUrl = "https://api.r6978900.nyat.app:56641";
+const baseUrl = "http://localhost:6600";
 // 1. 获取zego RTC token
 export function getZegoToken(userId, roomId) {
 	return new Promise((resolve, reject) => {

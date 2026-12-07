@@ -62,37 +62,25 @@
 				if (this.originCardList.length === 0) {
 					this.cardImgArr = [{
 							id: 1,
-							src: '/static/card/card1.png',
+							src: '/static/role/role1.png',
 							owned: true,
 							starCount: 5
 						},
 						{
 							id: 2,
-							src: '/static/card/card2.png',
+							src: '/static/role/role2.png',
 							owned: false,
 							starCount: 0
 						},
 						{
 							id: 3,
-							src: '/static/card/card3.png',
+							src: '/static/role/role3.png',
 							owned: false,
 							starCount: 0
 						},
 						{
 							id: 4,
-							src: '/static/card/card4.png',
-							owned: false,
-							starCount: 0
-						},
-						{
-							id: 5,
-							src: '/static/card/card5.png',
-							owned: false,
-							starCount: 0
-						},
-						{
-							id: 6,
-							src: '/static/card/card6.png',
+							src: '/static/role/role4.png',
 							owned: false,
 							starCount: 0
 						}

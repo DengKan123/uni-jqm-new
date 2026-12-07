@@ -1,5 +1,12 @@
 {
 	"pages": [{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "uni-app",
+				"disableScroll": true,
+				"navigationStyle": "custom"
+			}
+		}, {
 			"path": "pages/login/login",
 			"style": {
 				"navigationBarTitleText": "",
@@ -9,13 +16,6 @@
 			"path": "pages/community/community",
 			"style": {
 				"navigationBarTitleText": "",
-				"navigationStyle": "custom"
-			}
-		}, {
-			"path": "pages/index/index",
-			"style": {
-				"navigationBarTitleText": "uni-app",
-				"disableScroll": true,
 				"navigationStyle": "custom"
 			}
 		},

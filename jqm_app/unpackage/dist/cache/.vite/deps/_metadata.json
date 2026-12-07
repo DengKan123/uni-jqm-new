@@ -1,15 +1,8 @@
 {
-<<<<<<< HEAD
   "hash": "94352965",
   "configHash": "644cc19e",
   "lockfileHash": "e3b0c442",
   "browserHash": "54fa0735",
-=======
-  "hash": "20383193",
-  "configHash": "7c33b4b2",
-  "lockfileHash": "e3b0c442",
-  "browserHash": "a0319f98",
->>>>>>> 562a1a5 (菜单栏调整，导航栏调整，卡片特效改动)
   "optimized": {},
   "chunks": {}
 }

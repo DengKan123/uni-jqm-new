@@ -4,7 +4,7 @@
 
 		<!-- 品牌区 -->
 		<view class="brand">
-			<text class="logo">RORO</text>
+			<image class="logo" src="/static/logo.png" mode="aspectFit" />
 			<text class="slogan">专属心灵栖息地</text>
 		</view>
 
@@ -238,8 +238,36 @@
 	})
 
 	/* =========================================================
-	 * 二、接口（现在是假数据，接后端直接替换函数体）
+	 * 二、接口
 	 * =======================================================*/
+	const BASE_URL = 'http://localhost:6600'
+
+	function request(options) {
+		return new Promise((resolve, reject) => {
+			uni.request({
+				url: BASE_URL + options.url,
+				method: options.method || 'POST',
+				header: {
+					'Content-Type': 'application/json'
+				},
+				data: options.data || {},
+				success: (res) => {
+					const body = res.data || {}
+					if (res.statusCode === 200 && body.success) {
+						resolve(body.data)
+					} else {
+						toast(body.message || '请求失败，请稍后再试')
+						reject(body)
+					}
+				},
+				fail: (err) => {
+					toast('网络异常，请稍后再试')
+					reject(err)
+				}
+			})
+		})
+	}
+
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 	const api = {
@@ -263,16 +291,28 @@
 		},
 		/** 发送短信验证码 */
 		async sendSmsCode(phone) {
-			await sleep(500)
-			return {
-				sent: true
-			}
+			return request({
+				url: '/user/user_account/captcha',
+				data: {
+					phoneNumber: phone
+				}
+			})
 		},
 		/** 验证码登录 */
 		async loginBySms(phone, code) {
-			await sleep(800)
+			const data = await request({
+				url: '/user/user_account/login',
+				data: {
+					authorizationMethod: 'SMS',
+					roleWay: 'USER',
+					phoneNumber: phone,
+					captcha: code
+				}
+			})
+			const token = data && data.currentUser && data.currentUser.token
+			if (!token) throw new Error('登录失败：未获取到token')
 			return {
-				token: 'biz_token',
+				token,
 				phone
 			}
 		},
@@ -397,9 +437,11 @@
 			async sendSms() {
 				if (this.smsLeft > 0) return
 				if (!isPhone(this.form.smsPhone)) return toast('请输入正确的手机号')
-				await api.sendSmsCode(this.form.smsPhone)
-				toast('验证码已发送')
-				this.startCountdown('sms')
+				try {
+					await api.sendSmsCode(this.form.smsPhone)
+					toast('验证码已发送')
+					this.startCountdown('sms')
+				} catch (e) {}
 			},
 			async smsLogin() {
 				if (!this.checkAgree()) return
@@ -487,9 +529,11 @@
 			async sendBindSms() {
 				if (this.bindLeft > 0) return
 				if (!isPhone(this.form.bindPhone)) return toast('请输入正确的手机号')
-				await api.sendSmsCode(this.form.bindPhone)
-				toast('验证码已发送')
-				this.startCountdown('bind')
+				try {
+					await api.sendSmsCode(this.form.bindPhone)
+					toast('验证码已发送')
+					this.startCountdown('bind')
+				} catch (e) {}
 			},
 			async bindBySms() {
 				if (!this.checkAgree()) return
@@ -594,12 +638,9 @@
 
 	.logo {
 		display: block;
-		font-family: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
-		font-size: 72rpx;
-		font-weight: 900;
-		letter-spacing: -4rpx;
-		line-height: 1;
-		color: #0b0b0c;
+		width: 220rpx;
+		height: 88rpx;
+		margin: 0 auto;
 	}
 
 	.slogan {
