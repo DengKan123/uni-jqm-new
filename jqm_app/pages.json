@@ -51,6 +51,46 @@
 			"style": {
 				"navigationBarTitleText": ""
 			}
+		},
+		{
+			"path": "pages/live/live",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f5f5"
+			}
+		},
+		{
+			"path": "pages/live/room",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f5fb"
+			}
+		},
+		{
+			"path": "pages/live/ask",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
+			"path": "pages/live/chat",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
+			"path": "pages/live/call",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#0d0907"
+			}
 		}
 	],
 	"globalStyle": {

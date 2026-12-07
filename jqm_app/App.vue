@@ -1,5 +1,9 @@
 <script>
 	export default {
+		globalData: {
+			// 当前底部 tab：0 首页 / 1 社区 / 3 商城 / 4 我的（2 为中间 LIVE 按钮，不作为 tab）
+			activeTab: 0
+		},
 		onLaunch: function() {
 			// 预加载运营商一键登录 SDK（App 端）
 			// #ifdef APP-PLUS

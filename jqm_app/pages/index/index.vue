@@ -90,6 +90,21 @@
 				}
 			},
 			onTabChange(index) {
+				// 第二个按钮：切到社区页（与社区页返回首页一致，用 reLaunch 重置页面栈）
+				if (index === 1) {
+					getApp().globalData.activeTab = 1
+					uni.reLaunch({
+						url: '/pages/community/community'
+					})
+					return
+				}
+				// 中间 LIVE 按钮：打开直播连线页，可返回首页
+				if (index === 2) {
+					uni.navigateTo({
+						url: '/pages/live/live'
+					})
+					return
+				}
 				// 我的：打开登录页，不切换当前 tab 高亮（登录成功后 reLaunch 回首页）
 				if (index === 4) {
 					uni.navigateTo({

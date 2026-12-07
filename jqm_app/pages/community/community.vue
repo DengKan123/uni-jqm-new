@@ -142,6 +142,13 @@
 					})
 					return
 				}
+				// 中间 LIVE 按钮：打开直播连线页，返回后仍停留在社区
+				if (index === 2) {
+					uni.navigateTo({
+						url: '/pages/live/live'
+					})
+					return
+				}
 				getApp().globalData.activeTab = index
 				this.globalTab = index
 				if (index === 0) {
@@ -154,8 +161,6 @@
 					uni.pageScrollTo({
 						scrollTop: 0
 					})
-				} else if (index === 2) {
-					console.log('点击发布')
 				} else if (index === 3) {
 					console.log('商城，暂未开发')
 				}

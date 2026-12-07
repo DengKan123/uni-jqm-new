@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>call preview</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9ecf1; }
+  body {
+    width: 390px;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  view, scroll-view, swiper, swiper-item, textarea, input { display: block; }
+  text { display: inline; }
+  image, img { display: block; }
+  #app {
+    width: 390px;
+    height: 844px;
+    overflow: hidden;
+    position: relative;
+    transform: translateZ(0);
+    background: #fff;
+    --status-bar-height: 44px;
+  }
+  #app > * { min-height: 844px; }
+  .mock-sb {
+    position: fixed; top: 0; left: 0; width: 390px; height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 26px; z-index: 9999; pointer-events: none;
+    color: #111; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  .mock-sb .t { font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+  .mock-sb .r { display: flex; align-items: center; }
+  .mock-sb .sig { display: flex; align-items: flex-end; margin-right: 6px; }
+  .mock-sb .sig i { display: block; width: 3px; margin-left: 2px; background: #111; border-radius: 1px; }
+  .mock-sb .sig i:nth-child(1) { height: 4px; }
+  .mock-sb .sig i:nth-child(2) { height: 6px; }
+  .mock-sb .sig i:nth-child(3) { height: 8px; }
+  .mock-sb .sig i:nth-child(4) { height: 10px; }
+  .mock-sb .wifi { width: 14px; height: 10px; margin-right: 7px;
+    background: radial-gradient(circle at 50% 100%, transparent 52%, #111 53%, #111 68%, transparent 69%); }
+  .mock-sb .batt { position: relative; width: 22px; height: 11px; border: 1px solid #111; border-radius: 3px; }
+  .mock-sb .batt::before { content: ''; position: absolute; inset: 1px; width: 68%; background: #111; border-radius: 1px; }
+  .mock-sb .batt::after { content: ''; position: absolute; right: -3px; top: 3px; width: 2px; height: 4px;
+    background: #111; border-radius: 0 1px 1px 0; }
+  
+	.call {
+		position: relative;
+		z-index: 0;
+		min-height: 100vh;
+		box-sizing: border-box;
+		overflow: hidden;
+		background: #0d0907;
+	}
+
+	.bg {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		z-index: -1;
+		overflow: hidden;
+		background: #120c08;
+	}
+
+	.bg-photo {
+		position: absolute;
+		left: -12%;
+		top: -12%;
+		width: 124%;
+		height: 124%;
+		filter: blur(23.920px) saturate(1.05);
+		opacity: 0.68;
+	}
+
+	.bg-tint {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		background:
+			radial-gradient(60% 40% at 25% 18%, rgba(190, 138, 84, 0.45) 0%, rgba(190, 138, 84, 0) 70%),
+			radial-gradient(90% 70% at 50% 100%, rgba(28, 17, 11, 0.1) 0%, rgba(10, 7, 5, 0.75) 72%),
+			linear-gradient(180deg, rgba(16, 10, 7, 0.22) 0%, rgba(12, 8, 6, 0.42) 55%, rgba(10, 7, 5, 0.82) 100%);
+	}
+
+	.status-bar {
+		position: relative;
+		width: 100%;
+		height: 0;
+		height: var(--status-bar-height, 0);
+	}
+
+	/* ---------- 顶部 ---------- */
+	.nav {
+		position: relative;
+		display: flex;
+		align-items: center;
+		height: 45.760px;
+		padding: 0 14.560px;
+	}
+
+	.back {
+		width: 29.120px;
+		height: 29.120px;
+		display: flex;
+		align-items: center;
+	}
+
+	.back-hover {
+		opacity: 0.5;
+	}
+
+	.arrow {
+		width: 12.480px;
+		height: 12.480px;
+		border-left: 2.080px solid #fff;
+		border-bottom: 2.080px solid #fff;
+		border-radius: 1.040px;
+		transform: rotate(45deg);
+	}
+
+	.online {
+		position: absolute;
+		left: 0;
+		right: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		pointer-events: none;
+	}
+
+	.online-dot {
+		width: 7.280px;
+		height: 7.280px;
+		margin-right: 5.200px;
+		border-radius: 50%;
+		background: #2ee06f;
+	}
+
+	.online-txt {
+		font-size: 13.520px;
+		color: rgba(255, 255, 255, 0.9);
+	}
+
+	/* ---------- 头像 ---------- */
+	.hero {
+		position: relative;
+		width: 239.200px;
+		height: 239.200px;
+		margin: 36.400px auto 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.halo {
+		position: absolute;
+		width: 228.800px;
+		height: 228.800px;
+		border: 1.040px solid rgba(255, 255, 255, 0.16);
+		border-radius: 57.200px;
+	}
+
+	.halo.inner {
+		width: 208.000px;
+		height: 208.000px;
+		border-color: rgba(255, 255, 255, 0.1);
+	}
+
+	.avatar-box {
+		position: relative;
+		width: 171.600px;
+		height: 171.600px;
+		border-radius: 39.520px;
+		overflow: hidden;
+		box-shadow: 0 10.400px 31.200px rgba(0, 0, 0, 0.45);
+	}
+
+	.avatar-img {
+		width: 171.600px;
+		height: 171.600px;
+	}
+
+	.avatar-frame {
+		position: absolute;
+		width: 208.000px;
+		height: 208.000px;
+		pointer-events: none;
+	}
+
+	/* ---------- 资料 ---------- */
+	.name {
+		display: block;
+		margin-top: 5.200px;
+		text-align: center;
+		font-size: 18.720px;
+		font-weight: 700;
+		color: #fff;
+		letter-spacing: 1.040px;
+	}
+
+	.role {
+		display: block;
+		margin-top: 6.240px;
+		text-align: center;
+		font-size: 10.920px;
+		color: rgba(255, 255, 255, 0.45);
+	}
+
+	.tags {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-top: 13.520px;
+	}
+
+	.tag {
+		display: flex;
+		align-items: center;
+		height: 22.880px;
+		margin: 0 3.120px;
+		padding: 0 6.240px;
+		border-radius: 4.160px;
+		background: rgba(255, 255, 255, 0.12);
+	}
+
+	.tag-k {
+		font-size: 8.320px;
+		color: rgba(255, 255, 255, 0.45);
+	}
+
+	.tag-v {
+		margin-left: 3.120px;
+		font-size: 8.840px;
+		color: rgba(255, 255, 255, 0.8);
+	}
+
+	.timer {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-top: 93.600px;
+	}
+
+	.timer-dot {
+		width: 6.240px;
+		height: 6.240px;
+		margin-right: 5.200px;
+		border-radius: 50%;
+		background: #2ee06f;
+	}
+
+	.timer-txt {
+		font-size: 11.440px;
+		color: rgba(255, 255, 255, 0.55);
+	}
+
+	/* ---------- 操作 ---------- */
+	.bottom {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		padding: 0 16.640px;
+		padding-bottom: calc(20.800px + env(safe-area-inset-bottom));
+	}
+
+	.controls {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.ctrl {
+		width: 61.360px;
+		height: 61.360px;
+		margin: 0 20.800px;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.14);
+		border: 1.040px solid rgba(255, 255, 255, 0.18);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.ctrl-hover {
+		opacity: 0.7;
+	}
+
+	.ctrl.off {
+		background: rgba(255, 255, 255, 0.06);
+	}
+
+	.ic-mic {
+		position: relative;
+		width: 12.480px;
+		height: 20.800px;
+		border-radius: 7.280px;
+		background: #fff;
+	}
+
+	.ic-mic::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: -7.280px;
+		width: 18.720px;
+		height: 11.440px;
+		margin-left: -9.360px;
+		border: 2.080px solid #fff;
+		border-top: none;
+		border-radius: 0 0 10.400px 10.400px;
+	}
+
+	.ic-mic.muted::before {
+		content: '';
+		position: absolute;
+		left: -8.320px;
+		top: 50%;
+		width: 29.120px;
+		height: 2.080px;
+		margin-top: -1.040px;
+		background: #fff;
+		border-radius: 1.040px;
+		transform: rotate(-45deg);
+		box-shadow: 0 0 0 1.560px rgba(40, 30, 24, 0.6);
+	}
+
+	.ic-spk {
+		position: relative;
+		width: 23.920px;
+		height: 20.800px;
+	}
+
+	.ic-spk::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 6.240px;
+		width: 8.320px;
+		height: 8.320px;
+		border-radius: 2.080px;
+		background: #fff;
+	}
+
+	.ic-spk::after {
+		content: '';
+		position: absolute;
+		left: 7.280px;
+		top: 2.080px;
+		border-top: 8.320px solid transparent;
+		border-bottom: 8.320px solid transparent;
+		border-right: 10.400px solid #fff;
+	}
+
+	.spk-wave {
+		position: absolute;
+		right: -1.040px;
+		top: 2.080px;
+		width: 13.520px;
+		height: 16.640px;
+		border: 2.080px solid #fff;
+		border-top-color: transparent;
+		border-bottom-color: transparent;
+		border-left-color: transparent;
+		border-radius: 50%;
+	}
+
+	.hangup {
+		height: 54.080px;
+		margin-top: 23.920px;
+		border-radius: 519.480px;
+		background: #f2424f;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow: 0 7.280px 17.680px rgba(242, 66, 79, 0.35);
+	}
+
+	.hangup-hover {
+		opacity: 0.85;
+	}
+
+	.hangup-txt {
+		margin-left: 5.200px;
+		font-size: 14.040px;
+		font-weight: 600;
+		color: #fff;
+	}
+
+	.ic-phone {
+		position: relative;
+		width: 19.760px;
+		height: 19.760px;
+	}
+
+	.ic-phone::before {
+		content: '';
+		position: absolute;
+		left: 3.120px;
+		top: 7.800px;
+		width: 13.520px;
+		height: 4.160px;
+		border-radius: 3.120px;
+		background: #fff;
+		transform: rotate(-35deg);
+	}
+
+	.ic-phone::after {
+		content: '';
+		position: absolute;
+		left: 1.040px;
+		top: 2.080px;
+		width: 4.160px;
+		height: 4.160px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 10.400px 10.400px 0 #fff;
+	}
+
+	.home-bar {
+		position: absolute;
+		left: 50%;
+		bottom: 7.280px;
+		width: 130.000px;
+		height: 4.160px;
+		margin-left: -65.000px;
+		border-radius: 2.080px;
+		background: rgba(255, 255, 255, 0.85);
+	}
+
+  
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/vue.global.prod.js"></script>
+<script>
+
+const __noop = () => ({});
+const uni = new Proxy({}, { get: () => __noop });
+const getApp = () => ({ globalData: { activeTab: 0 } });
+const getCurrentPages = () => [];
+
+
+	const __sfc = {
+		data() {
+			return {
+				muted: true,
+				speaker: true,
+				seconds: 32,
+				duration: '00:32',
+				timer: null
+			}
+		},
+		onLoad() {
+			this.timer = setInterval(() => {
+				this.seconds += 1
+				const m = String(Math.floor(this.seconds / 60)).padStart(2, '0')
+				const s = String(this.seconds % 60).padStart(2, '0')
+				this.duration = `${m}:${s}`
+			}, 1000)
+		},
+		onUnload() {
+			if (this.timer) {
+				clearInterval(this.timer)
+				this.timer = null
+			}
+		},
+		methods: {
+			goBack() {
+				uni.navigateBack({
+					delta: 1
+				})
+			},
+			toggleMute() {
+				this.muted = !this.muted
+			},
+			toggleSpeaker() {
+				this.speaker = !this.speaker
+			},
+			hangup() {
+				uni.showModal({
+					title: '结束通话',
+					content: '确定要结束本次语音连线吗？',
+					success: res => {
+						if (res.confirm) {
+							uni.reLaunch({
+								url: '/pages/live/live'
+							})
+						}
+					}
+				})
+			}
+		}
+	}
+
+__sfc.template = "\n\t<view class=\"call\">\n\t\t<view class=\"bg\">\n\t\t\t<img class=\"bg-photo\" src=\"/static/sq/2.png\" mode=\"aspectFill\" />\n\t\t\t<view class=\"bg-tint\"></view>\n\t\t</view>\n\t\t<view class=\"status-bar\"></view>\n\n\t\t<!-- 顶部 -->\n\t\t<view class=\"nav\">\n\t\t\t<view class=\"back\" hover-class=\"back-hover\" @click=\"goBack\">\n\t\t\t\t<view class=\"arrow\"></view>\n\t\t\t</view>\n\t\t\t<view class=\"online\">\n\t\t\t\t<view class=\"online-dot\"></view>\n\t\t\t\t<text class=\"online-txt\">在线</text>\n\t\t\t</view>\n\t\t</view>\n\n\t\t<!-- 头像 -->\n\t\t<view class=\"hero\">\n\t\t\t<view class=\"halo\"></view>\n\t\t\t<view class=\"halo inner\"></view>\n\t\t\t<view class=\"avatar-box\">\n\t\t\t\t<img class=\"avatar-img\" src=\"/static/sq/2.png\" mode=\"aspectFill\" />\n\t\t\t</view>\n\t\t\t<img class=\"avatar-frame\" src=\"/static/live/Rectangle 34627053.png\" mode=\"aspectFill\" />\n\t\t</view>\n\n\t\t<text class=\"name\">偷听旋律</text>\n\t\t<text class=\"role\">星座达人 | 解忧大师</text>\n\n\t\t<view class=\"tags\">\n\t\t\t<view class=\"tag\">\n\t\t\t\t<text class=\"tag-k\">近期连麦</text>\n\t\t\t\t<text class=\"tag-v\">1301</text>\n\t\t\t</view>\n\t\t\t<view class=\"tag\">\n\t\t\t\t<text class=\"tag-k\">近期好评</text>\n\t\t\t\t<text class=\"tag-v\">100%</text>\n\t\t\t</view>\n\t\t\t<view class=\"tag\">\n\t\t\t\t<text class=\"tag-k\">入住平台</text>\n\t\t\t\t<text class=\"tag-v\">108天</text>\n\t\t\t</view>\n\t\t</view>\n\n\t\t<view class=\"timer\">\n\t\t\t<view class=\"timer-dot\"></view>\n\t\t\t<text class=\"timer-txt\">通话时长 {{ duration }}</text>\n\t\t</view>\n\n\t\t<view class=\"bottom\">\n\t\t\t<view class=\"controls\">\n\t\t\t\t<view class=\"ctrl\" hover-class=\"ctrl-hover\" @click=\"toggleMute\">\n\t\t\t\t\t<view class=\"ic-mic\" :class=\"{ muted: muted }\"></view>\n\t\t\t\t</view>\n\t\t\t\t<view class=\"ctrl\" :class=\"{ off: !speaker }\" hover-class=\"ctrl-hover\" @click=\"toggleSpeaker\">\n\t\t\t\t\t<view class=\"ic-spk\">\n\t\t\t\t\t\t<view class=\"spk-wave\"></view>\n\t\t\t\t\t</view>\n\t\t\t\t</view>\n\t\t\t</view>\n\n\t\t\t<view class=\"hangup\" hover-class=\"hangup-hover\" @click=\"hangup\">\n\t\t\t\t<view class=\"ic-phone\"></view>\n\t\t\t\t<text class=\"hangup-txt\">结束通话</text>\n\t\t\t</view>\n\t\t</view>\n\n\t\t<view class=\"home-bar\"></view>\n\t</view>\n";
+const __vm = Vue.createApp(__sfc).mount('#app');
+window.__vm = __vm;
+dark
+const sb = document.createElement('div');
+sb.className = 'mock-sb';
+sb.innerHTML = '<span class="t">9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"></span></span>';
+document.body.appendChild(sb);
+</script>
+</body>
+</html>
