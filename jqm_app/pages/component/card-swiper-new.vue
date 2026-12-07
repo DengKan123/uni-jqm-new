@@ -1,15 +1,16 @@
 <template>
-	<view class="card-wrap">
+	<view class="card-wrap" :class="{ 'has-opened': !!openingCardId }">
 		<view class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening }"
 			@touchstart.stop="handleTouchStart" @touchmove.stop.prevent="handleTouchMove"
 			@touchend.stop="handleTouchEnd" @touchcancel.stop="handleTouchEnd">
 			<view v-for="item in renderList" :key="item.renderKey" class="card-item" :class="{
 					'is-flying': flyingId === item.id,
-					'is-opening-card': openingCardId === item.id
+					'is-opening-card': openingCardId === item.id,
+					'is-dim': !!openingCardId && openingCardId !== item.id
 				}" :style="getCardStyle(item)" @click.stop="onCardClick(item)">
 
 				<!-- 三层结构：底座背景（最下）→ 内容卡片（中间）→ 盖子（最上） -->
-				<view class="card-inner">
+				<view class="card-inner" :class="{ 'is-open': openingCardId === item.id }">
 					<image class="card-base" :src="boxImg" mode="aspectFit"></image>
 					<image class="card-img" :src="item.src" mode="scaleToFill"></image>
 				</view>
@@ -247,12 +248,18 @@
 				if (this.opening || this.isAnimating || this.flyingId) return
 				if (item.absIdx !== this.focusCardIdx) return
 
+				// 已定格的卡片再次点击：复位收起
+				if (this.openingCardId === item.id) {
+					this.openingCardId = null
+					return
+				}
+
 				this.opening = true
 				this.openingCardId = item.id
 				this.clearOpenTimer()
+				// 动画结束后只解除交互锁，保留 openingCardId 使画面定格在放大后的状态
 				this.openTimer = setTimeout(() => {
 					this.opening = false
-					this.openingCardId = null
 				}, this.openDuration);
 			},
 			getCardStyle(item) {
@@ -263,22 +270,19 @@
 				if (len === 1) {
 					return {
 						transform: `translate(0rpx, ${flyY}rpx) rotate(0deg) scale(1)`,
-						zIndex: 10,
-						opacity: 1
+						zIndex: 10
 					}
 				}
 				if (len === 2) {
 					if (item.absIdx === 0) {
 						return {
 							transform: `translate(-54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
-							zIndex: 2,
-							opacity: 1
+							zIndex: 2
 						}
 					} else {
 						return {
 							transform: `translate(54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
-							zIndex: 1,
-							opacity: 1
+							zIndex: 1
 						}
 					}
 				}
@@ -294,12 +298,15 @@
 
 				return {
 					transform: `translate(${Math.round(x)}rpx, ${offsetY + flyY}rpx) rotate(0deg) scale(${scale.toFixed(3)})`,
-					zIndex: z,
-					opacity: 1
+					zIndex: z
 				}
 			},
 			handleTouchStart(e) {
 				if (this.isAnimating || this.flyingId || this.opening) return
+				// 有定格中的卡片时，先复位再允许拖动
+				if (this.openingCardId) {
+					this.openingCardId = null
+				}
 				const t = e.touches[0];
 				if (!t) return
 				this.touchStartX = t.pageX
@@ -396,6 +403,25 @@
 		transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease-out;
 	}
 
+	/* 开盖放大期间，两侧其他卡片缓慢淡出并隐藏 */
+	.card-item.is-dim {
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 1400ms ease;
+	}
+
+	/* 开盖放大期间，下方迷你卡条与卡堆栏缓慢淡出 */
+	.mini-card-bar-wrap,
+	.stash-bar {
+		transition: opacity 1400ms ease;
+	}
+
+	.card-wrap.has-opened .mini-card-bar-wrap,
+	.card-wrap.has-opened .stash-bar {
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	.card-container:active .card-item,
 	.card-container .card-item.is-flying {
 		transition: transform 420ms cubic-bezier(0.5, 0, 0.75, 0.4) !important;
@@ -448,6 +474,51 @@
 		transform: translate(calc(-50% + 20rpx), -50%);
 		display: block;
 		z-index: 2;
+	}
+
+	/*
+	 * 开盖时内容图缓慢放大：盖子完全打开（lidOpen 的 45% ≈ 1260ms）后才开始
+	 * 延迟 1260ms，用剩余的 1540ms 完成放大
+	 */
+	.card-inner.is-open .card-img {
+		animation: imgZoom 1540ms cubic-bezier(0.3, 0.5, 0.35, 1) 1260ms forwards;
+	}
+
+	@keyframes imgZoom {
+		0% {
+			transform: translate(calc(-50% + 20rpx), -50%) scale(1);
+		}
+
+		100% {
+			/*
+			 * 500rpx × 1.34 = 670rpx，屏宽 750rpx，两侧各留 40rpx 间隙。
+			 * 源图内容偏右，放大后视觉右边隙偏小，这里在终态向左补偿 40rpx 拉平两侧间隙
+			 */
+			transform: translate(-50%, -50%) scale(1.2);
+		}
+	}
+
+	/* 盖子完全打开后底座才开始渐隐 */
+	.card-inner.is-open .card-base {
+		animation: baseHide 1540ms ease-out 1260ms forwards;
+	}
+
+	@keyframes baseHide {
+		0% {
+			opacity: 1;
+		}
+
+		30% {
+			opacity: 1;
+		}
+
+		85% {
+			opacity: 0;
+		}
+
+		100% {
+			opacity: 0;
+		}
 	}
 
 	/* 盖子壳：始终叠在 card-inner 之上 */
