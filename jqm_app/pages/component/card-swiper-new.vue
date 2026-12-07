@@ -442,9 +442,9 @@
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		width: 475rpx;
+		width: 490rpx;
 		/* 550rpx 高 × 990/1145 ≈ 475rpx 宽 */
-		height: 565rpx;
+		height: 590rpx;
 		transform: translate(calc(-50% + 20rpx), -50%);
 		display: block;
 		z-index: 2;
