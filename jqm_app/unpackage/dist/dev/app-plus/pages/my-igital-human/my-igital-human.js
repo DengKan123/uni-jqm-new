@@ -2771,7 +2771,7 @@ if (typeof uni !== 'undefined' && uni && uni.requireGlobal) {
     }, null, 8, ["viewMode", "streamID", "canvasType"]);
   }
   var ZegoRemoteView = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render$1], ["__file", "D:/jqm-uni-app/jqm_app/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue"]]);
-  var baseUrl = "https://api.r6978900.nyat.app:56641";
+  var baseUrl = "http://localhost:6600";
   function getZegoToken(userId, roomId) {
     return new Promise((resolve, reject) => {
       uni.request({
