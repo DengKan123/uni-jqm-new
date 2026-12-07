@@ -31,17 +31,6 @@ if (uni.restoreGlobal) {
 }
 (function(vue) {
   "use strict";
-  function requireNativePlugin(name) {
-    return weex.requireModule(name);
-  }
-  function formatAppLog(type, filename, ...args) {
-    if (uni.__log__) {
-      uni.__log__(type, filename, ...args);
-    } else {
-      console[type].apply(console, [...args, filename]);
-    }
-  }
-  const _imports_0$1 = "/static/icon/below-menu/live.png";
   const _export_sfc = (sfc, props) => {
     const target = sfc.__vccOpts || sfc;
     for (const [key, val] of props) {
@@ -49,374 +38,6 @@ if (uni.restoreGlobal) {
     }
     return target;
   };
-  const _sfc_main$8 = {
-    name: "belowMenu",
-    props: {
-      current: {
-        type: Number,
-        default: 0
-      }
-    },
-    computed: {
-      activeIndex() {
-        return this.current;
-      }
-    },
-    methods: {
-      handleClick(idx) {
-        this.$emit("change", idx);
-      }
-    }
-  };
-  function _sfc_render$7(_ctx, _cache, $props, $setup, $data, $options) {
-    return vue.openBlock(), vue.createElementBlock("view", { class: "tab-wrap" }, [
-      vue.createElementVNode("view", {
-        class: "tab-item",
-        onClick: _cache[0] || (_cache[0] = ($event) => $options.handleClick(0))
-      }, [
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 0 }])
-          },
-          [
-            vue.createElementVNode("image", {
-              class: "tab-img",
-              src: $options.activeIndex === 0 ? "/static/icon/below-menu/home-active.png" : "/static/icon/below-menu/home.png",
-              mode: "aspectFill"
-            }, null, 8, ["src"])
-          ],
-          2
-          /* CLASS */
-        )
-      ]),
-      vue.createElementVNode("view", {
-        class: "tab-item",
-        onClick: _cache[1] || (_cache[1] = ($event) => $options.handleClick(1))
-      }, [
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 1 }])
-          },
-          [
-            vue.createElementVNode("image", {
-              class: "tab-img",
-              src: $options.activeIndex === 1 ? "/static/icon/below-menu/sq-active.png" : "/static/icon/below-menu/sq.png",
-              mode: "aspectFill"
-            }, null, 8, ["src"])
-          ],
-          2
-          /* CLASS */
-        )
-      ]),
-      vue.createElementVNode("view", {
-        class: "tab-item publish-item",
-        onClick: _cache[2] || (_cache[2] = ($event) => $options.handleClick(2))
-      }, [
-        vue.createElementVNode("view", { class: "publish-icon" }, [
-          vue.createElementVNode("image", {
-            class: "publish-img",
-            src: _imports_0$1,
-            mode: "aspectFill"
-          })
-        ])
-      ]),
-      vue.createElementVNode("view", {
-        class: "tab-item",
-        onClick: _cache[3] || (_cache[3] = ($event) => $options.handleClick(3))
-      }, [
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 3 }])
-          },
-          [
-            vue.createElementVNode("image", {
-              class: "tab-img",
-              src: $options.activeIndex === 3 ? "/static/icon/below-menu/sc-active.png" : "/static/icon/below-menu/sc.png",
-              mode: "aspectFill"
-            }, null, 8, ["src"])
-          ],
-          2
-          /* CLASS */
-        )
-      ]),
-      vue.createElementVNode("view", {
-        class: "tab-item",
-        onClick: _cache[4] || (_cache[4] = ($event) => $options.handleClick(4))
-      }, [
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 4 }])
-          },
-          [
-            vue.createElementVNode("image", {
-              class: "tab-img",
-              src: $options.activeIndex === 4 ? "/static/icon/below-menu/my-active.png" : "/static/icon/below-menu/my.png",
-              mode: "aspectFill"
-            }, null, 8, ["src"])
-          ],
-          2
-          /* CLASS */
-        )
-      ])
-    ]);
-  }
-  const PagesComponentBelowMenu = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["render", _sfc_render$7], ["__scopeId", "data-v-4eddcb6f"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/component/below-menu.vue"]]);
-  const _sfc_main$7 = {
-    components: {
-      customTabbar: PagesComponentBelowMenu
-    },
-    data() {
-      return {
-        globalTab: 1,
-        activeTab: 1,
-        list: [
-          {
-            id: 1,
-            cover: "/static/sq/1.png",
-            avatar: "/static/community/avatar1.jpg",
-            name: "晚风过境",
-            title: "我去，太可爱了吧～",
-            likes: 16,
-            liked: true,
-            badge: "play"
-          },
-          {
-            id: 2,
-            cover: "/static/sq/2.png",
-            avatar: "/static/community/avatar2.jpg",
-            name: "阿听",
-            title: "这就是绝美之人吗，推荐给大家哈哈",
-            likes: 126,
-            liked: false,
-            badge: "camera"
-          },
-          {
-            id: 3,
-            cover: "/static/sq/3.png",
-            avatar: "/static/community/avatar3.jpg",
-            name: "雾里调频",
-            title: "我去，太可爱了吧～",
-            likes: 11,
-            liked: true,
-            badge: "ai"
-          },
-          {
-            id: 4,
-            cover: "/static/sq/4.png",
-            avatar: "/static/community/avatar4.jpg",
-            name: "沈叙",
-            title: "我去，太可爱了吧～",
-            likes: 19,
-            liked: true,
-            badge: "play"
-          }
-        ]
-      };
-    },
-    onShow() {
-      this.globalTab = getApp().globalData.activeTab;
-    },
-    computed: {
-      columns() {
-        const left = [];
-        const right = [];
-        this.list.forEach((item, index) => {
-          if (index % 2 === 0)
-            left.push(item);
-          else
-            right.push(item);
-        });
-        return [left, right];
-      }
-    },
-    methods: {
-      switchTab(index) {
-        this.activeTab = index;
-      },
-      onSearch() {
-        formatAppLog("log", "at pages/community/community.vue:128", "点击搜索");
-      },
-      onCardClick(item) {
-        formatAppLog("log", "at pages/community/community.vue:131", "点击卡片", item);
-      },
-      onLike(item) {
-        item.liked = !item.liked;
-        item.likes += item.liked ? 1 : -1;
-      },
-      onTabChange(index) {
-        getApp().globalData.activeTab = index;
-        this.globalTab = index;
-        if (index === 0) {
-          uni.reLaunch({
-            url: "/pages/index/index",
-            success: () => formatAppLog("log", "at pages/community/community.vue:143", "跳首页成功"),
-            fail: (err) => formatAppLog("error", "at pages/community/community.vue:144", "跳转首页失败：", err)
-          });
-        } else if (index === 1) {
-          uni.pageScrollTo({
-            scrollTop: 0
-          });
-        } else if (index === 2) {
-          formatAppLog("log", "at pages/community/community.vue:151", "点击发布");
-        } else if (index === 3) {
-          formatAppLog("log", "at pages/community/community.vue:153", "商城，暂未开发");
-        } else if (index === 4) {
-          formatAppLog("log", "at pages/community/community.vue:155", "我的，暂未开发");
-        }
-      }
-    }
-  };
-  function _sfc_render$6(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_custom_tabbar = vue.resolveComponent("custom-tabbar");
-    return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
-      vue.createElementVNode("view", { class: "status-bar-placeholder" }),
-      vue.createElementVNode("view", { class: "header" }, [
-        vue.createElementVNode("view", { class: "header-left" }, [
-          vue.createElementVNode("text", { class: "page-title" }, "社区")
-        ]),
-        vue.createElementVNode("view", {
-          class: "search-box",
-          onClick: _cache[0] || (_cache[0] = (...args) => $options.onSearch && $options.onSearch(...args))
-        }, [
-          vue.createElementVNode("text", { class: "search-icon" }, "🔍"),
-          vue.createElementVNode("text", { class: "search-placeholder" }, "搜索感兴趣的内容")
-        ])
-      ]),
-      vue.createElementVNode("view", { class: "tabs" }, [
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 0 }]),
-            onClick: _cache[1] || (_cache[1] = ($event) => $options.switchTab(0))
-          },
-          [
-            vue.createElementVNode("text", null, "关注")
-          ],
-          2
-          /* CLASS */
-        ),
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 1 }]),
-            onClick: _cache[2] || (_cache[2] = ($event) => $options.switchTab(1))
-          },
-          [
-            vue.createElementVNode("text", null, "推荐")
-          ],
-          2
-          /* CLASS */
-        )
-      ]),
-      vue.createElementVNode("view", { class: "card-list" }, [
-        (vue.openBlock(true), vue.createElementBlock(
-          vue.Fragment,
-          null,
-          vue.renderList($options.columns, (col) => {
-            return vue.openBlock(), vue.createElementBlock("view", {
-              class: "card-col",
-              key: col[0].id
-            }, [
-              (vue.openBlock(true), vue.createElementBlock(
-                vue.Fragment,
-                null,
-                vue.renderList(col, (item) => {
-                  return vue.openBlock(), vue.createElementBlock("view", {
-                    class: "card",
-                    key: item.id,
-                    onClick: ($event) => $options.onCardClick(item)
-                  }, [
-                    vue.createElementVNode("view", { class: "card-cover" }, [
-                      vue.createElementVNode("image", {
-                        class: "cover-img",
-                        src: item.cover,
-                        mode: "aspectFill"
-                      }, null, 8, ["src"]),
-                      item.badge === "play" ? (vue.openBlock(), vue.createElementBlock("view", {
-                        key: 0,
-                        class: "badge badge-play"
-                      }, [
-                        vue.createElementVNode("text", { class: "badge-icon" }, "▶")
-                      ])) : item.badge === "camera" ? (vue.openBlock(), vue.createElementBlock("view", {
-                        key: 1,
-                        class: "badge badge-camera"
-                      }, [
-                        vue.createElementVNode("text", { class: "badge-icon" }, "📷")
-                      ])) : item.badge === "ai" ? (vue.openBlock(), vue.createElementBlock("view", {
-                        key: 2,
-                        class: "badge badge-ai"
-                      }, [
-                        vue.createElementVNode("text", null, "AI")
-                      ])) : vue.createCommentVNode("v-if", true)
-                    ]),
-                    vue.createElementVNode("view", { class: "card-body" }, [
-                      vue.createElementVNode(
-                        "text",
-                        { class: "card-title" },
-                        vue.toDisplayString(item.title),
-                        1
-                        /* TEXT */
-                      ),
-                      vue.createElementVNode("view", { class: "card-footer" }, [
-                        vue.createElementVNode("view", { class: "author" }, [
-                          vue.createElementVNode("image", {
-                            class: "author-avatar",
-                            src: item.avatar,
-                            mode: "aspectFill"
-                          }, null, 8, ["src"]),
-                          vue.createElementVNode(
-                            "text",
-                            { class: "author-name" },
-                            vue.toDisplayString(item.name),
-                            1
-                            /* TEXT */
-                          )
-                        ]),
-                        vue.createElementVNode("view", {
-                          class: "like",
-                          onClick: vue.withModifiers(($event) => $options.onLike(item), ["stop"])
-                        }, [
-                          vue.createElementVNode(
-                            "text",
-                            {
-                              class: vue.normalizeClass(["like-icon", { liked: item.liked }])
-                            },
-                            vue.toDisplayString(item.liked ? "❤" : "♡"),
-                            3
-                            /* TEXT, CLASS */
-                          ),
-                          vue.createElementVNode(
-                            "text",
-                            { class: "like-num" },
-                            vue.toDisplayString(item.likes),
-                            1
-                            /* TEXT */
-                          )
-                        ], 8, ["onClick"])
-                      ])
-                    ])
-                  ], 8, ["onClick"]);
-                }),
-                128
-                /* KEYED_FRAGMENT */
-              ))
-            ]);
-          }),
-          128
-          /* KEYED_FRAGMENT */
-        ))
-      ]),
-      vue.createVNode(_component_custom_tabbar, {
-        current: $data.globalTab,
-        onChange: $options.onTabChange
-      }, null, 8, ["current", "onChange"])
-    ]);
-  }
-  const PagesCommunityCommunity = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["render", _sfc_render$6], ["__scopeId", "data-v-a6ef5318"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/community/community.vue"]]);
   function detectSim() {
     return new Promise(async (resolve) => {
       resolve({
@@ -489,7 +110,7 @@ if (uni.restoreGlobal) {
   const SVG_SYNC = "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M18.5 9.5a6.5 6.5 0 0 0-12.4-1.9'/><path d='M5.5 14.5a6.5 6.5 0 0 0 12.4 1.9'/><path d='M18.6 4.4v3.4h-3.4M5.4 19.6v-3.4h3.4'/></svg>";
   const SVG_APPLE = "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='#ffffff'><path d='M16.3 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.6.8-3.3.8-.7 0-1.7-.8-2.8-.8-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.3-.9-2.3-3.1zM14.4 6.3c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2z'/></svg>";
   const toSrc = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  const _sfc_main$6 = {
+  const _sfc_main$8 = {
     data() {
       return {
         step: "detect",
@@ -734,7 +355,7 @@ if (uni.restoreGlobal) {
       }
     }
   };
-  function _sfc_render$5(_ctx, _cache, $props, $setup, $data, $options) {
+  function _sfc_render$7(_ctx, _cache, $props, $setup, $data, $options) {
     return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
       vue.createElementVNode("view", { class: "status-bar" }),
       vue.createElementVNode("view", { class: "brand" }, [
@@ -1071,7 +692,390 @@ if (uni.restoreGlobal) {
       ])) : vue.createCommentVNode("v-if", true)
     ]);
   }
+<<<<<<< HEAD
   const PagesLonginLongin = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["render", _sfc_render$5], ["__scopeId", "data-v-9b9d9944"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/login/login.vue"]]);
+=======
+  const PagesLonginLongin = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["render", _sfc_render$7], ["__scopeId", "data-v-9b9d9944"], ["__file", "D:/jqm-uni-app/jqm_app/pages/longin/longin.vue"]]);
+  function requireNativePlugin(name) {
+    return weex.requireModule(name);
+  }
+  function formatAppLog(type, filename, ...args) {
+    if (uni.__log__) {
+      uni.__log__(type, filename, ...args);
+    } else {
+      console[type].apply(console, [...args, filename]);
+    }
+  }
+  const _imports_0$1 = "/static/icon/below-menu/live.png";
+  const _sfc_main$7 = {
+    name: "belowMenu",
+    props: {
+      current: {
+        type: Number,
+        default: 0
+      }
+    },
+    computed: {
+      activeIndex() {
+        return this.current;
+      }
+    },
+    methods: {
+      handleClick(idx) {
+        this.$emit("change", idx);
+      }
+    }
+  };
+  function _sfc_render$6(_ctx, _cache, $props, $setup, $data, $options) {
+    return vue.openBlock(), vue.createElementBlock("view", { class: "tab-wrap" }, [
+      vue.createElementVNode("view", {
+        class: "tab-item",
+        onClick: _cache[0] || (_cache[0] = ($event) => $options.handleClick(0))
+      }, [
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 0 }])
+          },
+          [
+            vue.createElementVNode("image", {
+              class: "tab-img",
+              src: $options.activeIndex === 0 ? "/static/icon/below-menu/home-active.png" : "/static/icon/below-menu/home.png",
+              mode: "aspectFill"
+            }, null, 8, ["src"])
+          ],
+          2
+          /* CLASS */
+        )
+      ]),
+      vue.createElementVNode("view", {
+        class: "tab-item",
+        onClick: _cache[1] || (_cache[1] = ($event) => $options.handleClick(1))
+      }, [
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 1 }])
+          },
+          [
+            vue.createElementVNode("image", {
+              class: "tab-img",
+              src: $options.activeIndex === 1 ? "/static/icon/below-menu/sq-active.png" : "/static/icon/below-menu/sq.png",
+              mode: "aspectFill"
+            }, null, 8, ["src"])
+          ],
+          2
+          /* CLASS */
+        )
+      ]),
+      vue.createElementVNode("view", {
+        class: "tab-item publish-item",
+        onClick: _cache[2] || (_cache[2] = ($event) => $options.handleClick(2))
+      }, [
+        vue.createElementVNode("view", { class: "publish-icon" }, [
+          vue.createElementVNode("image", {
+            class: "publish-img",
+            src: _imports_0$1,
+            mode: "aspectFill"
+          })
+        ])
+      ]),
+      vue.createElementVNode("view", {
+        class: "tab-item",
+        onClick: _cache[3] || (_cache[3] = ($event) => $options.handleClick(3))
+      }, [
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 3 }])
+          },
+          [
+            vue.createElementVNode("image", {
+              class: "tab-img",
+              src: $options.activeIndex === 3 ? "/static/icon/below-menu/sc-active.png" : "/static/icon/below-menu/sc.png",
+              mode: "aspectFill"
+            }, null, 8, ["src"])
+          ],
+          2
+          /* CLASS */
+        )
+      ]),
+      vue.createElementVNode("view", {
+        class: "tab-item",
+        onClick: _cache[4] || (_cache[4] = ($event) => $options.handleClick(4))
+      }, [
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["tab-icon", { active: $options.activeIndex === 4 }])
+          },
+          [
+            vue.createElementVNode("image", {
+              class: "tab-img",
+              src: $options.activeIndex === 4 ? "/static/icon/below-menu/my-active.png" : "/static/icon/below-menu/my.png",
+              mode: "aspectFill"
+            }, null, 8, ["src"])
+          ],
+          2
+          /* CLASS */
+        )
+      ])
+    ]);
+  }
+  const PagesComponentBelowMenu = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["render", _sfc_render$6], ["__scopeId", "data-v-4eddcb6f"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/below-menu.vue"]]);
+  const _sfc_main$6 = {
+    components: {
+      customTabbar: PagesComponentBelowMenu
+    },
+    data() {
+      return {
+        globalTab: 1,
+        activeTab: 1,
+        list: [
+          {
+            id: 1,
+            cover: "/static/sq/1.png",
+            avatar: "/static/community/avatar1.jpg",
+            name: "晚风过境",
+            title: "我去，太可爱了吧～",
+            likes: 16,
+            liked: true,
+            badge: "play"
+          },
+          {
+            id: 2,
+            cover: "/static/sq/2.png",
+            avatar: "/static/community/avatar2.jpg",
+            name: "阿听",
+            title: "这就是绝美之人吗，推荐给大家哈哈",
+            likes: 126,
+            liked: false,
+            badge: "camera"
+          },
+          {
+            id: 3,
+            cover: "/static/sq/3.png",
+            avatar: "/static/community/avatar3.jpg",
+            name: "雾里调频",
+            title: "我去，太可爱了吧～",
+            likes: 11,
+            liked: true,
+            badge: "ai"
+          },
+          {
+            id: 4,
+            cover: "/static/sq/4.png",
+            avatar: "/static/community/avatar4.jpg",
+            name: "沈叙",
+            title: "我去，太可爱了吧～",
+            likes: 19,
+            liked: true,
+            badge: "play"
+          }
+        ]
+      };
+    },
+    onShow() {
+      this.globalTab = getApp().globalData.activeTab;
+    },
+    computed: {
+      columns() {
+        const left = [];
+        const right = [];
+        this.list.forEach((item, index) => {
+          if (index % 2 === 0)
+            left.push(item);
+          else
+            right.push(item);
+        });
+        return [left, right];
+      }
+    },
+    methods: {
+      switchTab(index) {
+        this.activeTab = index;
+      },
+      onSearch() {
+        formatAppLog("log", "at pages/community/community.vue:128", "点击搜索");
+      },
+      onCardClick(item) {
+        formatAppLog("log", "at pages/community/community.vue:131", "点击卡片", item);
+      },
+      onLike(item) {
+        item.liked = !item.liked;
+        item.likes += item.liked ? 1 : -1;
+      },
+      onTabChange(index) {
+        getApp().globalData.activeTab = index;
+        this.globalTab = index;
+        if (index === 0) {
+          uni.reLaunch({
+            url: "/pages/index/index",
+            success: () => formatAppLog("log", "at pages/community/community.vue:143", "跳首页成功"),
+            fail: (err) => formatAppLog("error", "at pages/community/community.vue:144", "跳转首页失败：", err)
+          });
+        } else if (index === 1) {
+          uni.pageScrollTo({
+            scrollTop: 0
+          });
+        } else if (index === 2) {
+          formatAppLog("log", "at pages/community/community.vue:151", "点击发布");
+        } else if (index === 3) {
+          formatAppLog("log", "at pages/community/community.vue:153", "商城，暂未开发");
+        } else if (index === 4) {
+          formatAppLog("log", "at pages/community/community.vue:155", "我的，暂未开发");
+        }
+      }
+    }
+  };
+  function _sfc_render$5(_ctx, _cache, $props, $setup, $data, $options) {
+    const _component_custom_tabbar = vue.resolveComponent("custom-tabbar");
+    return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
+      vue.createElementVNode("view", { class: "status-bar-placeholder" }),
+      vue.createElementVNode("view", { class: "header" }, [
+        vue.createElementVNode("view", { class: "header-left" }, [
+          vue.createElementVNode("text", { class: "page-title" }, "社区")
+        ]),
+        vue.createElementVNode("view", {
+          class: "search-box",
+          onClick: _cache[0] || (_cache[0] = (...args) => $options.onSearch && $options.onSearch(...args))
+        }, [
+          vue.createElementVNode("text", { class: "search-icon" }, "🔍"),
+          vue.createElementVNode("text", { class: "search-placeholder" }, "搜索感兴趣的内容")
+        ])
+      ]),
+      vue.createElementVNode("view", { class: "tabs" }, [
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 0 }]),
+            onClick: _cache[1] || (_cache[1] = ($event) => $options.switchTab(0))
+          },
+          [
+            vue.createElementVNode("text", null, "关注")
+          ],
+          2
+          /* CLASS */
+        ),
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 1 }]),
+            onClick: _cache[2] || (_cache[2] = ($event) => $options.switchTab(1))
+          },
+          [
+            vue.createElementVNode("text", null, "推荐")
+          ],
+          2
+          /* CLASS */
+        )
+      ]),
+      vue.createElementVNode("view", { class: "card-list" }, [
+        (vue.openBlock(true), vue.createElementBlock(
+          vue.Fragment,
+          null,
+          vue.renderList($options.columns, (col) => {
+            return vue.openBlock(), vue.createElementBlock("view", {
+              class: "card-col",
+              key: col[0].id
+            }, [
+              (vue.openBlock(true), vue.createElementBlock(
+                vue.Fragment,
+                null,
+                vue.renderList(col, (item) => {
+                  return vue.openBlock(), vue.createElementBlock("view", {
+                    class: "card",
+                    key: item.id,
+                    onClick: ($event) => $options.onCardClick(item)
+                  }, [
+                    vue.createElementVNode("view", { class: "card-cover" }, [
+                      vue.createElementVNode("image", {
+                        class: "cover-img",
+                        src: item.cover,
+                        mode: "aspectFill"
+                      }, null, 8, ["src"]),
+                      item.badge === "play" ? (vue.openBlock(), vue.createElementBlock("view", {
+                        key: 0,
+                        class: "badge badge-play"
+                      }, [
+                        vue.createElementVNode("text", { class: "badge-icon" }, "▶")
+                      ])) : item.badge === "camera" ? (vue.openBlock(), vue.createElementBlock("view", {
+                        key: 1,
+                        class: "badge badge-camera"
+                      }, [
+                        vue.createElementVNode("text", { class: "badge-icon" }, "📷")
+                      ])) : item.badge === "ai" ? (vue.openBlock(), vue.createElementBlock("view", {
+                        key: 2,
+                        class: "badge badge-ai"
+                      }, [
+                        vue.createElementVNode("text", null, "AI")
+                      ])) : vue.createCommentVNode("v-if", true)
+                    ]),
+                    vue.createElementVNode("view", { class: "card-body" }, [
+                      vue.createElementVNode(
+                        "text",
+                        { class: "card-title" },
+                        vue.toDisplayString(item.title),
+                        1
+                        /* TEXT */
+                      ),
+                      vue.createElementVNode("view", { class: "card-footer" }, [
+                        vue.createElementVNode("view", { class: "author" }, [
+                          vue.createElementVNode("image", {
+                            class: "author-avatar",
+                            src: item.avatar,
+                            mode: "aspectFill"
+                          }, null, 8, ["src"]),
+                          vue.createElementVNode(
+                            "text",
+                            { class: "author-name" },
+                            vue.toDisplayString(item.name),
+                            1
+                            /* TEXT */
+                          )
+                        ]),
+                        vue.createElementVNode("view", {
+                          class: "like",
+                          onClick: vue.withModifiers(($event) => $options.onLike(item), ["stop"])
+                        }, [
+                          vue.createElementVNode(
+                            "text",
+                            {
+                              class: vue.normalizeClass(["like-icon", { liked: item.liked }])
+                            },
+                            vue.toDisplayString(item.liked ? "❤" : "♡"),
+                            3
+                            /* TEXT, CLASS */
+                          ),
+                          vue.createElementVNode(
+                            "text",
+                            { class: "like-num" },
+                            vue.toDisplayString(item.likes),
+                            1
+                            /* TEXT */
+                          )
+                        ], 8, ["onClick"])
+                      ])
+                    ])
+                  ], 8, ["onClick"]);
+                }),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ]);
+          }),
+          128
+          /* KEYED_FRAGMENT */
+        ))
+      ]),
+      vue.createVNode(_component_custom_tabbar, {
+        current: $data.globalTab,
+        onChange: $options.onTabChange
+      }, null, 8, ["current", "onChange"])
+    ]);
+  }
+  const PagesCommunityCommunity = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["render", _sfc_render$5], ["__scopeId", "data-v-a6ef5318"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/community.vue"]]);
+>>>>>>> 562a1a5 (菜单栏调整，导航栏调整，卡片特效改动)
   const _sfc_main$5 = {
     props: {
       imgList: {
@@ -1313,12 +1317,24 @@ if (uni.restoreGlobal) {
       ])) : vue.createCommentVNode("v-if", true)
     ]);
   }
-  const PagesComponentCardSwiper = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["render", _sfc_render$4], ["__scopeId", "data-v-21bd4446"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/component/card-swiper.vue"]]);
+  const PagesComponentCardSwiper = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["render", _sfc_render$4], ["__scopeId", "data-v-21bd4446"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/card-swiper.vue"]]);
   const _sfc_main$4 = {
     props: {
       imgList: {
         type: Array,
         default: () => []
+      },
+      boxImg: {
+        type: String,
+        default: ""
+      },
+      lidImg: {
+        type: String,
+        default: ""
+      },
+      openDuration: {
+        type: Number,
+        default: 2800
       }
     },
     data() {
@@ -1331,20 +1347,20 @@ if (uni.restoreGlobal) {
         touchStartTime: 0,
         dragStartPos: 0,
         scrubbing: false,
-        poppedId: null,
         isAnimating: false,
         flyingId: null,
         deleteOffset: 0,
-        unitPx: 220,
+        unitPx: 320,
         speedThreshold: 0.35,
         downThreshold: 120,
         jumpUrl: "/pages/web-human/web-human",
         isTabPage: false,
         selectCardIndex: 0,
-        tiltMax: 6,
-        tiltStart: 0.55,
-        tiltEnd: 1.15,
-        snapTimer: null
+        snapTimer: null,
+        baseCardWidth: 624,
+        opening: false,
+        openingCardId: null,
+        openTimer: null
       };
     },
     computed: {
@@ -1406,7 +1422,6 @@ if (uni.restoreGlobal) {
       }
     },
     watch: {
-      // 主卡片聚焦下标变化，同步小卡片选中
       focusCardIdx(newVal) {
         this.selectCardIndex = newVal;
       },
@@ -1422,6 +1437,7 @@ if (uni.restoreGlobal) {
     },
     beforeUnmount() {
       this.clearSnapTimer();
+      this.clearOpenTimer();
     },
     methods: {
       clearSnapTimer() {
@@ -1430,13 +1446,23 @@ if (uni.restoreGlobal) {
           this.snapTimer = null;
         }
       },
+      clearOpenTimer() {
+        if (this.openTimer) {
+          clearTimeout(this.openTimer);
+          this.openTimer = null;
+        }
+      },
       toggleMiniBar() {
+        if (this.opening)
+          return;
         this.showMiniBar = !this.showMiniBar;
         if (this.showMiniBar) {
           this.selectCardIndex = this.focusCardIdx;
         }
       },
       selectCardFromList(idx) {
+        if (this.opening)
+          return;
         this.selectCardIndex = idx;
         this.animateTo(idx);
       },
@@ -1457,42 +1483,30 @@ if (uni.restoreGlobal) {
       },
       init() {
         this.clearSnapTimer();
+        this.clearOpenTimer();
         this.allList = JSON.parse(JSON.stringify(this.imgList || []));
         this.pos = 0;
-        this.poppedId = null;
         this.flyingId = null;
         this.deleteOffset = 0;
         this.scrubbing = false;
         this.isAnimating = false;
         this.showMiniBar = false;
         this.selectCardIndex = 0;
+        this.opening = false;
+        this.openingCardId = null;
       },
       onCardClick(item) {
-        const realFocus = this.focusCardIdx;
-        const realItemIdx = item.absIdx;
-        if (realItemIdx !== realFocus)
+        if (this.opening || this.isAnimating || this.flyingId)
           return;
-        const len = this.totalLen;
-        if (len <= 3) {
-          this.goToDetail();
-        } else {
-          if (this.poppedId === item.id) {
-            this.goToDetail();
-          } else {
-            this.poppedId = item.id;
-          }
-        }
-      },
-      goToDetail() {
-        if (this.isTabPage) {
-          uni.switchTab({
-            url: this.jumpUrl
-          });
-        } else {
-          uni.navigateTo({
-            url: this.jumpUrl
-          });
-        }
+        if (item.absIdx !== this.focusCardIdx)
+          return;
+        this.opening = true;
+        this.openingCardId = item.id;
+        this.clearOpenTimer();
+        this.openTimer = setTimeout(() => {
+          this.opening = false;
+          this.openingCardId = null;
+        }, this.openDuration);
       },
       getCardStyle(item) {
         const len = this.totalLen;
@@ -1509,13 +1523,13 @@ if (uni.restoreGlobal) {
         if (len === 2) {
           if (item.absIdx === 0) {
             return {
-              transform: `translate(-50rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
+              transform: `translate(-54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
               zIndex: 2,
               opacity: 1
             };
           } else {
             return {
-              transform: `translate(50rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
+              transform: `translate(54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
               zIndex: 1,
               opacity: 1
             };
@@ -1524,20 +1538,16 @@ if (uni.restoreGlobal) {
         const r = item.absIdx - this.pos;
         const ar = Math.abs(r);
         const sign = r < 0 ? -1 : 1;
-        const realFocus = this.focusCardIdx;
-        const isPopped = this.poppedId === item.id && item.absIdx === realFocus;
-        const popOffset = isPopped ? 160 : 0;
-        const x = sign * (585 * Math.min(ar, 1) + 130 * Math.max(ar - 1, 0));
+        const x = sign * ((this.baseCardWidth - 20) * Math.min(ar, 1) + 119 * Math.max(ar - 1, 0));
         const scale = Math.max(1 - 0.12 * Math.min(ar, 1) - 0.02 * Math.max(ar - 1, 0), 0.82);
-        const angle = 0;
         return {
-          transform: `translate(${Math.round(x + popOffset)}rpx, ${flyY}rpx) rotate(${angle}deg) scale(${scale.toFixed(3)})`,
+          transform: `translate(${Math.round(x)}rpx, ${flyY}rpx) rotate(0deg) scale(${scale.toFixed(3)})`,
           zIndex: 1e3 - Math.round(ar * 100),
           opacity: 1
         };
       },
       handleTouchStart(e) {
-        if (this.isAnimating || this.flyingId)
+        if (this.isAnimating || this.flyingId || this.opening)
           return;
         const t = e.touches[0];
         if (!t)
@@ -1549,7 +1559,7 @@ if (uni.restoreGlobal) {
         this.scrubbing = true;
       },
       handleTouchMove(e) {
-        if (this.isAnimating || this.flyingId)
+        if (this.isAnimating || this.flyingId || this.opening)
           return;
         const t = e.touches[0];
         if (!t)
@@ -1562,7 +1572,7 @@ if (uni.restoreGlobal) {
         }
       },
       handleTouchEnd(e) {
-        if (this.isAnimating || this.flyingId)
+        if (this.isAnimating || this.flyingId || this.opening)
           return;
         this.scrubbing = false;
         const t = e.changedTouches && e.changedTouches[0] || e.touches[0];
@@ -1611,7 +1621,7 @@ if (uni.restoreGlobal) {
       vue.createElementVNode(
         "view",
         {
-          class: vue.normalizeClass(["card-container", { "is-scrubbing": $data.scrubbing }]),
+          class: vue.normalizeClass(["card-container", { "is-scrubbing": $data.scrubbing, "is-opening": $data.opening }]),
           onTouchstart: _cache[0] || (_cache[0] = vue.withModifiers((...args) => $options.handleTouchStart && $options.handleTouchStart(...args), ["stop"])),
           onTouchmove: _cache[1] || (_cache[1] = vue.withModifiers((...args) => $options.handleTouchMove && $options.handleTouchMove(...args), ["stop", "prevent"])),
           onTouchend: _cache[2] || (_cache[2] = vue.withModifiers((...args) => $options.handleTouchEnd && $options.handleTouchEnd(...args), ["stop"])),
@@ -1625,7 +1635,8 @@ if (uni.restoreGlobal) {
               return vue.openBlock(), vue.createElementBlock("view", {
                 key: item.renderKey,
                 class: vue.normalizeClass(["card-item", {
-                  "is-flying": $data.flyingId === item.id
+                  "is-flying": $data.flyingId === item.id,
+                  "is-opening-card": $data.openingCardId === item.id
                 }]),
                 style: vue.normalizeStyle($options.getCardStyle(item)),
                 onClick: vue.withModifiers(($event) => $options.onCardClick(item), ["stop"])
@@ -1636,6 +1647,43 @@ if (uni.restoreGlobal) {
                     src: item.src,
                     mode: "aspectFill"
                   }, null, 8, ["src"])
+                ]),
+                vue.createElementVNode("view", { class: "box-shell" }, [
+                  $props.boxImg ? (vue.openBlock(), vue.createElementBlock("image", {
+                    key: 0,
+                    class: "box-base",
+                    src: $props.boxImg,
+                    mode: "aspectFill"
+                  }, null, 8, ["src"])) : vue.createCommentVNode("v-if", true),
+                  vue.createElementVNode(
+                    "view",
+                    {
+                      class: vue.normalizeClass(["lid-shadow", { "is-open": $data.openingCardId === item.id }])
+                    },
+                    null,
+                    2
+                    /* CLASS */
+                  ),
+                  vue.createElementVNode(
+                    "view",
+                    {
+                      class: vue.normalizeClass(["lid", { "is-open": $data.openingCardId === item.id }])
+                    },
+                    [
+                      vue.createElementVNode("view", { class: "glass" }),
+                      $props.lidImg ? (vue.openBlock(), vue.createElementBlock("image", {
+                        key: 0,
+                        class: "lid-frame",
+                        src: $props.lidImg,
+                        mode: "aspectFill"
+                      }, null, 8, ["src"])) : vue.createCommentVNode("v-if", true),
+                      vue.createElementVNode("view", { class: "edge" }),
+                      vue.createElementVNode("view", { class: "hinge hinge-top" }),
+                      vue.createElementVNode("view", { class: "hinge hinge-bottom" })
+                    ],
+                    2
+                    /* CLASS */
+                  )
                 ])
               ], 14, ["onClick"]);
             }),
@@ -1651,31 +1699,39 @@ if (uni.restoreGlobal) {
           key: 0,
           class: "mini-card-bar"
         }, [
-          vue.createElementVNode("view", { class: "mini-inner" }, [
-            (vue.openBlock(true), vue.createElementBlock(
-              vue.Fragment,
-              null,
-              vue.renderList($props.imgList, (item, idx) => {
-                return vue.openBlock(), vue.createElementBlock("view", {
-                  key: "mini_" + item.id,
-                  class: vue.normalizeClass(["mini-card", { "is-active": $data.selectCardIndex === idx }]),
-                  onClick: ($event) => $options.selectCardFromList(idx)
-                }, [
-                  vue.createElementVNode("image", {
-                    src: item.src,
-                    mode: "aspectFill"
-                  }, null, 8, ["src"]),
-                  !item.owned ? (vue.openBlock(), vue.createElementBlock("view", {
-                    key: 0,
-                    class: "mini-card-mask"
+          vue.createElementVNode("view", { class: "fade-mask fade-left" }),
+          vue.createElementVNode("view", { class: "fade-mask fade-right" }),
+          vue.createElementVNode("scroll-view", {
+            class: "mini-scroll",
+            "scroll-x": "",
+            "show-scrollbar": false
+          }, [
+            vue.createElementVNode("view", { class: "mini-inner" }, [
+              (vue.openBlock(true), vue.createElementBlock(
+                vue.Fragment,
+                null,
+                vue.renderList($props.imgList, (item, idx) => {
+                  return vue.openBlock(), vue.createElementBlock("view", {
+                    key: "mini_" + item.id,
+                    class: vue.normalizeClass(["mini-card", { "is-active": $data.selectCardIndex === idx }]),
+                    onClick: ($event) => $options.selectCardFromList(idx)
                   }, [
-                    vue.createElementVNode("text", { class: "mini-lock" }, "🔒")
-                  ])) : vue.createCommentVNode("v-if", true)
-                ], 10, ["onClick"]);
-              }),
-              128
-              /* KEYED_FRAGMENT */
-            ))
+                    vue.createElementVNode("image", {
+                      src: item.src,
+                      mode: "aspectFill"
+                    }, null, 8, ["src"]),
+                    !item.owned ? (vue.openBlock(), vue.createElementBlock("view", {
+                      key: 0,
+                      class: "mini-card-mask"
+                    }, [
+                      vue.createElementVNode("text", { class: "mini-lock" }, "🔒")
+                    ])) : vue.createCommentVNode("v-if", true)
+                  ], 10, ["onClick"]);
+                }),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ])
           ])
         ])) : vue.createCommentVNode("v-if", true)
       ]),
@@ -1742,7 +1798,14 @@ if (uni.restoreGlobal) {
       ])
     ]);
   }
-  const PagesComponentCardSwiperNew = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["render", _sfc_render$3], ["__scopeId", "data-v-a1ff407c"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/component/card-swiper-new.vue"]]);
+  const PagesComponentCardSwiperNew = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["render", _sfc_render$3], ["__scopeId", "data-v-a1ff407c"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/card-swiper-new.vue"]]);
+  const _imports_0 = "/static/top-nav-icon/menu.png";
+  const _imports_1 = "/static/top-nav-icon/rikalm.png";
+  const _imports_2 = "/static/top-nav-icon/info.png";
+  const _imports_3 = "/static/top-nav-icon/msg.png";
+  const _imports_4 = "/static/top-nav-icon/hand.png";
+  const _imports_5 = "/static/top-nav-icon/watch.png";
+  const _imports_6 = "/static/top-nav-icon/dl.png";
   const _sfc_main$3 = {
     components: {
       cardSwiper: PagesComponentCardSwiperNew,
@@ -1753,12 +1816,10 @@ if (uni.restoreGlobal) {
       return {
         tabIndex: 0,
         cardImgArr: [],
-        // 原始数据源，你后续可以改成接口请求赋值
         originCardList: []
       };
     },
     computed: {
-      // 计算是否存在至少一张已解锁 owned:true
       hasUnLockCard() {
         return this.cardImgArr.some((item) => item.owned === true);
       }
@@ -1767,7 +1828,149 @@ if (uni.restoreGlobal) {
       this.initCards();
     },
     methods: {
-      // 卡片初始化（你原来的方法放在首页）
+      initCards() {
+        if (this.originCardList.length === 0) {
+          this.cardImgArr = [
+            {
+              id: 1,
+              src: "/static/card/card1.png",
+              owned: true,
+              starCount: 5
+            },
+            {
+              id: 2,
+              src: "/static/card/card2.png",
+              owned: false,
+              starCount: 0
+            },
+            {
+              id: 3,
+              src: "/static/card/card3.png",
+              owned: false,
+              starCount: 0
+            },
+            {
+              id: 4,
+              src: "/static/card/card4.png",
+              owned: false,
+              starCount: 0
+            },
+            {
+              id: 5,
+              src: "/static/card/card5.png",
+              owned: false,
+              starCount: 0
+            },
+            {
+              id: 6,
+              src: "/static/card/card6.png",
+              owned: false,
+              starCount: 0
+            }
+          ];
+        } else {
+          this.cardImgArr = JSON.parse(JSON.stringify(this.originCardList));
+        }
+      },
+      onTabChange(index) {
+        this.tabIndex = index;
+      },
+      onWatchClick() {
+      }
+    }
+  };
+  function _sfc_render$2(_ctx, _cache, $props, $setup, $data, $options) {
+    const _component_card_swiper = vue.resolveComponent("card-swiper");
+    const _component_card_swiper_new = vue.resolveComponent("card-swiper-new");
+    const _component_custom_tabbar = vue.resolveComponent("custom-tabbar");
+    return vue.openBlock(), vue.createElementBlock("view", { class: "page-wrap" }, [
+      vue.createElementVNode("view", { class: "page-header" }, [
+        vue.createElementVNode("view", { class: "header-left" }, [
+          vue.createElementVNode("image", {
+            class: "menu-img",
+            src: _imports_0,
+            mode: "aspectFit"
+          }),
+          vue.createElementVNode("image", {
+            class: "logo-img",
+            src: _imports_1,
+            mode: "aspectFit"
+          })
+        ]),
+        vue.createElementVNode("view", { class: "header-right" }, [
+          vue.createElementVNode("view", { class: "bell-wrap" }, [
+            vue.createElementVNode("image", {
+              class: "bell-img",
+              src: _imports_2,
+              mode: "aspectFit"
+            })
+          ]),
+          vue.createElementVNode("image", {
+            class: "mail-img",
+            src: _imports_3,
+            mode: "aspectFit"
+          }),
+          vue.createElementVNode("image", {
+            class: "avatar-img",
+            src: _imports_4,
+            mode: "aspectFill"
+          })
+        ])
+      ]),
+      vue.createElementVNode("view", {
+        class: "watch-status",
+        onClick: _cache[0] || (_cache[0] = (...args) => $options.onWatchClick && $options.onWatchClick(...args))
+      }, [
+        vue.createElementVNode("image", {
+          class: "watch-icon",
+          src: _imports_5,
+          mode: "aspectFit"
+        }),
+        vue.createElementVNode("text", { class: "watch-text" }, "腕表已连接 | 90%"),
+        vue.createElementVNode("image", {
+          class: "arrow-right",
+          src: _imports_6,
+          mode: "aspectFit"
+        })
+      ]),
+      $options.hasUnLockCard ? (vue.openBlock(), vue.createBlock(_component_card_swiper, {
+        key: 0,
+        imgList: $data.cardImgArr
+      }, null, 8, ["imgList"])) : (vue.openBlock(), vue.createBlock(_component_card_swiper_new, {
+        key: 1,
+        imgList: $data.cardImgArr
+      }, null, 8, ["imgList"])),
+      vue.createVNode(_component_custom_tabbar, {
+        current: $data.tabIndex,
+        onChange: $options.onTabChange
+      }, null, 8, ["current", "onChange"])
+    ]);
+  }
+  const PagesIndexIndex = /* @__PURE__ */ _export_sfc(_sfc_main$3, [["render", _sfc_render$2], ["__scopeId", "data-v-1cf27b2a"], ["__file", "D:/jqm-uni-app/jqm_app/pages/index/index.vue"]]);
+  const _sfc_main$2 = {
+    components: {
+      cardSwiper: PagesComponentCardSwiperNew,
+      cardSwiperNew: PagesComponentCardSwiper,
+      customTabbar: PagesComponentBelowMenu
+    },
+    data() {
+      return {
+        tabIndex: 0,
+        cardImgArr: [],
+        // ԭʼ����Դ����������Ըĳɽӿ�����ֵ
+        originCardList: []
+      };
+    },
+    computed: {
+      // �����Ƿ��������һ���ѽ��� owned:true
+      hasUnLockCard() {
+        return this.cardImgArr.some((item) => item.owned === true);
+      }
+    },
+    onLoad() {
+      this.initCards();
+    },
+    methods: {
       initCards() {
         if (this.originCardList.length === 0) {
           this.cardImgArr = [
@@ -1796,91 +1999,66 @@ if (uni.restoreGlobal) {
       },
       onTabChange(index) {
         this.tabIndex = index;
+      },
+      onWatchClick() {
       }
     }
   };
-  function _sfc_render$2(_ctx, _cache, $props, $setup, $data, $options) {
-    const _component_card_swiper = vue.resolveComponent("card-swiper");
-    const _component_card_swiper_new = vue.resolveComponent("card-swiper-new");
-    const _component_custom_tabbar = vue.resolveComponent("custom-tabbar");
+  function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
     return vue.openBlock(), vue.createElementBlock("view", { class: "page-wrap" }, [
       vue.createElementVNode("view", { class: "page-header" }, [
         vue.createElementVNode("view", { class: "header-left" }, [
-          vue.createElementVNode("text", { class: "menu-icon" }, "≡"),
-          vue.createElementVNode("text", { class: "page-title" }, "Rikalm")
+          vue.createElementVNode("image", {
+            class: "menu-img",
+            src: _imports_0,
+            mode: "aspectFit"
+          }),
+          vue.createElementVNode("image", {
+            class: "logo-img",
+            src: _imports_1,
+            mode: "aspectFit"
+          })
         ]),
         vue.createElementVNode("view", { class: "header-right" }, [
-          vue.createElementVNode("view", { class: "icon-bell" }, [
-            vue.createTextVNode("🔔"),
+          vue.createElementVNode("view", { class: "bell-wrap" }, [
+            vue.createElementVNode("image", {
+              class: "bell-img",
+              src: _imports_2,
+              mode: "aspectFit"
+            }),
             vue.createElementVNode("view", { class: "red-dot" })
           ]),
-          vue.createElementVNode("view", { class: "icon-mail" }, "✉️")
+          vue.createElementVNode("image", {
+            class: "mail-img",
+            src: _imports_3,
+            mode: "aspectFit"
+          }),
+          vue.createElementVNode("image", {
+            class: "avatar-img",
+            src: _imports_4,
+            mode: "aspectFill"
+          })
         ])
       ]),
-      vue.createElementVNode("view", { class: "watch-status" }, [
-        vue.createElementVNode("text", null, "🕒 腕表已连接 | 100%")
-      ]),
-      $options.hasUnLockCard ? (vue.openBlock(), vue.createBlock(_component_card_swiper, {
-        key: 0,
-        imgList: $data.cardImgArr
-      }, null, 8, ["imgList"])) : (vue.openBlock(), vue.createBlock(_component_card_swiper_new, {
-        key: 1,
-        imgList: $data.cardImgArr
-      }, null, 8, ["imgList"])),
-      vue.createVNode(_component_custom_tabbar, {
-        current: $data.tabIndex,
-        onChange: $options.onTabChange
-      }, null, 8, ["current", "onChange"])
+      vue.createElementVNode("view", {
+        class: "watch-status",
+        onClick: _cache[0] || (_cache[0] = (...args) => $options.onWatchClick && $options.onWatchClick(...args))
+      }, [
+        vue.createElementVNode("image", {
+          class: "watch-icon",
+          src: _imports_5,
+          mode: "aspectFit"
+        }),
+        vue.createElementVNode("text", { class: "watch-text" }, "��������� | 90%"),
+        vue.createElementVNode("image", {
+          class: "arrow-right",
+          src: _imports_6,
+          mode: "aspectFit"
+        })
+      ])
     ]);
   }
-  const PagesIndexIndex = /* @__PURE__ */ _export_sfc(_sfc_main$3, [["render", _sfc_render$2], ["__scopeId", "data-v-1cf27b2a"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/index/index.vue"]]);
-  const _imports_0 = "/static/card/card3.png";
-  const _sfc_main$2 = {
-    name: "top-nav"
-  };
-  function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
-    return vue.openBlock(), vue.createElementBlock(
-      vue.Fragment,
-      null,
-      [
-        vue.createElementVNode("view", { class: "top-nav" }, [
-          vue.createElementVNode("view", { class: "nav-left" }, [
-            vue.createElementVNode("view", { class: "menu-icon" }, "☰"),
-            vue.createElementVNode("view", { class: "nav-title" }, "RORO")
-          ]),
-          vue.createElementVNode("view", { class: "nav-right" }, [
-            vue.createElementVNode("view", { class: "icon-item" }, [
-              vue.createElementVNode("view", { class: "bell-icon" }, "🔔"),
-              vue.createElementVNode("view", { class: "dot" })
-            ]),
-            vue.createElementVNode("view", { class: "icon-item" }, "✉️"),
-            vue.createElementVNode("view", { class: "avatar-item" }, [
-              vue.createElementVNode("image", {
-                class: "avatar",
-                src: _imports_0,
-                mode: "aspectFill"
-              })
-            ])
-          ])
-        ]),
-        vue.createElementVNode("view", { class: "device-bar" }, [
-          vue.createElementVNode("view", { class: "device-left" }, [
-            vue.createElementVNode("view", { class: "watch-icon" }, "⌚"),
-            vue.createElementVNode("text", null, "腕表已连接"),
-            vue.createElementVNode("view", { class: "divider" }),
-            vue.createElementVNode("text", null, "90%")
-          ]),
-          vue.createElementVNode("view", { class: "color-dot-group" }, [
-            vue.createElementVNode("view", { class: "dot-red" }),
-            vue.createElementVNode("view", { class: "dot-yellow" })
-          ])
-        ])
-      ],
-      64
-      /* STABLE_FRAGMENT */
-    );
-  }
-  const PagesComponentTopNav = /* @__PURE__ */ _export_sfc(_sfc_main$2, [["render", _sfc_render$1], ["__scopeId", "data-v-837160e7"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/component/top-nav.vue"]]);
+  const PagesComponentTopNav = /* @__PURE__ */ _export_sfc(_sfc_main$2, [["render", _sfc_render$1], ["__scopeId", "data-v-837160e7"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/top-nav.vue"]]);
   var ZegoScenario;
   (function(ZegoScenario2) {
     ZegoScenario2[ZegoScenario2["General"] = 0] = "General";
@@ -5497,9 +5675,9 @@ if (uni.restoreGlobal) {
       ])) : vue.createCommentVNode("v-if", true)
     ]);
   }
-  const PagesWebHumanWebHuman = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render], ["__scopeId", "data-v-144a7984"], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/web-human/web-human.vue"]]);
-  __definePage("pages/community/community", PagesCommunityCommunity);
+  const PagesWebHumanWebHuman = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render], ["__scopeId", "data-v-144a7984"], ["__file", "D:/jqm-uni-app/jqm_app/pages/web-human/web-human.vue"]]);
   __definePage("pages/longin/longin", PagesLonginLongin);
+  __definePage("pages/community/community", PagesCommunityCommunity);
   __definePage("pages/index/index", PagesIndexIndex);
   __definePage("pages/component/card-swiper", PagesComponentCardSwiper);
   __definePage("pages/component/below-menu", PagesComponentBelowMenu);
@@ -5516,7 +5694,7 @@ if (uni.restoreGlobal) {
       formatAppLog("log", "at App.vue:14", "App Hide");
     }
   };
-  const App = /* @__PURE__ */ _export_sfc(_sfc_main, [["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/App.vue"]]);
+  const App = /* @__PURE__ */ _export_sfc(_sfc_main, [["__file", "D:/jqm-uni-app/jqm_app/App.vue"]]);
   function createApp() {
     const app = vue.createVueApp(App);
     return {

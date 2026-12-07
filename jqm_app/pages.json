@@ -1,12 +1,12 @@
 {
 	"pages": [{
-			"path": "pages/community/community",
+			"path": "pages/login/login",
 			"style": {
 				"navigationBarTitleText": "",
 				"navigationStyle": "custom"
 			}
 		}, {
-			"path": "pages/login/login",
+			"path": "pages/community/community",
 			"style": {
 				"navigationBarTitleText": "",
 				"navigationStyle": "custom"

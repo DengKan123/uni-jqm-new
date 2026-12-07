@@ -64,11 +64,11 @@
 <style scoped>
 	.tab-wrap {
 		position: fixed;
-		left: 28rpx;
-		right: 28rpx;
+		left: 38rpx;
+		right: 38rpx;
 		bottom: 40rpx;
 		padding-bottom: env(safe-area-inset-bottom);
-		height: 120rpx;
+		height: 150rpx;
 		background: #fff;
 		border-radius: 999rpx;
 		box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);

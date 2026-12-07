@@ -2660,7 +2660,7 @@ function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
     canvasType: $props.canvasType
   }, null, 8, ["viewMode", "streamID", "canvasType"]);
 }
-const ZegoRemoteView = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render$1], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue"]]);
+const ZegoRemoteView = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render$1], ["__file", "D:/jqm-uni-app/jqm_app/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue"]]);
 const baseUrl = "https://api.r6978900.nyat.app:56641";
 function getZegoToken(userId, roomId) {
   return new Promise((resolve, reject) => {
@@ -3221,7 +3221,7 @@ function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
     ])) : createCommentVNode("v-if", true)
   ]);
 }
-const myIgitalHuman = /* @__PURE__ */ _export_sfc(_sfc_main, [["render", _sfc_render], ["styles", [_style_0]], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/my-igital-human/my-igital-human.nvue"]]);
+const myIgitalHuman = /* @__PURE__ */ _export_sfc(_sfc_main, [["render", _sfc_render], ["styles", [_style_0]], ["__file", "D:/jqm-uni-app/jqm_app/pages/my-igital-human/my-igital-human.nvue"]]);
 export {
   myIgitalHuman as default
 };

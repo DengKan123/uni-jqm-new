@@ -97,7 +97,7 @@ if (typeof uni !== 'undefined' && uni && uni.requireGlobal) {
     }
   });
 
-  // C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/unpackage/dist/dev/.nvue/pages/my-igital-human/my-igital-human.js
+  // ../../../../jqm-uni-app/jqm_app/unpackage/dist/dev/.nvue/pages/my-igital-human/my-igital-human.js
   var import_vue = __toESM(require_vue());
   function requireNativePlugin(name) {
     return weex.requireModule(name);
@@ -2770,7 +2770,7 @@ if (typeof uni !== 'undefined' && uni && uni.requireGlobal) {
       canvasType: $props.canvasType
     }, null, 8, ["viewMode", "streamID", "canvasType"]);
   }
-  var ZegoRemoteView = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render$1], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue"]]);
+  var ZegoRemoteView = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render$1], ["__file", "D:/jqm-uni-app/jqm_app/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue"]]);
   var baseUrl = "https://api.r6978900.nyat.app:56641";
   function getZegoToken(userId, roomId) {
     return new Promise((resolve, reject) => {
@@ -3339,7 +3339,7 @@ if (typeof uni !== 'undefined' && uni && uni.requireGlobal) {
       ])) : (0, import_vue.createCommentVNode)("v-if", true)
     ]);
   }
-  var myIgitalHuman = /* @__PURE__ */ _export_sfc(_sfc_main, [["render", _sfc_render], ["styles", [_style_0]], ["__file", "C:/Users/Administrator/Documents/HBuilderProjects/jqm_app/pages/my-igital-human/my-igital-human.nvue"]]);
+  var myIgitalHuman = /* @__PURE__ */ _export_sfc(_sfc_main, [["render", _sfc_render], ["styles", [_style_0]], ["__file", "D:/jqm-uni-app/jqm_app/pages/my-igital-human/my-igital-human.nvue"]]);
 
   // <stdin>
   var webview = plus.webview.currentWebview();

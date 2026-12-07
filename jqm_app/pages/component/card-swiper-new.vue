@@ -1,29 +1,48 @@
 <template>
 	<view class="card-wrap">
-		<view class="card-container" :class="{ 'is-scrubbing': scrubbing }" @touchstart.stop="handleTouchStart"
-			@touchmove.stop.prevent="handleTouchMove" @touchend.stop="handleTouchEnd"
-			@touchcancel.stop="handleTouchEnd">
+		<view class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening }"
+			@touchstart.stop="handleTouchStart" @touchmove.stop.prevent="handleTouchMove"
+			@touchend.stop="handleTouchEnd" @touchcancel.stop="handleTouchEnd">
 			<view v-for="item in renderList" :key="item.renderKey" class="card-item" :class="{
-					'is-flying': flyingId === item.id
+					'is-flying': flyingId === item.id,
+					'is-opening-card': openingCardId === item.id
 				}" :style="getCardStyle(item)" @click.stop="onCardClick(item)">
+
+				<!-- 原图：整张放进卡片，等比完整显示，不裁切 -->
 				<view class="card-inner">
-					<image class="card-img" :src="item.src" mode="aspectFill"></image>
+					<image class="card-img" :src="item.src" mode="aspectFit"></image>
 				</view>
-			</view>
-		</view>
-		<view class="mini-card-bar-wrap">
-			<view v-if="showMiniBar" class="mini-card-bar">
-				<view class="mini-inner">
-					<view v-for="(item, idx) in imgList" :key="'mini_' + item.id" class="mini-card"
-						:class="{ 'is-active': selectCardIndex === idx }" @click="selectCardFromList(idx)">
-						<image :src="item.src" mode="aspectFill"></image>
-						<view class="mini-card-mask" v-if="!item.owned">
-							<text class="mini-lock">🔒</text>
-						</view>
+
+				<!-- 可翻动的亚克力盖子：只有这一层板子，不再叠任何边框 -->
+				<view class="box-shell">
+					<image v-if="boxImg" class="box-base" :src="boxImg" mode="aspectFill"></image>
+					<view class="lid-shadow" :class="{ 'is-open': openingCardId === item.id }"></view>
+					<view class="lid" :class="{ 'is-open': openingCardId === item.id }">
+						<view class="glass"></view>
+						<image v-if="lidImg" class="lid-frame" :src="lidImg" mode="aspectFill"></image>
 					</view>
 				</view>
 			</view>
 		</view>
+
+		<view class="mini-card-bar-wrap">
+			<view v-if="showMiniBar" class="mini-card-bar">
+				<view class="fade-mask fade-left"></view>
+				<view class="fade-mask fade-right"></view>
+				<scroll-view class="mini-scroll" scroll-x :show-scrollbar="false">
+					<view class="mini-inner">
+						<view v-for="(item, idx) in imgList" :key="'mini_' + item.id" class="mini-card"
+							:class="{ 'is-active': selectCardIndex === idx }" @click="selectCardFromList(idx)">
+							<image :src="item.src" mode="aspectFill"></image>
+							<view class="mini-card-mask" v-if="!item.owned">
+								<text class="mini-lock">🔒</text>
+							</view>
+						</view>
+					</view>
+				</scroll-view>
+			</view>
+		</view>
+
 		<view class="stash-bar" @click.stop="toggleMiniBar">
 			<view class="stash-left">
 				<view class="stash-stack">
@@ -47,12 +66,25 @@
 		</view>
 	</view>
 </template>
+
 <script>
 	export default {
 		props: {
 			imgList: {
 				type: Array,
 				default: () => []
+			},
+			boxImg: {
+				type: String,
+				default: ''
+			},
+			lidImg: {
+				type: String,
+				default: ''
+			},
+			openDuration: {
+				type: Number,
+				default: 2800
 			}
 		},
 		data() {
@@ -65,28 +97,28 @@
 				touchStartTime: 0,
 				dragStartPos: 0,
 				scrubbing: false,
-				poppedId: null,
 				isAnimating: false,
 				flyingId: null,
 				deleteOffset: 0,
-				unitPx: 220,
+				unitPx: 320,
 				speedThreshold: 0.35,
 				downThreshold: 120,
 				jumpUrl: "/pages/web-human/web-human",
 				isTabPage: false,
 				selectCardIndex: 0,
-				tiltMax: 6,
-				tiltStart: 0.55,
-				tiltEnd: 1.15,
-				snapTimer: null
+				snapTimer: null,
+				baseCardWidth: 624,
+				opening: false,
+				openingCardId: null,
+				openTimer: null
 			}
 		},
 		computed: {
 			originFirstThree() {
-				return this.imgList.slice(0, 3)
+				return this.imgList.slice(0, 3);
 			},
 			ownedTotalCount() {
-				return this.imgList.filter(item => item.owned === true).length
+				return this.imgList.filter(item => item.owned === true).length;
 			},
 			totalLen() {
 				return this.allList.length
@@ -94,12 +126,12 @@
 			focusCardIdx() {
 				const len = this.totalLen
 				if (len === 0) return 0
-				let idx = Math.round(this.pos)
+				let idx = Math.round(this.pos);
 				idx = Math.max(0, Math.min(len - 1, idx))
 				return idx
 			},
 			renderList() {
-				const list = []
+				const list = [];
 				const len = this.totalLen
 				if (len === 0) return list
 				if (len === 1) {
@@ -137,39 +169,46 @@
 			}
 		},
 		watch: {
-			// 主卡片聚焦下标变化，同步小卡片选中
 			focusCardIdx(newVal) {
 				this.selectCardIndex = newVal
 			},
 			imgList: {
 				handler() {
-					this.init()
+					this.init();
 				},
 				immediate: true
 			}
 		},
 		mounted() {
-			this.init()
+			this.init();
 		},
 		beforeUnmount() {
-			this.clearSnapTimer()
+			this.clearSnapTimer();
+			this.clearOpenTimer();
 		},
 		methods: {
 			clearSnapTimer() {
 				if (this.snapTimer) {
-					clearTimeout(this.snapTimer)
-					this.snapTimer = null
+					clearTimeout(this.snapTimer);
+					this.snapTimer = null;
+				}
+			},
+			clearOpenTimer() {
+				if (this.openTimer) {
+					clearTimeout(this.openTimer);
+					this.openTimer = null;
 				}
 			},
 			toggleMiniBar() {
+				if (this.opening) return
 				this.showMiniBar = !this.showMiniBar
 				if (this.showMiniBar) {
 					this.selectCardIndex = this.focusCardIdx
 				}
 			},
 			selectCardFromList(idx) {
+				if (this.opening) return
 				this.selectCardIndex = idx
-				// 这里前提：allList 和 imgList 顺序完全一致
 				this.animateTo(idx)
 			},
 			animateTo(targetIndex) {
@@ -184,50 +223,39 @@
 				this.snapTimer = setTimeout(() => {
 					this.snapTimer = null
 					if (!this.flyingId) this.isAnimating = false
-				}, 320)
+				}, 320);
 			},
 			init() {
-				this.clearSnapTimer()
+				this.clearSnapTimer();
+				this.clearOpenTimer();
 				this.allList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.pos = 0
-				this.poppedId = null
 				this.flyingId = null
 				this.deleteOffset = 0
 				this.scrubbing = false
 				this.isAnimating = false
 				this.showMiniBar = false
 				this.selectCardIndex = 0
+				this.opening = false
+				this.openingCardId = null
 			},
 			onCardClick(item) {
-				const realFocus = this.focusCardIdx
-				const realItemIdx = item.absIdx
-				if (realItemIdx !== realFocus) return
-				const len = this.totalLen
-				if (len <= 3) {
-					this.goToDetail()
-				} else {
-					if (this.poppedId === item.id) {
-						this.goToDetail()
-					} else {
-						this.poppedId = item.id
-					}
-				}
-			},
-			goToDetail() {
-				if (this.isTabPage) {
-					uni.switchTab({
-						url: this.jumpUrl
-					})
-				} else {
-					uni.navigateTo({
-						url: this.jumpUrl
-					})
-				}
+				if (this.opening || this.isAnimating || this.flyingId) return
+				if (item.absIdx !== this.focusCardIdx) return
+
+				this.opening = true
+				this.openingCardId = item.id
+				this.clearOpenTimer()
+				this.openTimer = setTimeout(() => {
+					this.opening = false
+					this.openingCardId = null
+				}, this.openDuration);
 			},
 			getCardStyle(item) {
 				const len = this.totalLen
 				let flyY = 0
 				if (this.flyingId === item.id) flyY = this.deleteOffset
+
 				if (len === 1) {
 					return {
 						transform: `translate(0rpx, ${flyY}rpx) rotate(0deg) scale(1)`,
@@ -238,37 +266,37 @@
 				if (len === 2) {
 					if (item.absIdx === 0) {
 						return {
-							transform: `translate(-50rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
+							transform: `translate(-54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
 							zIndex: 2,
 							opacity: 1
 						}
 					} else {
 						return {
-							transform: `translate(50rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
+							transform: `translate(54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
 							zIndex: 1,
 							opacity: 1
 						}
 					}
 				}
+
 				const r = item.absIdx - this.pos
 				const ar = Math.abs(r)
 				const sign = r < 0 ? -1 : 1
-				const realFocus = this.focusCardIdx
-				const isPopped = this.poppedId === item.id && item.absIdx === realFocus
-				const popOffset = isPopped ? 160 : 0
-				const x = sign * (585 * Math.min(ar, 1) + 130 * Math.max(ar - 1, 0))
-				const scale = Math.max(1 - 0.12 * Math.min(ar, 1) - 0.02 * Math.max(ar - 1, 0), 0.82)
-				// 角度固定 0，不再倾斜
-				const angle = 0
+
+				const x = sign * ((this.baseCardWidth - 20) * Math.min(ar, 1) + 119 * Math.max(ar - 1, 0))
+				const offsetY = ar * 22
+				const scale = Math.max(1 - 0.12 * Math.min(ar, 1) - 0.06 * Math.max(ar - 1, 0), 0.65)
+				const z = 1000 - Math.round(ar * 100)
+
 				return {
-					transform: `translate(${Math.round(x + popOffset)}rpx, ${flyY}rpx) rotate(${angle}deg) scale(${scale.toFixed(3)})`,
-					zIndex: 1000 - Math.round(ar * 100),
+					transform: `translate(${Math.round(x)}rpx, ${offsetY + flyY}rpx) rotate(0deg) scale(${scale.toFixed(3)})`,
+					zIndex: z,
 					opacity: 1
 				}
 			},
 			handleTouchStart(e) {
-				if (this.isAnimating || this.flyingId) return
-				const t = e.touches[0]
+				if (this.isAnimating || this.flyingId || this.opening) return
+				const t = e.touches[0];
 				if (!t) return
 				this.touchStartX = t.pageX
 				this.touchStartY = t.pageY
@@ -277,8 +305,8 @@
 				this.scrubbing = true
 			},
 			handleTouchMove(e) {
-				if (this.isAnimating || this.flyingId) return
-				const t = e.touches[0]
+				if (this.isAnimating || this.flyingId || this.opening) return
+				const t = e.touches[0];
 				if (!t) return
 				const dx = t.pageX - this.touchStartX
 				if (Math.abs(dx) >= Math.abs(t.pageY - this.touchStartY)) {
@@ -288,11 +316,11 @@
 				}
 			},
 			handleTouchEnd(e) {
-				if (this.isAnimating || this.flyingId) return
+				if (this.isAnimating || this.flyingId || this.opening) return
 				this.scrubbing = false
-				const t = (e.changedTouches && e.changedTouches[0]) || e.touches[0]
+				const t = (e.changedTouches && e.changedTouches[0]) || e.touches[0];
 				if (!t) {
-					this.animateTo(this.focusCardIdx)
+					this.animateTo(this.focusCardIdx);
 					return
 				}
 				const dx = t.pageX - this.touchStartX
@@ -304,33 +332,34 @@
 					if (speedX > this.speedThreshold) {
 						extra = dx < 0 ? 1 : -1
 					}
-					this.animateTo(this.focusCardIdx + extra)
+					this.animateTo(this.focusCardIdx + extra);
 					return
 				}
-				this.animateTo(this.focusCardIdx)
+				this.animateTo(this.focusCardIdx);
 				if (dy > this.downThreshold) {
-					this.playFlyAwayAnim()
+					this.playFlyAwayAnim();
 				}
 			},
 			playFlyAwayAnim() {
-				const focus = this.allList[this.focusCardIdx]
+				const focus = this.allList[this.focusCardIdx];
 				if (!focus) return
 				this.isAnimating = true
 				this.flyingId = focus.id
 				this.$nextTick(() => {
 					setTimeout(() => {
 						this.deleteOffset = 1100
-					}, 30)
+					}, 30);
 				})
 				setTimeout(() => {
 					this.flyingId = null
 					this.deleteOffset = 0
 					this.isAnimating = false
-				}, 420)
+				}, 420);
 			}
 		}
 	}
 </script>
+
 <style scoped>
 	.card-wrap {
 		width: 100%;
@@ -338,22 +367,25 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: 160rpx;
-		padding-bottom: env(safe-area-inset-bottom);
+		padding-top: 70rpx;
+		padding-bottom: 40rpx;
 		overflow: visible !important;
 	}
 
 	.card-container {
 		width: 100%;
-		height: 640rpx;
+		min-height: 624rpx;
 		position: relative;
 		z-index: 2;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		perspective: none !important;
-		perspective-origin: center center !important;
 		transform: none !important;
+		margin-bottom: 30rpx;
+	}
+
+	.card-container.is-opening {
+		pointer-events: none;
 	}
 
 	.card-container .card-item {
@@ -365,105 +397,258 @@
 		transition: transform 420ms cubic-bezier(0.5, 0, 0.75, 0.4) !important;
 	}
 
-	/* ★ 拖拽过程中关掉过渡：卡片 1:1 跟手，中心那张不会被"补间"成斜的 */
 	.card-container.is-scrubbing .card-item {
 		transition: none !important;
 	}
 
 	.card-item {
-		width: 560rpx;
-		height: 670rpx;
-		border-radius: 32rpx;
-		padding: 16rpx;
-		box-sizing: border-box;
-		backdrop-filter: blur(18rpx);
-		-webkit-backdrop-filter: blur(18rpx);
-		overflow: hidden;
+		/*
+	 * 原图自带盒子背面，这里只做"承载"：不加底色、不加圆角、不裁切。
+	 *
+	 * 亚克力盖子 = 一块平板，四边可以分别收，只影响盖子，不动原图。
+	 * 只调 --lid-bottom，就能把盖子从图片下方那条边（盒子的底沿/书脊）上收回来，
+	 * 让"板子"只盖住正面那一块，而不是一路延伸到底。
+	 * 换算：624rpx 的 1% ≈ 6rpx。
+	 */
+		--lid-top: 12rpx;
+		--lid-right: 12rpx;
+		--lid-bottom: 12rpx;
+		--lid-left: 12rpx;
+
+		width: 624rpx;
+		height: 624rpx;
 		position: absolute;
-		transform-style: flat !important;
 		will-change: transform;
+		background: transparent;
 	}
 
+	/* 原图：整张铺满，不位移、不缩放、不裁切 */
 	.card-inner {
-		width: 100%;
-		height: 100%;
-		position: relative;
-		border-radius: 20rpx;
-		overflow: hidden;
-		transform: none !important;
-		perspective: none !important;
+		position: absolute;
+		inset: 0;
 	}
 
 	.card-img {
 		width: 100%;
 		height: 100%;
-		border-radius: 20rpx;
 		display: block;
-		transform: none !important;
-		rotate: 0deg !important;
-		object-fit: cover;
 	}
 
-	.card-lock-tag,
-	.card-own-tag {
+	/* 盒身 = 整张卡，盒盖 100% 盖住封面 */
+	.box-shell {
 		position: absolute;
-		bottom: 24rpx;
-		left: 24rpx;
-		font-size: 26rpx;
-		color: #fff;
-		padding: 6rpx 16rpx;
-		border-radius: 99rpx;
-		background: rgba(0, 0, 0, 0.55);
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		perspective: 1400rpx;
+		perspective-origin: 1% 50%;
+		transform-style: preserve-3d;
+		pointer-events: none;
 	}
 
-	.card-own-tag {
-		background: rgba(76, 175, 80, 0.7);
+	.box-base {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.lid-shadow {
+		position: absolute;
+		top: var(--lid-top);
+		left: var(--lid-left);
+		right: var(--lid-right);
+		bottom: var(--lid-bottom);
+		opacity: 0;
+		transform-origin: 0 50%;
+		background: linear-gradient(90deg, rgba(65, 65, 59, 0.16), rgba(59, 59, 59, 0.03));
+		filter: blur(14rpx);
+		transform: skewY(12deg) scaleX(0.65);
+	}
+
+	/* 可翻动的亚克力盖子：一块平板，只有正面，没有厚度/侧面 */
+	.lid {
+		position: absolute;
+		top: var(--lid-top);
+		left: var(--lid-left);
+		right: var(--lid-right);
+		bottom: var(--lid-bottom);
+		transform-origin: 0 50%;
+		transform-style: preserve-3d;
+		backface-visibility: visible;
+		will-change: transform, opacity;
+	}
+
+	.lid-shadow.is-open {
+		animation: shadowIn 2800ms linear forwards;
+	}
+
+	@keyframes shadowIn {
+		0% {
+			opacity: 0;
+		}
+
+		12% {
+			opacity: 0.5;
+		}
+
+		26% {
+			opacity: 0.8;
+		}
+
+		45% {
+			opacity: 0.3;
+		}
+
+		72% {
+			opacity: 0;
+		}
+
+		100% {
+			opacity: 0;
+		}
+	}
+
+	.lid.is-open {
+		animation: lidOpen 2800ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+	}
+
+	@keyframes lidOpen {
+		0% {
+			transform: rotateY(0deg);
+			opacity: 1;
+		}
+
+		5.5% {
+			transform: rotateY(-5deg);
+			opacity: 1;
+		}
+
+		27% {
+			transform: rotateY(-98deg);
+			opacity: 1;
+		}
+
+		45% {
+			transform: rotateY(-160deg);
+			opacity: 1;
+		}
+
+		57% {
+			transform: rotateY(-160deg);
+			opacity: 1;
+		}
+
+		76% {
+			transform: rotateY(-160deg);
+			opacity: 0;
+		}
+
+		100% {
+			transform: rotateY(-160deg);
+			opacity: 0;
+		}
+	}
+
+	/*
+ * 唯一的一层亚克力板：只做反光和极淡的边缘过渡。
+ * 不描边、不做侧壁、不叠第二层——避免和原图里盒子自带的边线重影。
+ */
+	.glass {
+		position: absolute;
+		inset: 0;
+		border-radius: 10rpx;
+		background:
+			/* 主高光：左上 → 右下的斜向反光带 */
+			linear-gradient(114deg,
+				rgba(255, 255, 255, 0) 10%,
+				rgba(255, 255, 255, 0.17) 20%,
+				rgba(255, 255, 255, 0.02) 27%,
+				rgba(255, 255, 255, 0) 34%),
+			/* 次高光：右下角一道更淡的反射 */
+			linear-gradient(114deg,
+				rgba(255, 255, 255, 0) 68%,
+				rgba(255, 255, 255, 0.09) 80%,
+				rgba(255, 255, 255, 0) 90%);
+		box-shadow:
+			/* 上沿受光 */
+			inset 0 2rpx 3rpx rgba(255, 255, 255, 0.20),
+			/* 底部轻微压暗，模拟亚克力边缘的折射 */
+			inset 0 -10rpx 26rpx rgba(116, 128, 140, 0.06),
+			/* 极淡内晕，代替原来的硬描边 */
+			inset 0 0 22rpx rgba(255, 255, 255, 0.07);
+	}
+
+	.lid-frame {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 	}
 
 	.mini-card-bar-wrap {
 		width: 100%;
-		height: 260rpx;
+		height: 180rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-sizing: border-box;
-		overflow: visible !important;
-		margin-top: 30rpx;
-		z-index: 30;
+		flex-shrink: 0;
+		margin-bottom: 10rpx;
 	}
 
 	.mini-card-bar {
+		width: 60%;
+		height: 120rpx;
+		position: relative;
+		overflow: hidden;
+	}
+
+	.fade-mask {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		width: 35rpx;
+		z-index: 2;
+		pointer-events: none;
+	}
+
+	.fade-left {
+		left: 0;
+		background: linear-gradient(to right, #f5f5f5, transparent);
+	}
+
+	.fade-right {
+		right: 0;
+		background: linear-gradient(to left, #f5f5f5, transparent);
+	}
+
+	.mini-scroll {
 		width: 100%;
-		padding: 110rpx 20rpx;
-		box-sizing: border-box;
-		overflow: visible !important;
+		height: 100%;
 	}
 
 	.mini-inner {
 		display: flex;
-		flex-direction: row;
-		gap: 20rpx;
-		justify-content: center;
+		gap: 16rpx;
 		align-items: center;
-		overflow: visible !important;
+		height: 100%;
+		padding: 0 24rpx;
 	}
 
 	.mini-card {
-		width: 100rpx;
-		height: 100rpx;
+		width: 90rpx;
+		height: 90rpx;
 		border-radius: 14rpx;
 		overflow: hidden;
 		position: relative;
-		border: 3rpx solid transparent;
 		flex-shrink: 0;
-		transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 	}
 
 	.mini-card.is-active {
-		transform: scale(1.25);
-		border-color: #ff7b26;
-		box-shadow: 0 4rpx 12rpx rgba(255, 123, 38, 0.45);
-		z-index: 999;
+		border: 3rpx solid #fff;
+		width: 110rpx;
+		height: 110rpx;
 	}
 
 	.mini-card image {
@@ -473,37 +658,35 @@
 
 	.mini-card-mask {
 		position: absolute;
-		left: 0;
-		top: 0;
-		width: 100%;
-		height: 100%;
-		background: rgba(0, 0, 0, 0.55);
+		inset: 0;
+		background: rgba(0, 0, 0, 0.5);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 	}
 
 	.mini-lock {
-		font-size: 32rpx;
 		color: #fff;
+		font-size: 24rpx;
 	}
 
 	.stash-bar {
-		width: 640rpx;
+		width: 60%;
 		height: 110rpx;
 		background: #000;
-		border-radius: 999rpx;
+		border-radius: 30rpx;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		padding: 0 24rpx;
-		z-index: 20;
+		box-sizing: border-box;
+		z-index: 10;
 	}
 
 	.stash-left {
 		display: flex;
 		align-items: center;
-		gap: 16rpx;
+		gap: 20rpx;
 	}
 
 	.stash-stack {
@@ -532,10 +715,7 @@
 
 	.stash-stack-lock {
 		position: absolute;
-		left: 0;
-		top: 0;
-		width: 100%;
-		height: 100%;
+		inset: 0;
 		background: rgba(0, 0, 0, 0.55);
 		display: flex;
 		align-items: center;
@@ -551,8 +731,7 @@
 
 	.stash-name {
 		color: #fff;
-		font-size: 30rpx;
-		font-weight: 500;
+		font-size: 28rpx;
 	}
 
 	.stash-count {
@@ -575,7 +754,7 @@
 		font-size: 28rpx;
 	}
 
-	.stash-arrow .arrow-up {
+	.arrow-up {
 		transform: rotate(180deg);
 	}
 </style>

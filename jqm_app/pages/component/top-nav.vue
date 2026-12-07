@@ -1,136 +1,186 @@
 <template>
-	<view class="top-nav">
-		<view class="nav-left">
-			<view class="menu-icon">‚ò∞</view>
-			<view class="nav-title">RORO</view>
-		</view>
-		<view class="nav-right">
-			<view class="icon-item">
-				<view class="bell-icon">üîî</view>
-				<view class="dot"></view>
+	<view class="page-wrap">
+		<!-- ∂•≤ø¿∏ -->
+		<view class="page-header">
+			<view class="header-left">
+				<!-- ≤Àµ•Õº±Í -->
+				<image class="menu-img" src="/static/top-nav-icon/menu.png" mode="aspectFit"></image>
+				<!-- logo -->
+				<image class="logo-img" src="/static/top-nav-icon/rikalm.png" mode="aspectFit"></image>
 			</view>
-			<view class="icon-item">‚úâÔ∏è</view>
-			<view class="avatar-item">
-				<image class="avatar" src="/static/card/card3.png" mode="aspectFill"></image>
+			<view class="header-right">
+				<view class="bell-wrap">
+					<image class="bell-img" src="/static/top-nav-icon/info.png" mode="aspectFit"></image>
+					<view class="red-dot"></view>
+				</view>
+				<image class="mail-img" src="/static/top-nav-icon/msg.png" mode="aspectFit"></image>
+				<image class="avatar-img" src="/static/top-nav-icon/hand.png" mode="aspectFill"></image>
 			</view>
 		</view>
-	</view>
-	<view class="device-bar">
-		<view class="device-left">
-			<view class="watch-icon">‚åö</view>
-			<text>ËÖïË°®Â∑≤ËøûÊé•</text>
-			<view class="divider"></view>
-			<text>90%</text>
+
+		<!-- ÕÛ±Ì¡¨Ω”◊¥Ã¨Ãı -->
+		<view class="watch-status" @click="onWatchClick">
+			<image class="watch-icon" src="/static/top-nav-icon/watch.png" mode="aspectFit"></image>
+			<text class="watch-text">ÕÛ±Ì“—¡¨Ω” | 90%</text>
+			<image class="arrow-right" src="/static/top-nav-icon/dl.png" mode="aspectFit"></image>
 		</view>
-		<view class="color-dot-group">
-			<view class="dot-red"></view>
-			<view class="dot-yellow"></view>
-		</view>
+
+
 	</view>
 </template>
-
 <script>
+	import customTabbar from '@/pages/component/below-menu.vue'
+	// æ…◊Èº˛£∫ŒﬁΩ‚À¯ø®∆¨
+	import cardSwiperNew from '@/pages/component/card-swiper.vue'
+	// –¬∫·œÚπˆ¬÷◊Èº˛£∫¥Ê‘⁄Ω‚À¯ø®∆¨
+	import cardSwiper from '@/pages/component/card-swiper-new.vue'
 	export default {
-		name: "top-nav"
+		components: {
+			cardSwiper,
+			cardSwiperNew,
+			customTabbar
+		},
+		data() {
+			return {
+				tabIndex: 0,
+				cardImgArr: [],
+				// ‘≠ º ˝æ›‘¥£¨ƒ„∫Û–¯ø…“‘∏ƒ≥…Ω”ø⁄«Î«Û∏≥÷µ
+				originCardList: []
+			}
+		},
+		computed: {
+			// º∆À„ «∑Ò¥Ê‘⁄÷¡…Ÿ“ª’≈“—Ω‚À¯ owned:true
+			hasUnLockCard() {
+				return this.cardImgArr.some(item => item.owned === true)
+			}
+		},
+		onLoad() {
+			this.initCards()
+		},
+		methods: {
+			initCards() {
+				if (this.originCardList.length === 0) {
+					this.cardImgArr = [{
+							id: 1,
+							src: '/static/card/card1.png',
+							owned: true,
+							starCount: 5
+						},
+						{
+							id: 2,
+							src: '/static/card/card2.png',
+							owned: false,
+							starCount: 0
+						},
+						{
+							id: 3,
+							src: '/static/card/card3.png',
+							owned: false,
+							starCount: 0
+						}
+					]
+				} else {
+					this.cardImgArr = JSON.parse(JSON.stringify(this.originCardList))
+				}
+			},
+			onTabChange(index) {
+				this.tabIndex = index
+			},
+			onWatchClick() {
+				// ÕÛ±Ìµ„ª˜ ¬º˛£¨◊‘––≤π≥‰
+			}
+		}
 	}
 </script>
-
 <style scoped>
-	.top-nav {
+	.page-wrap {
+		width: 100%;
+		min-height: 100vh;
+		background: #f7f8fa;
+		padding-bottom: 140rpx;
+		box-sizing: border-box;
+	}
+
+	.page-header {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding-top: env(safe-area-inset-top);
-		padding: env(safe-area-inset-top) 30rpx 12rpx;
+		padding: 40rpx 32rpx 20rpx;
 	}
 
-	.nav-left {
+	.header-left {
 		display: flex;
 		align-items: center;
-		gap: 20rpx;
+		gap: 16rpx;
 	}
 
-	.menu-icon {
-		font-size: 40rpx;
-		font-weight: bold;
+	.menu-img {
+		width: 44rpx;
+		height: 44rpx;
 	}
 
-	.nav-title {
-		font-size: 72rpx;
-		font-weight: 900;
-		letter-spacing: -4rpx;
+	.logo-img {
+		height: 52rpx;
+		width: auto;
 	}
 
-	.nav-right {
+	.header-right {
 		display: flex;
-		align-items: center;
 		gap: 32rpx;
+		align-items: center;
 	}
 
-	.icon-item {
+	.bell-wrap {
 		position: relative;
-		font-size: 40rpx;
 	}
 
-	.dot {
+	.bell-img,
+	.mail-img {
+		width: 40rpx;
+		height: 40rpx;
+	}
+
+	.avatar-img {
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: 50%;
+		overflow: hidden;
+	}
+
+	.red-dot {
 		position: absolute;
-		top: 0rpx;
-		right: 0rpx;
+		top: -6rpx;
+		right: -6rpx;
 		width: 16rpx;
 		height: 16rpx;
 		background: #ff3b30;
 		border-radius: 50%;
 	}
 
-	.avatar-item {
-		width: 72rpx;
-		height: 72rpx;
-		border-radius: 50%;
-		overflow: hidden;
-	}
-
-	.avatar {
-		width: 100%;
-		height: 100%;
-	}
-
-	.device-bar {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding: 0 30rpx 24rpx;
-	}
-
-	.device-left {
+	.watch-status {
 		display: flex;
 		align-items: center;
 		gap: 12rpx;
-		font-size: 24rpx;
+		margin: 0 32rpx 30rpx;
+		padding: 12rpx 24rpx;
+		background: #f1f3f5;
+		border-radius: 999rpx;
+		width: fit-content;
+	}
+
+	.watch-icon {
+		width: 32rpx;
+		height: 32rpx;
+	}
+
+	.watch-text {
+		font-size: 28rpx;
 		color: #333;
 	}
 
-	.divider {
-		width: 1rpx;
-		height: 20rpx;
-		background: #999;
-	}
-
-	.color-dot-group {
-		display: flex;
-		gap: 8rpx;
-	}
-
-	.dot-red {
-		width: 32rpx;
-		height: 32rpx;
-		background: #ff5858;
-		border-radius: 50%;
-	}
-
-	.dot-yellow {
-		width: 32rpx;
-		height: 32rpx;
-		background: #ffc145;
-		border-radius: 50%;
+	.arrow-right {
+		width: 24rpx;
+		height: 24rpx;
+		opacity: 0.6;
 	}
 </style>

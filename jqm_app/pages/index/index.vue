@@ -3,33 +3,39 @@
 		<!-- 顶部栏 -->
 		<view class="page-header">
 			<view class="header-left">
-				<text class="menu-icon">≡</text>
-				<text class="page-title">Rikalm</text>
+				<image class="menu-img" src="/static/top-nav-icon/menu.png" mode="aspectFit"></image>
+				<image class="logo-img" src="/static/top-nav-icon/rikalm.png" mode="aspectFit"></image>
 			</view>
 			<view class="header-right">
-				<view class="icon-bell">🔔<view class="red-dot"></view>
+				<view class="bell-wrap">
+					<image class="bell-img" src="/static/top-nav-icon/info.png" mode="aspectFit"></image>
 				</view>
-				<view class="icon-mail">✉️</view>
+				<image class="mail-img" src="/static/top-nav-icon/msg.png" mode="aspectFit"></image>
+				<image class="avatar-img" src="/static/top-nav-icon/hand.png" mode="aspectFill"></image>
 			</view>
 		</view>
-		<view class="watch-status">
-			<text>🕒 腕表已连接 | 100%</text>
+
+		<!-- 腕表状态条 -->
+		<view class="watch-status" @click="onWatchClick">
+			<image class="watch-icon" src="/static/top-nav-icon/watch.png" mode="aspectFit"></image>
+			<text class="watch-text">腕表已连接 | 90%</text>
+			<image class="arrow-right" src="/static/top-nav-icon/dl.png" mode="aspectFit"></image>
 		</view>
 
-		<!-- ✅ 核心：判断是否有已解锁卡片，切换组件 -->
+		<!-- 卡片区域，保留你原来的组件 -->
 		<card-swiper v-if="hasUnLockCard" :imgList="cardImgArr"></card-swiper>
 		<card-swiper-new v-else :imgList="cardImgArr"></card-swiper-new>
 
-		<!-- 底部tabbar -->
+		<!-- 底部tab -->
 		<custom-tabbar :current="tabIndex" @change="onTabChange"></custom-tabbar>
 	</view>
 </template>
+
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
-	// 旧组件：无解锁卡片
 	import cardSwiperNew from '@/pages/component/card-swiper.vue'
-	// 新横向滚轮组件：存在解锁卡片
 	import cardSwiper from '@/pages/component/card-swiper-new.vue'
+
 	export default {
 		components: {
 			cardSwiper,
@@ -40,12 +46,10 @@
 			return {
 				tabIndex: 0,
 				cardImgArr: [],
-				// 原始数据源，你后续可以改成接口请求赋值
 				originCardList: []
 			}
 		},
 		computed: {
-			// 计算是否存在至少一张已解锁 owned:true
 			hasUnLockCard() {
 				return this.cardImgArr.some(item => item.owned === true)
 			}
@@ -54,10 +58,8 @@
 			this.initCards()
 		},
 		methods: {
-			// 卡片初始化（你原来的方法放在首页）
 			initCards() {
 				if (this.originCardList.length === 0) {
-					// 兜底默认三张卡片，你可以修改owned测试效果
 					this.cardImgArr = [{
 							id: 1,
 							src: '/static/card/card1.png',
@@ -75,8 +77,26 @@
 							src: '/static/card/card3.png',
 							owned: false,
 							starCount: 0
+						},
+						{
+							id: 4,
+							src: '/static/card/card4.png',
+							owned: false,
+							starCount: 0
+						},
+						{
+							id: 5,
+							src: '/static/card/card5.png',
+							owned: false,
+							starCount: 0
+						},
+						{
+							id: 6,
+							src: '/static/card/card6.png',
+							owned: false,
+							starCount: 0
 						}
-					]
+					];
 				} else {
 					this.cardImgArr = JSON.parse(JSON.stringify(this.originCardList))
 				}
@@ -90,24 +110,33 @@
 					return
 				}
 				this.tabIndex = index
+			},
+			onWatchClick() {
+				// 腕表点击
 			}
 		}
 	}
 </script>
+
 <style scoped>
+	page {
+		background: #f7f7f7;
+	}
+
 	.page-wrap {
 		width: 100%;
 		min-height: 100vh;
-		background: #f7f8fa;
-		padding-bottom: 140rpx;
+		background: #f7f7f7;
 		box-sizing: border-box;
+		padding-bottom: 140rpx;
+		padding-top: env(safe-area-inset-top);
 	}
 
 	.page-header {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 40rpx 32rpx 20rpx;
+		padding: 110rpx 32rpx 12rpx;
 	}
 
 	.header-left {
@@ -116,14 +145,14 @@
 		gap: 16rpx;
 	}
 
-	.menu-icon {
-		font-size: 44rpx;
-		font-weight: 500;
+	.menu-img {
+		width: 44rpx;
+		height: 44rpx;
 	}
 
-	.page-title {
-		font-size: 52rpx;
-		font-weight: bold;
+	.logo-img {
+		height: 52rpx;
+		width: 180rpx;
 	}
 
 	.header-right {
@@ -132,16 +161,27 @@
 		align-items: center;
 	}
 
-	.icon-bell,
-	.icon-mail {
-		font-size: 40rpx;
+	.bell-wrap {
 		position: relative;
+	}
+
+	.bell-img,
+	.mail-img {
+		width: 60rpx;
+		height: 60rpx;
+	}
+
+	.avatar-img {
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: 50%;
+		overflow: hidden;
 	}
 
 	.red-dot {
 		position: absolute;
-		top: -6rpx;
-		right: -6rpx;
+		top: -4rpx;
+		right: -4rpx;
 		width: 16rpx;
 		height: 16rpx;
 		background: #ff3b30;
@@ -149,8 +189,29 @@
 	}
 
 	.watch-status {
-		padding: 0 32rpx 30rpx;
+		display: flex;
+		align-items: center;
+		gap: 12rpx;
+		margin: 34rpx 32rpx 24rpx;
+		padding: 12rpx 20rpx;
+		background: #F0F3F8	;
+		border-radius: 999rpx;
+		width: fit-content;
+	}
+
+	.watch-icon {
+		width: 30rpx;
+		height: 30rpx;
+	}
+
+	.watch-text {
 		font-size: 28rpx;
-		color: #666;
+		color: #333;
+	}
+
+	.arrow-right {
+		width: 22rpx;
+		height: 22rpx;
+		opacity: 0.6;
 	}
 </style>
