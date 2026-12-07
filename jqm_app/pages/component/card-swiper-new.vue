@@ -64,6 +64,10 @@
 				<text :class="{ 'arrow-up': showMiniBar }">↑</text>
 			</view>
 		</view>
+
+		<!-- 预载盖子/底座图，避免首次开盖时解码 PNG 掉帧 -->
+		<image class="img-preload" :src="lidImg"></image>
+		<image class="img-preload" :src="boxImg"></image>
 	</view>
 </template>
 
@@ -468,9 +472,13 @@
 		bottom: var(--lid-bottom);
 		opacity: 0;
 		transform-origin: 0 50%;
-		background: linear-gradient(90deg, rgba(65, 65, 59, 0.16), rgba(59, 59, 59, 0.03));
-		filter: blur(14rpx);
+		/* 用径向渐变模拟柔和阴影，替代 filter: blur —— blur 每帧都要重新合成，是动画卡顿的主因 */
+		background: radial-gradient(ellipse 62% 55% at 38% 50%,
+				rgba(65, 65, 59, 0.2),
+				rgba(59, 59, 59, 0.06) 55%,
+				rgba(59, 59, 59, 0) 78%);
 		transform: skewY(12deg) scaleX(0.65);
+		will-change: opacity;
 	}
 
 	/* 可翻动的亚克力盖子：一块平板，只有正面，没有厚度/侧面 */
@@ -517,23 +525,29 @@
 	}
 
 	.lid.is-open {
-		animation: lidOpen 2800ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+		animation: lidOpen 2800ms linear forwards;
 	}
 
+	/*
+	 * 开盖节奏：每个关键帧自带 timing-function，保证角速度连续
+	 * （起手 ease-in 加速 → 中段 linear 匀速 → 落位 ease-out 减速），
+	 * 之前每段都用同一条减速曲线，角速度反复归零，视觉上就是「停-走-停」的顿挫。
+	 */
 	@keyframes lidOpen {
 		0% {
 			transform: rotateY(0deg);
 			opacity: 1;
+			animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.5);
 		}
 
-		5.5% {
-			transform: rotateY(-5deg);
-			opacity: 1;
+		10% {
+			transform: rotateY(-12deg);
+			animation-timing-function: linear;
 		}
 
-		27% {
-			transform: rotateY(-98deg);
-			opacity: 1;
+		30% {
+			transform: rotateY(-102deg);
+			animation-timing-function: cubic-bezier(0.15, 0.55, 0.35, 1);
 		}
 
 		45% {
@@ -565,25 +579,22 @@
 		position: absolute;
 		inset: 0;
 		border-radius: 10rpx;
+		/*
+		 * 只保留渐变高光，去掉 3 层 inset box-shadow：
+		 * inset 阴影是绘制成本最高的操作之一，3D 旋转时层会被反复重栅格化，直接掉帧。
+		 * 高光合并进一个渐变，translateZ(0) 强制整层一次性光栅化成 GPU 纹理。
+		 */
 		background:
-			/* 主高光：左上 → 右下的斜向反光带 */
+			/* 主高光：左上 → 右下的斜向反光带 + 底缘微暗 */
 			linear-gradient(114deg,
 				rgba(255, 255, 255, 0) 10%,
 				rgba(255, 255, 255, 0.17) 20%,
 				rgba(255, 255, 255, 0.02) 27%,
-				rgba(255, 255, 255, 0) 34%),
-			/* 次高光：右下角一道更淡的反射 */
-			linear-gradient(114deg,
-				rgba(255, 255, 255, 0) 68%,
-				rgba(255, 255, 255, 0.09) 80%,
-				rgba(255, 255, 255, 0) 90%);
-		box-shadow:
-			/* 上沿受光 */
-			inset 0 2rpx 3rpx rgba(255, 255, 255, 0.20),
-			/* 底部轻微压暗，模拟亚克力边缘的折射 */
-			inset 0 -10rpx 26rpx rgba(116, 128, 140, 0.06),
-			/* 极淡内晕，代替原来的硬描边 */
-			inset 0 0 22rpx rgba(255, 255, 255, 0.07);
+				rgba(255, 255, 255, 0) 34%,
+				rgba(116, 128, 140, 0.05) 88%,
+				rgba(255, 255, 255, 0.08) 100%);
+		transform: translateZ(0);
+		will-change: transform;
 	}
 
 	.lid-frame {
@@ -591,6 +602,8 @@
 		inset: 0;
 		width: 100%;
 		height: 100%;
+		transform: translateZ(0);
+		will-change: transform;
 	}
 
 	.mini-card-bar-wrap {
@@ -762,5 +775,14 @@
 
 	.arrow-up {
 		transform: rotate(180deg);
+	}
+
+	/* 隐藏预载图 */
+	.img-preload {
+		position: absolute;
+		width: 2rpx;
+		height: 2rpx;
+		opacity: 0;
+		pointer-events: none;
 	}
 </style>
