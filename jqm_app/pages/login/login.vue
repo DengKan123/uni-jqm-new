@@ -240,6 +240,10 @@
 	/* =========================================================
 	 * 二、接口
 	 * =======================================================*/
+	import {
+		useUserStore
+	} from '../../store/user.js'
+
 	const BASE_URL = 'http://localhost:6600'
 
 	function request(options) {
@@ -309,12 +313,9 @@
 					captcha: code
 				}
 			})
-			const token = data && data.currentUser && data.currentUser.token
-			if (!token) throw new Error('登录失败：未获取到token')
-			return {
-				token,
-				phone
-			}
+			const currentUser = data && data.currentUser
+			if (!currentUser || !currentUser.token) throw new Error('登录失败：未获取到token')
+			return currentUser
 		},
 		/** 第三方登录 */
 		async thirdPartyLogin(platform, code) {
@@ -582,7 +583,8 @@
 				}, 1000)
 			},
 			finish(res) {
-				if (res && res.token) uni.setStorageSync('token', res.token)
+				const userStore = useUserStore()
+				userStore.setUser(res)
 				this.loadingText = '正在安全登录…'
 				this.loading = true
 				setTimeout(() => {
