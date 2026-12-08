@@ -20,34 +20,8 @@
 		</view>
 		<view class="card-list">
 			<view class="card-col" v-for="col in columns" :key="col[0].id">
-				<view class="card" v-for="item in col" :key="item.id" @click="onCardClick(item)">
-					<view class="card-cover">
-						<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
-						<view v-if="item.badge === 'play'" class="badge badge-play">
-							<text class="badge-icon">▶</text>
-						</view>
-						<view v-else-if="item.badge === 'camera'" class="badge badge-camera">
-							<text class="badge-icon">📷</text>
-						</view>
-						<view v-else-if="item.badge === 'ai'" class="badge badge-ai">
-							<text>AI</text>
-						</view>
-					</view>
-					<view class="card-body">
-						<text class="card-title">{{ item.title }}</text>
-						<view class="card-footer">
-							<view class="author">
-								<image class="author-avatar" :src="item.avatar" mode="aspectFill"></image>
-								<text class="author-name">{{ item.name }}</text>
-							</view>
-							<view class="like" @click.stop="onLike(item)">
-								<text class="like-icon"
-									:class="{ liked: item.liked }">{{ item.liked ? '❤' : '♡' }}</text>
-								<text class="like-num">{{ item.likes }}</text>
-							</view>
-						</view>
-					</view>
-				</view>
+				<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
+					@like="onLike(item)"></community-card>
 			</view>
 		</view>
 		<custom-tabbar :current="globalTab" @change="onTabChange"></custom-tabbar>
@@ -55,9 +29,14 @@
 </template>
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
+	import communityCard from '@/pages/component/community-card.vue'
+	import {
+		useUserStore
+	} from '@/store/user.js'
 	export default {
 		components: {
-			customTabbar
+			customTabbar,
+			communityCard
 		},
 		data() {
 			return {
@@ -135,11 +114,18 @@
 				item.likes += item.liked ? 1 : -1
 			},
 			onTabChange(index) {
-				// 我的：打开登录页，不切换当前 tab 高亮（登录成功后 reLaunch 回首页）
+				// 我的：已登录打开个人中心页，未登录先打开登录页
 				if (index === 4) {
-					uni.navigateTo({
-						url: '/pages/login/login'
-					})
+					getApp().globalData.activeTab = 4
+					if (useUserStore().isLogin) {
+						uni.reLaunch({
+							url: '/pages/my/my'
+						})
+					} else {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
 					return
 				}
 				// 中间 LIVE 按钮：打开直播连线页，返回后仍停留在社区
@@ -256,103 +242,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24rpx;
-	}
-
-	.card {
-		background: #fff;
-		border-radius: 28rpx;
-		overflow: hidden;
-		box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.06);
-	}
-
-	.card-cover {
-		position: relative;
-		width: 100%;
-		height: 360rpx;
-	}
-
-	.cover-img {
-		width: 100%;
-		height: 100%;
-	}
-
-	.badge {
-		position: absolute;
-		top: 20rpx;
-		right: 20rpx;
-		width: 48rpx;
-		height: 48rpx;
-		border-radius: 16rpx;
-		background: rgba(0, 0, 0, 0.35);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.badge-icon {
-		color: #fff;
-		font-size: 24rpx;
-	}
-
-	.badge-ai {
-		background: rgba(0, 0, 0, 0.55);
-		color: #fff;
-		font-size: 22rpx;
-		font-weight: 700;
-	}
-
-	.card-body {
-		padding: 20rpx 22rpx 24rpx;
-	}
-
-	.card-title {
-		font-size: 28rpx;
-		color: #111;
-		line-height: 1.5;
-		display: block;
-		margin-bottom: 18rpx;
-	}
-
-	.card-footer {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.author {
-		display: flex;
-		align-items: center;
-		gap: 10rpx;
-	}
-
-	.author-avatar {
-		width: 36rpx;
-		height: 36rpx;
-		border-radius: 50%;
-	}
-
-	.author-name {
-		font-size: 24rpx;
-		color: #666;
-	}
-
-	.like {
-		display: flex;
-		align-items: center;
-		gap: 8rpx;
-	}
-
-	.like-icon {
-		font-size: 30rpx;
-		color: #ccc;
-	}
-
-	.like-icon.liked {
-		color: #ff4d4f;
-	}
-
-	.like-num {
-		font-size: 24rpx;
-		color: #666;
 	}
 </style>

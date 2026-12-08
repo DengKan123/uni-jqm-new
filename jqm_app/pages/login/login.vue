@@ -243,34 +243,9 @@
 	import {
 		useUserStore
 	} from '../../store/user.js'
-
-	const BASE_URL = 'http://localhost:6600'
-
-	function request(options) {
-		return new Promise((resolve, reject) => {
-			uni.request({
-				url: BASE_URL + options.url,
-				method: options.method || 'POST',
-				header: {
-					'Content-Type': 'application/json'
-				},
-				data: options.data || {},
-				success: (res) => {
-					const body = res.data || {}
-					if (res.statusCode === 200 && body.success) {
-						resolve(body.data)
-					} else {
-						toast(body.message || '请求失败，请稍后再试')
-						reject(body)
-					}
-				},
-				fail: (err) => {
-					toast('网络异常，请稍后再试')
-					reject(err)
-				}
-			})
-		})
-	}
+	import {
+		request
+	} from '../../utils/request.js'
 
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -589,8 +564,10 @@
 				this.loading = true
 				setTimeout(() => {
 					this.loading = false
+					// 从「我的」入口发起的登录，成功后回到个人中心
+					const target = getApp().globalData.activeTab === 4 ? '/pages/my/my' : '/pages/index/index'
 					uni.reLaunch({
-						url: '/pages/index/index'
+						url: target
 					})
 				}, 500)
 			}

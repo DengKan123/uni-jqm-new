@@ -35,6 +35,9 @@
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import cardSwiperNew from '@/pages/component/card-swiper.vue'
 	import cardSwiper from '@/pages/component/card-swiper-new.vue'
+	import {
+		useUserStore
+	} from '@/store/user.js'
 
 	export default {
 		components: {
@@ -105,11 +108,20 @@
 					})
 					return
 				}
-				// 我的：打开登录页，不切换当前 tab 高亮（登录成功后 reLaunch 回首页）
+				// 我的：已登录打开个人中心页，未登录先打开登录页
 				if (index === 4) {
-					uni.navigateTo({
-						url: '/pages/login/login'
-					})
+					const userStore = useUserStore()
+					if (userStore.isLogin) {
+						getApp().globalData.activeTab = 4
+						uni.reLaunch({
+							url: '/pages/my/my'
+						})
+					} else {
+						getApp().globalData.activeTab = 4
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
 					return
 				}
 				this.tabIndex = index
