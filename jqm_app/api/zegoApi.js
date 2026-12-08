@@ -111,3 +111,26 @@ export function stopAgent(instanceId) {
 		})
 	})
 }
+//6. 获取 ZIM token（即时通讯登录用）
+// 约定：GET /ai/test/zim-token?userId=xxx&userName=yyy
+// 返回：{ token: "..." }（也兼容 { data: { token } } / { Token }）
+export function getZimToken(userId, userName) {
+	return new Promise((resolve, reject) => {
+		uni.request({
+			url: `${baseUrl}/ai/test/zim-token`,
+			method: "GET",
+			header: {
+				"Content-Type": "application/json"
+			},
+			data: {
+				userId,
+				userName
+			},
+			success: res => {
+				if (res.statusCode === 200) resolve(res.data)
+				else reject(res)
+			},
+			fail: err => reject(err)
+		})
+	})
+}

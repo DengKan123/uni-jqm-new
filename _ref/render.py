@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python
+#!/usr/bin/env python
 """Render a uni-app SFC page to a browser preview with Vue 3.
 
 Reuses the real <template>, <script> (Options API) and <style> blocks; rpx is
@@ -59,11 +59,17 @@ def build(sfc_path: Path, out_path: Path, height=844, init_js="", theme="light")
 
     code = "\n".join(scripts)
     code = code.replace("export default", "const __sfc =")
-    code = re.sub(r"^\s*import .*?;?\s*$", "", code, flags=re.M)
+    code = re.sub(r'(?ms)^\s*import\s+.*?from\s+[\'"][^\'"]+[\'"];?\s*$', "", code)
 
     stub = """
 const __noop = () => ({});
-const uni = new Proxy({}, { get: () => __noop });
+const __nav = (window.__nav = []);
+const __record = (name) => (opts) => {
+  __nav.push(name + ':' + ((opts && opts.url) || '') + (opts && opts.delta ? (' delta=' + opts.delta) : ''));
+  if (opts && opts.complete) setTimeout(opts.complete, 0);
+  if (opts && opts.success) setTimeout(opts.success, 0);
+};
+const uni = new Proxy({}, { get: (t, k) => (['navigateTo', 'reLaunch', 'redirectTo', 'navigateBack', 'switchTab'].includes(k) ? __record(k) : __noop) });
 const getApp = () => ({ globalData: { activeTab: 0 } });
 const getCurrentPages = () => [];
 """

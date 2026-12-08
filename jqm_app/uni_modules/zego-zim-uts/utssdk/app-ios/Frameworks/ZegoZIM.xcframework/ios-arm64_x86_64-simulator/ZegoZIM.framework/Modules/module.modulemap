@@ -1,0 +1,6 @@
+framework module ZegoZIM {
+  umbrella header "ZIM.h"
+
+  export *
+  module * { export * }
+}

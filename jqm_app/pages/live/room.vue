@@ -77,8 +77,10 @@
 
 		<!-- 公屏消息 -->
 		<view class="talk">
-			<view class="bubble" v-for="(m, i) in messages" :key="i" :class="{ faded: i === 0 }">
-				<text class="bubble-txt">{{ m }}</text>
+			<text v-if="connection === 'connected'" class="talk-state ok">已连接即构 IM · 公屏实时同步</text>
+			<text v-else-if="connection === 'local'" class="talk-state off">本地模式 · 未连接即构 IM</text>
+			<view class="bubble" v-for="(m, i) in messages" :key="m.id || i" :class="{ mine: m.mine }">
+				<text class="bubble-txt">{{ m.text }}</text>
 			</view>
 		</view>
 
@@ -90,7 +92,11 @@
 		<!-- 底部操作 -->
 		<view class="bottom">
 			<view class="share-box">
-				<text class="share-ph">分享点什么…</text>
+				<input class="share-input" v-model="sayText" confirm-type="send" placeholder="分享点什么…"
+					placeholder-class="share-ph" @confirm="sendSay" />
+				<view class="share-send" :class="{ on: sayText.trim() }" @click="sendSay">
+					<view class="send-arrow"></view>
+				</view>
 			</view>
 			<view class="conn private" hover-class="conn-hover" @click="goAsk('private')">
 				<view class="mic"></view>
@@ -105,10 +111,41 @@
 </template>
 
 <script>
+	import {
+		ensureZimLogin,
+		enterZimRoom,
+		leaveZimRoom,
+		onZimMessage,
+		onZimStatus,
+		sendZimText,
+		getZimUser,
+		ZIM_CONV
+	} from '@/common/zim.js'
+
+	const SEED_MESSAGES = [{
+			id: 'seed_1',
+			text: '玩***风：当然可以啊！有什么想问的！'
+		},
+		{
+			id: 'seed_2',
+			text: '玩***风：当然可以啊！有什么想问的！'
+		},
+		{
+			id: 'seed_3',
+			text: '玩***风：当然可以啊！有什么想问的！'
+		}
+	]
+
 	export default {
 		data() {
 			return {
 				followed: false,
+				roomID: 'live_room_1001',
+				connection: 'idle',
+				sayText: '',
+				me: null,
+				offStatus: null,
+				offMessage: null,
 				tutor: {
 					nick: '小晚～',
 					hostRole: '情感导师',
@@ -144,14 +181,73 @@
 						icon: '/static/live/image 248 (5).png'
 					}
 				],
-				messages: [
-					'玩***风：当然可以啊！有什么想问的！',
-					'玩***风：当然可以啊！有什么想问的！',
-					'玩***风：当然可以啊！有什么想问的！'
-				]
+				messages: SEED_MESSAGES.slice()
 			}
 		},
+		onLoad(options) {
+			if (options && options.roomId) this.roomID = String(options.roomId)
+			else if (options && options.id) this.roomID = 'live_room_' + options.id
+			this.bindZim()
+		},
+		onUnload() {
+			if (this.offStatus) this.offStatus()
+			if (this.offMessage) this.offMessage()
+			leaveZimRoom(this.roomID)
+		},
 		methods: {
+			bindZim() {
+				this.me = getZimUser()
+				this.offStatus = onZimStatus(state => {
+					this.connection = state
+				})
+				this.offMessage = onZimMessage(msg => {
+					if (msg.conversationType !== ZIM_CONV.ROOM) return
+					if (msg.conversationID !== this.roomID) return
+					if (msg.direction === 1) return
+					const text = typeof msg.message === 'string' ? msg.message : ''
+					if (!text) return
+					const who = msg.senderUserID === this.me.userID ? '我' : '用户' + String(msg.senderUserID || '').slice(-4)
+					this.messages.push({
+						id: msg.messageID || ('m_' + Date.now() + '_' + Math.random()),
+						text: who + '：' + text,
+						mine: msg.senderUserID === this.me.userID
+					})
+					if (this.messages.length > 100) this.messages.splice(0, this.messages.length - 100)
+				})
+				ensureZimLogin().then(() => enterZimRoom(this.roomID)).then(() => {
+					this.connection = 'connected'
+					// 连上后清掉本地演示气泡，只保留真实公屏消息
+					this.messages = this.messages.filter(m => !String(m.id).startsWith('seed_'))
+				}).catch(err => {
+					console.warn('[zim] room connect failed', err)
+					this.connection = 'local'
+				})
+			},
+			sendSay() {
+				const text = this.sayText.trim()
+				if (!text) return
+				this.sayText = ''
+				const local = {
+					id: 'local_' + Date.now(),
+					text: '我：' + text,
+					mine: true
+				}
+				this.messages.push(local)
+				if (this.connection !== 'connected') {
+					uni.showToast({
+						title: '本地模式：消息未发送到即构',
+						icon: 'none'
+					})
+					return
+				}
+				sendZimText(text, this.roomID, ZIM_CONV.ROOM).catch(err => {
+					console.warn('[zim] room send failed', err)
+					uni.showToast({
+						title: '发送失败，请重试',
+						icon: 'none'
+					})
+				})
+			},
 			goBack() {
 				const pages = getCurrentPages()
 				if (pages && pages.length > 1) {
@@ -542,10 +638,25 @@
 		background: rgba(255, 255, 255, 0.62);
 	}
 
-	.bubble.faded {
-		opacity: 0.55;
+
+	.bubble.mine {
+		background: rgba(246, 188, 6, 0.18);
 	}
 
+	.talk-state {
+		display: block;
+		margin-bottom: 12rpx;
+		font-size: 18rpx;
+		color: #9a9a9a;
+	}
+
+	.talk-state.ok {
+		color: #3fae6a;
+	}
+
+	.talk-state.off {
+		color: #a0a0a0;
+	}
 	.bubble-txt {
 		font-size: 21rpx;
 		line-height: 1.5;
@@ -588,16 +699,56 @@
 	.share-box {
 		flex: 1;
 		height: 86rpx;
-		padding: 0 28rpx;
+		padding: 0 20rpx 0 28rpx;
 		border-radius: 999rpx;
 		background: #0d0d0d;
 		display: flex;
 		align-items: center;
 	}
 
+	.share-input {
+		flex: 1;
+		height: 86rpx;
+		padding: 0;
+		border: none;
+		outline: none;
+		background: transparent;
+		font-size: 21rpx;
+		color: #fff;
+	}
+
 	.share-ph {
 		font-size: 21rpx;
 		color: rgba(255, 255, 255, 0.55);
+	}
+
+	.share-send {
+		flex-shrink: 0;
+		width: 60rpx;
+		height: 60rpx;
+		margin-left: 10rpx;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.12);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.share-send.on {
+		background: #fff;
+	}
+
+	.send-arrow {
+		width: 16rpx;
+		height: 16rpx;
+		margin-left: 5rpx;
+		border-left: 4rpx solid rgba(255, 255, 255, 0.5);
+		border-top: 4rpx solid rgba(255, 255, 255, 0.5);
+		transform: rotate(45deg);
+	}
+
+	.share-send.on .send-arrow {
+		border-color: #111;
 	}
 
 	.conn {
