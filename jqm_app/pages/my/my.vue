@@ -217,9 +217,8 @@
 				})
 			},
 			onVip() {
-				uni.showToast({
-					title: '会员中心',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/my/vip'
 				})
 			},
 			onCreator() {

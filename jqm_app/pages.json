@@ -48,6 +48,13 @@
 				"navigationStyle": "custom"
 			}
 		},
+		{
+			"path": "pages/my/vip",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		},
 
 		{
 			"path": "pages/component/card-swiper",
