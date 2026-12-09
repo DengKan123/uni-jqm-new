@@ -696,8 +696,12 @@ export type ZIMMessageLiteInfo = {
 
     /**
      * 10：组合
+     *
+     * HBuildX 部分版本，Android 打自定义基座异常，需要声明为 any[]
+     * 
+     * 使用时实际类型必须为 ZIMMessageLiteInfo[]
      */
-    messageInfoList?: ZIMMessageLiteInfo[];
+    messageInfoList?: any[];
 
     /**
      * 11-14：媒体文件
@@ -758,7 +762,12 @@ export type ZIMMessage = {
      */
     title?: string;
     summary?: string;
-    messageList?: ZIMMessage[];
+    /**
+     * HBuildX 部分版本，Android 打自定义基座异常，需要声明为 any[]
+     * 
+     * 使用时实际类型必须为 ZIMMessage[]
+     */
+    messageList?: any[];
     combineID?: string;
 
     /**

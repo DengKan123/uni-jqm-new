@@ -456,7 +456,6 @@ export const oZIMMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
         obj = new NZIMRevokeMessage();
         try {
             const clz = Class.forName('im.zego.zim.entity.ZIMRevokeMessage');
-            // if (clz != null) {}
             
             let field = clz.getDeclaredField('revokeType');
             field.setAccessible(true);
@@ -514,12 +513,11 @@ export const oZIMMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
         const messageList = new ArrayList<NZIMMessage>();
         if (info.messageList != null) {
             for (let i = 0; i < info.messageList!.length; i++) {
-                const v = info.messageList![i];
+                const v = info.messageList![i] as ZIMMessage;
                 if (v.type == 100) {
                     const msg = new NZIMCombineMessage(v.title ?? '', v.summary ?? '', new ArrayList<NZIMMessage>());
                     try {
                         const clz = Class.forName('im.zego.zim.entity.ZIMCombineMessage');
-                        // if (clz != null) {}
                         
                         const field = clz.getDeclaredField('combineID');
                         field.setAccessible(true);
@@ -536,7 +534,6 @@ export const oZIMMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
         obj = new NZIMCombineMessage(info.title ?? '', info.summary ?? '', messageList);
         try {
             const clz = Class.forName('im.zego.zim.entity.ZIMCombineMessage');
-            // if (clz != null) {}
             
             const field = clz.getDeclaredField('combineID');
             field.setAccessible(true);
@@ -572,7 +569,6 @@ const oZIMCombineMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
 
         try {
             const clz = Class.forName('im.zego.zim.entity.ZIMImageMessage');
-            // if (clz != null) {}
             
             let field = clz.getDeclaredField('thumbnailLocalPath');
             field.setAccessible(true);
@@ -623,7 +619,6 @@ const oZIMCombineMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
 
         try {
             const clz = Class.forName('im.zego.zim.entity.ZIMVideoMessage');
-            // if (clz != null) {}
             
             let field = clz.getDeclaredField('videoFirstFrameDownloadUrl');
             field.setAccessible(true);
@@ -652,7 +647,6 @@ const oZIMCombineMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
             (obj as NZIMMediaMessage).setFileDownloadUrl(info.fileDownloadUrl ?? '');
 
             const clz = Class.forName('im.zego.zim.entity.ZIMMediaMessage');
-            // if (clz != null) {}
             
             let field = clz.getDeclaredField('fileUID');
             field.setAccessible(true);
@@ -689,7 +683,6 @@ const setZIMMessageValue = (obj: NZIMMessage, info: ZIMMessage, isSend: boolean)
     if (!isSend) {
         try {
             const clz = Class.forName('im.zego.zim.entity.ZIMMessage');
-            // if (clz != null) {}
             
             let field = clz.getDeclaredField('messageID');
             field.setAccessible(true);
@@ -749,6 +742,10 @@ const setZIMMessageValue = (obj: NZIMMessage, info: ZIMMessage, isSend: boolean)
             field.setAccessible(false);
                   
             field = clz.getDeclaredField('messageSeq');
+            field.setAccessible(true);
+            field.set(obj, info.messageSeq ?? 0);
+            field.setAccessible(false);
+            field = clz.getDeclaredField('conversationSeq');
             field.setAccessible(true);
             field.set(obj, info.messageSeq ?? 0);
             field.setAccessible(false);
@@ -856,7 +853,7 @@ export const mZIMMessage = (info: NZIMMessage) => {
             }
             list.push(msg);
         }
-        map.messageList = list;
+        map.messageList = list as any[];
     }
 
     return map;
@@ -965,7 +962,7 @@ export const oZIMMessageLiteInfo = (info: ZIMMessageLiteInfo): NZIMMessageLiteIn
         if (info.messageInfoList != null) {            
             const _infos: ArrayList<NZIMMessageLiteInfo> = new ArrayList<NZIMMessageLiteInfo>();
             for (let i = 0; i < info.messageInfoList!.length; i++) {
-                _infos.add(oZIMMultipleMessageLiteInfo(info.messageInfoList![i]));
+                _infos.add(oZIMMultipleMessageLiteInfo(info.messageInfoList![i] as ZIMMessageLiteInfo));
             }
             (obj as NZIMMultipleMessageLiteInfo).messageInfoList = _infos;
         }
@@ -1047,7 +1044,7 @@ export const mZIMMessageLiteInfo = (info: NZIMMessageLiteInfo) => {
         for (let i = 0; i < infos.size; i++) {
             list.push(mZIMMultipleMessageLiteInfo(infos.get(i as Int)));
         }
-        map.messageInfoList = list;
+        map.messageInfoList = list as any[];
     }
 
     return map;

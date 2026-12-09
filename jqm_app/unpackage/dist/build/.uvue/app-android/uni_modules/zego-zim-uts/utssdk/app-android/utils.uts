@@ -371,7 +371,7 @@ export const oZIMMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
             field.set(obj, info.revokeExtendedData ?? '');
             field.setAccessible(false);
         }
-        catch (error) { }
+        catch (error: any) { }
     }
     else if (type == 32) {
         const map = new NZIMTipsMessage();
@@ -406,7 +406,7 @@ export const oZIMMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
                         field.set(msg, v.combineID ?? '');
                         field.setAccessible(false);
                     }
-                    catch (error) { }
+                    catch (error: any) { }
                     setZIMMessageValue(msg, v, isSend);
                     messageList.add(msg);
                 }
@@ -424,7 +424,7 @@ export const oZIMMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
             field.set(obj, info.combineID ?? '');
             field.setAccessible(false);
         }
-        catch (error) { }
+        catch (error: any) { }
     }
     setZIMMessageValue(obj, info, isSend);
     return obj;
@@ -487,7 +487,7 @@ const oZIMCombineMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
             field.set(obj, info.largeImageHeight ?? 0);
             field.setAccessible(false);
         }
-        catch (error) { }
+        catch (error: any) { }
     }
     else if (type == 12) {
         obj = new NZIMFileMessage((info.fileLocalPath ?? '') as string);
@@ -517,7 +517,7 @@ const oZIMCombineMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
             field.set(obj, info.videoFirstFrameHeight ?? 0);
             field.setAccessible(false);
         }
-        catch (error) { }
+        catch (error: any) { }
     }
     if (obj instanceof NZIMMediaMessage) {
         try {
@@ -537,7 +537,7 @@ const oZIMCombineMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
             field.set(obj, info.fileSize ?? 0);
             field.setAccessible(false);
         }
-        catch (error) { }
+        catch (error: any) { }
     }
     setZIMMessageValue(obj, info, isSend);
     return obj;
@@ -643,7 +643,7 @@ const setZIMMessageValue = (obj: NZIMMessage, info: ZIMMessage, isSend: boolean)
             field.set(obj, info.conversationID ?? '');
             field.setAccessible(false);
         }
-        catch (error) { }
+        catch (error: any) { }
     }
 };
 export const mZIMMessage = (info: NZIMMessage): ZIMMessage => {

@@ -50,10 +50,6 @@
 						</view>
 					</view>
 				</view>
-		<view class="card-list">
-			<view class="card-col" v-for="col in columns" :key="col[0].id">
-				<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
-					@like="onLike(item)"></community-card>
 			</view>
 		</view>
 		<custom-tabbar :current="globalTab" @change="onTabChange"></custom-tabbar>
@@ -75,14 +71,12 @@
 		ai: '/pages/community/ai-chat?id='
 	}
 
-	import communityCard from '@/pages/component/community-card.vue'
 	import {
 		useUserStore
 	} from '@/store/user.js'
 	export default {
 		components: {
-			customTabbar,
-			communityCard
+			customTabbar
 		},
 		data() {
 			return {

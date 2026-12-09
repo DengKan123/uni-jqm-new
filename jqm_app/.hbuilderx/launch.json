@@ -2,7 +2,7 @@
     "version" : "1.0",
     "configurations" : [
         {
-            "customPlaygroundType" : "device",
+            "customPlaygroundType" : "local",
             "packageName" : "uni.app.UNI1ED706B",
             "playground" : "custom",
             "type" : "uni-app:app-android"

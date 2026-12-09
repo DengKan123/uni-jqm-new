@@ -1,7 +1,7 @@
 {
   "id": "zego-zim-uts",
   "displayName": "zego-zim-uts",
-  "version": "2.26.0",
+  "version": "2.26.2",
   "description": "uts插件实现zego zim功能",
   "keywords": [
     "zego",
@@ -11,8 +11,8 @@
   "repository": "",
   "engines": {
     "HBuilderX": "^4.27",
-    "uni-app": "^4.25",
-    "uni-app-x": "^4.25"
+    "uni-app": "^4.36",
+    "uni-app-x": "^4.36"
   },
   "dcloudext": {
     "type": "uts",
@@ -111,7 +111,8 @@
             "jd": "-",
             "harmony": "-",
             "qq": "-",
-            "lark": "-"
+            "lark": "-",
+            "xhs": "-"
           },
           "quickapp": {
             "huawei": "x",

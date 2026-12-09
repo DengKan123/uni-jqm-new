@@ -3,10 +3,6 @@ package uts.sdk.modules.zegoZimUts
 import android.app.Application
 import io.dcloud.uniapp.*
 import io.dcloud.uniapp.extapi.*
-import io.dcloud.uniapp.framework.*
-import io.dcloud.uniapp.runtime.*
-import io.dcloud.uniapp.vue.*
-import io.dcloud.uniapp.vue.shared.*
 import io.dcloud.unicloud.*
 import io.dcloud.uts.*
 import io.dcloud.uts.Map
@@ -346,6 +342,7 @@ import im.zego.zim.callback.ZIMUsersStatusUnsubscribedCallback as NZIMUsersStatu
 import im.zego.zim.entity.ZIMVideoMessage as NZIMVideoMessage
 import im.zego.zim.entity.ZIMVideoMessageLiteInfo as NZIMVideoMessageLiteInfo
 import im.zego.zim.entity.ZIMVoIPConfig as NZIMVoIPConfig
+import io.dcloud.uniapp.extapi.getAppBaseInfo as uni_getAppBaseInfo
 typealias ZIMGeofencingType = Number
 typealias ZIMPlatformType = Number
 typealias ZIMCXHandleType = Number
@@ -810,7 +807,7 @@ open class ZIMMessageLiteInfo (
     open var summary: String? = null,
     open var subType: Number? = null,
     open var searchedContent: String? = null,
-    open var messageInfoList: UTSArray<ZIMMessageLiteInfo>? = null,
+    open var messageInfoList: UTSArray<Any>? = null,
     open var fileLocalPath: Any? = null,
     open var fileDownloadUrl: String? = null,
     open var fileName: String? = null,
@@ -846,7 +843,7 @@ open class ZIMMessage (
     open var message: Any? = null,
     open var title: String? = null,
     open var summary: String? = null,
-    open var messageList: UTSArray<ZIMMessage>? = null,
+    open var messageList: UTSArray<Any>? = null,
     open var combineID: String? = null,
     open var subType: Number? = null,
     open var searchedContent: String? = null,
@@ -907,7 +904,7 @@ open class ZIMMessage (
     open var repliedInfo: ZIMMessageRepliedInfo? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessage", "uni_modules/zego-zim-uts/utssdk/interface.uts", 730, 13)
+        return UTSSourceMapPosition("ZIMMessage", "uni_modules/zego-zim-uts/utssdk/interface.uts", 734, 13)
     }
 }
 open class ZIMTipsMessageChangeInfo (
@@ -924,7 +921,7 @@ open class ZIMTipsMessageChangeInfo (
     open var isPinned: Boolean? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMTipsMessageChangeInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 834, 13)
+        return UTSSourceMapPosition("ZIMTipsMessageChangeInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 843, 13)
     }
 }
 open class ZIMMessageReceiptInfo (
@@ -946,7 +943,7 @@ open class ZIMMessageReceiptInfo (
     open var readTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReceiptInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 855, 13)
+        return UTSSourceMapPosition("ZIMMessageReceiptInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 864, 13)
     }
 }
 open class ZIMMessageReaction (
@@ -966,7 +963,7 @@ open class ZIMMessageReaction (
     open var userList: UTSArray<ZIMMessageReactionUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReaction", "uni_modules/zego-zim-uts/utssdk/interface.uts", 865, 13)
+        return UTSSourceMapPosition("ZIMMessageReaction", "uni_modules/zego-zim-uts/utssdk/interface.uts", 874, 13)
     }
 }
 open class ZIMMessageReactionUserInfo (
@@ -974,7 +971,7 @@ open class ZIMMessageReactionUserInfo (
     open var userID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReactionUserInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 874, 13)
+        return UTSSourceMapPosition("ZIMMessageReactionUserInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 883, 13)
     }
 }
 open class ZIMMessageSentStatusChangeInfo (
@@ -986,7 +983,7 @@ open class ZIMMessageSentStatusChangeInfo (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageSentStatusChangeInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 877, 13)
+        return UTSSourceMapPosition("ZIMMessageSentStatusChangeInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 886, 13)
     }
 }
 open class ZIMConversationQueryConfig (
@@ -995,7 +992,7 @@ open class ZIMConversationQueryConfig (
     open var nextConversation: String? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 882, 13)
+        return UTSSourceMapPosition("ZIMConversationQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 891, 13)
     }
 }
 open class ZIMConversationTotalUnreadMessageCountQueryConfig (
@@ -1005,7 +1002,7 @@ open class ZIMConversationTotalUnreadMessageCountQueryConfig (
     open var conversationTypes: UTSArray<ZIMConversationType>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationTotalUnreadMessageCountQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 889, 13)
+        return UTSSourceMapPosition("ZIMConversationTotalUnreadMessageCountQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 898, 13)
     }
 }
 open class ZIMConversationFilterOption (
@@ -1019,7 +1016,7 @@ open class ZIMConversationFilterOption (
     open var pinnedFilter: ZIMConversationPinnedFilter,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationFilterOption", "uni_modules/zego-zim-uts/utssdk/interface.uts", 893, 13)
+        return UTSSourceMapPosition("ZIMConversationFilterOption", "uni_modules/zego-zim-uts/utssdk/interface.uts", 902, 13)
     }
 }
 open class ZIMConversationDeleteConfig (
@@ -1027,7 +1024,7 @@ open class ZIMConversationDeleteConfig (
     open var isAlsoDeleteServerConversation: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 899, 13)
+        return UTSSourceMapPosition("ZIMConversationDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 908, 13)
     }
 }
 open class ZIMVoIPConfig (
@@ -1039,7 +1036,7 @@ open class ZIMVoIPConfig (
     open var iOSVoIPHasVideo: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMVoIPConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 902, 13)
+        return UTSSourceMapPosition("ZIMVoIPConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 911, 13)
     }
 }
 open class ZIMOfflinePushPrivateMessageTemplate (
@@ -1051,7 +1048,7 @@ open class ZIMOfflinePushPrivateMessageTemplate (
     open var contentParameters: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMOfflinePushPrivateMessageTemplate", "uni_modules/zego-zim-uts/utssdk/interface.uts", 907, 13)
+        return UTSSourceMapPosition("ZIMOfflinePushPrivateMessageTemplate", "uni_modules/zego-zim-uts/utssdk/interface.uts", 916, 13)
     }
 }
 open class ZIMPushConfig (
@@ -1067,7 +1064,7 @@ open class ZIMPushConfig (
     open var privateMessageTemplate: ZIMOfflinePushPrivateMessageTemplate? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMPushConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 912, 13)
+        return UTSSourceMapPosition("ZIMPushConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 921, 13)
     }
 }
 open class ZIMMessageSendConfig (
@@ -1080,19 +1077,19 @@ open class ZIMMessageSendConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 922, 13)
+        return UTSSourceMapPosition("ZIMMessageSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 931, 13)
     }
 }
 open class ZIMMessageEditConfig (
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageEditConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 930, 13)
+        return UTSSourceMapPosition("ZIMMessageEditConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 939, 13)
     }
 }
 open class ZIMSendingMessageCancelConfig (
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMSendingMessageCancelConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 931, 13)
+        return UTSSourceMapPosition("ZIMSendingMessageCancelConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 940, 13)
     }
 }
 open class ZIMMessageRepliedListQueryConfig (
@@ -1102,7 +1099,7 @@ open class ZIMMessageRepliedListQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageRepliedListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 932, 13)
+        return UTSSourceMapPosition("ZIMMessageRepliedListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 941, 13)
     }
 }
 open class ZIMMessageRepliedListQueriedResult (
@@ -1114,7 +1111,7 @@ open class ZIMMessageRepliedListQueriedResult (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageRepliedListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 936, 13)
+        return UTSSourceMapPosition("ZIMMessageRepliedListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 945, 13)
     }
 }
 open class ZIMMessageDeleteConfig (
@@ -1122,7 +1119,7 @@ open class ZIMMessageDeleteConfig (
     open var isAlsoDeleteServerMessage: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 941, 13)
+        return UTSSourceMapPosition("ZIMMessageDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 950, 13)
     }
 }
 open class ZIMMessageQueryConfig (
@@ -1133,7 +1130,7 @@ open class ZIMMessageQueryConfig (
     open var nextMessage: String? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 944, 13)
+        return UTSSourceMapPosition("ZIMMessageQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 953, 13)
     }
 }
 open class ZIMGroupMessageReceiptMemberQueryConfig (
@@ -1143,7 +1140,7 @@ open class ZIMGroupMessageReceiptMemberQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMessageReceiptMemberQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 952, 13)
+        return UTSSourceMapPosition("ZIMGroupMessageReceiptMemberQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 961, 13)
     }
 }
 open class ZIMMessageRevokeConfig (
@@ -1152,7 +1149,7 @@ open class ZIMMessageRevokeConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageRevokeConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 956, 13)
+        return UTSSourceMapPosition("ZIMMessageRevokeConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 965, 13)
     }
 }
 open class ZIMMessageReactionUserQueryConfig (
@@ -1164,7 +1161,7 @@ open class ZIMMessageReactionUserQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReactionUserQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 960, 13)
+        return UTSSourceMapPosition("ZIMMessageReactionUserQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 969, 13)
     }
 }
 open class ZIMMessageReactionAddedResult (
@@ -1172,7 +1169,7 @@ open class ZIMMessageReactionAddedResult (
     open var reaction: ZIMMessageReaction,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReactionAddedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 965, 13)
+        return UTSSourceMapPosition("ZIMMessageReactionAddedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 974, 13)
     }
 }
 open class ZIMMessageReactionDeletedResult (
@@ -1180,7 +1177,7 @@ open class ZIMMessageReactionDeletedResult (
     open var reaction: ZIMMessageReaction,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReactionDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 968, 13)
+        return UTSSourceMapPosition("ZIMMessageReactionDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 977, 13)
     }
 }
 open class ZIMMessageReactionUserListQueriedResult (
@@ -1196,7 +1193,7 @@ open class ZIMMessageReactionUserListQueriedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReactionUserListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 971, 13)
+        return UTSSourceMapPosition("ZIMMessageReactionUserListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 980, 13)
     }
 }
 open class ZIMConversationQueriedResult (
@@ -1204,7 +1201,7 @@ open class ZIMConversationQueriedResult (
     open var conversation: ZIMConversation,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 978, 13)
+        return UTSSourceMapPosition("ZIMConversationQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 987, 13)
     }
 }
 open class ZIMConversationListQueriedResult (
@@ -1212,7 +1209,7 @@ open class ZIMConversationListQueriedResult (
     open var conversationList: UTSArray<ZIMConversation>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 981, 13)
+        return UTSSourceMapPosition("ZIMConversationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 990, 13)
     }
 }
 open class ZIMConversationPinnedListQueriedResult (
@@ -1220,7 +1217,7 @@ open class ZIMConversationPinnedListQueriedResult (
     open var conversationList: UTSArray<ZIMConversation>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationPinnedListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 984, 13)
+        return UTSSourceMapPosition("ZIMConversationPinnedListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 993, 13)
     }
 }
 open class ZIMConversationDeletedResult (
@@ -1230,7 +1227,7 @@ open class ZIMConversationDeletedResult (
     open var conversationType: ZIMConversationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 987, 13)
+        return UTSSourceMapPosition("ZIMConversationDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 996, 13)
     }
 }
 open class ZIMConversationNotificationStatusSetResult (
@@ -1240,7 +1237,7 @@ open class ZIMConversationNotificationStatusSetResult (
     open var conversationType: ZIMConversationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationNotificationStatusSetResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 991, 13)
+        return UTSSourceMapPosition("ZIMConversationNotificationStatusSetResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1000, 13)
     }
 }
 open class ZIMCombineMessageDetailQueriedResult (
@@ -1248,7 +1245,7 @@ open class ZIMCombineMessageDetailQueriedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCombineMessageDetailQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 995, 13)
+        return UTSSourceMapPosition("ZIMCombineMessageDetailQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1004, 13)
     }
 }
 open class ZIMPinnedMessageListQueriedResult (
@@ -1256,7 +1253,7 @@ open class ZIMPinnedMessageListQueriedResult (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMPinnedMessageListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 998, 13)
+        return UTSSourceMapPosition("ZIMPinnedMessageListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1007, 13)
     }
 }
 open class ZIMConversationDraftSetResult (
@@ -1266,7 +1263,7 @@ open class ZIMConversationDraftSetResult (
     open var conversationType: ZIMConversationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationDraftSetResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1001, 13)
+        return UTSSourceMapPosition("ZIMConversationDraftSetResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1010, 13)
     }
 }
 open class ZIMConversationPinnedStateUpdatedResult (
@@ -1276,7 +1273,7 @@ open class ZIMConversationPinnedStateUpdatedResult (
     open var conversationType: ZIMConversationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationPinnedStateUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1005, 13)
+        return UTSSourceMapPosition("ZIMConversationPinnedStateUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1014, 13)
     }
 }
 open class ZIMConversationUnreadMessageCountClearedResult (
@@ -1286,7 +1283,7 @@ open class ZIMConversationUnreadMessageCountClearedResult (
     open var conversationType: ZIMConversationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationUnreadMessageCountClearedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1009, 13)
+        return UTSSourceMapPosition("ZIMConversationUnreadMessageCountClearedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1018, 13)
     }
 }
 open class ZIMConversationMarkSetResult (
@@ -1294,7 +1291,7 @@ open class ZIMConversationMarkSetResult (
     open var failedConversationInfos: UTSArray<ZIMConversationBaseInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationMarkSetResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1013, 13)
+        return UTSSourceMapPosition("ZIMConversationMarkSetResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1022, 13)
     }
 }
 open class ZIMConversationTotalUnreadMessageCountQueriedResult (
@@ -1302,7 +1299,7 @@ open class ZIMConversationTotalUnreadMessageCountQueriedResult (
     open var unreadMessageCount: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationTotalUnreadMessageCountQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1016, 13)
+        return UTSSourceMapPosition("ZIMConversationTotalUnreadMessageCountQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1025, 13)
     }
 }
 open class ZIMMessageDeletedResult (
@@ -1312,7 +1309,7 @@ open class ZIMMessageDeletedResult (
     open var conversationType: ZIMConversationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1019, 13)
+        return UTSSourceMapPosition("ZIMMessageDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1028, 13)
     }
 }
 open class ZIMMessageSentResult (
@@ -1320,7 +1317,7 @@ open class ZIMMessageSentResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1023, 13)
+        return UTSSourceMapPosition("ZIMMessageSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1032, 13)
     }
 }
 open class ZIMMessageEditedResult (
@@ -1328,7 +1325,7 @@ open class ZIMMessageEditedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageEditedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1026, 13)
+        return UTSSourceMapPosition("ZIMMessageEditedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1035, 13)
     }
 }
 open class ZIMMessageQueriedResult (
@@ -1340,7 +1337,7 @@ open class ZIMMessageQueriedResult (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1029, 13)
+        return UTSSourceMapPosition("ZIMMessageQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1038, 13)
     }
 }
 open class ZIMFileCacheQueryConfig (
@@ -1348,7 +1345,7 @@ open class ZIMFileCacheQueryConfig (
     open var endTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFileCacheQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1034, 13)
+        return UTSSourceMapPosition("ZIMFileCacheQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1043, 13)
     }
 }
 open class ZIMFileCacheClearConfig (
@@ -1356,19 +1353,19 @@ open class ZIMFileCacheClearConfig (
     open var endTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFileCacheClearConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1037, 13)
+        return UTSSourceMapPosition("ZIMFileCacheClearConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1046, 13)
     }
 }
 open class ZIMMessageImportConfig (
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageImportConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1040, 13)
+        return UTSSourceMapPosition("ZIMMessageImportConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1049, 13)
     }
 }
 open class ZIMMessageExportConfig (
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageExportConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1041, 13)
+        return UTSSourceMapPosition("ZIMMessageExportConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1050, 13)
     }
 }
 open class ZIMMediaDownloadConfig (
@@ -1376,7 +1373,7 @@ open class ZIMMediaDownloadConfig (
     open var messageInfoIndex: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMediaDownloadConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1042, 13)
+        return UTSSourceMapPosition("ZIMMediaDownloadConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1051, 13)
     }
 }
 open class ZIMFileCacheQueriedResult (
@@ -1384,7 +1381,7 @@ open class ZIMFileCacheQueriedResult (
     open var totalFileSize: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFileCacheQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1045, 13)
+        return UTSSourceMapPosition("ZIMFileCacheQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1054, 13)
     }
 }
 open class ZIMMediaDownloadedResult (
@@ -1392,7 +1389,7 @@ open class ZIMMediaDownloadedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMediaDownloadedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1048, 13)
+        return UTSSourceMapPosition("ZIMMediaDownloadedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1057, 13)
     }
 }
 typealias ZIMMessageImportingProgress = (importedMessageCount: Number, totalMessageCount: Number) -> Unit
@@ -1404,7 +1401,7 @@ open class ZIMMessageSendNotification (
     open var onMultipleMediaUploadingProgress: ((message: ZIMMessage, currentFileSize: Number, totalFileSize: Number, messageInfoIndex: Number, currentIndexFileSize: Number, totalIndexFileSize: Number) -> Unit)? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageSendNotification", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1054, 13)
+        return UTSSourceMapPosition("ZIMMessageSendNotification", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1063, 13)
     }
 }
 open class ZIMMessageInsertedResult (
@@ -1412,7 +1409,7 @@ open class ZIMMessageInsertedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageInsertedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1059, 13)
+        return UTSSourceMapPosition("ZIMMessageInsertedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1068, 13)
     }
 }
 open class ZIMMessageLocalExtendedDataUpdatedResult (
@@ -1420,7 +1417,7 @@ open class ZIMMessageLocalExtendedDataUpdatedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageLocalExtendedDataUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1062, 13)
+        return UTSSourceMapPosition("ZIMMessageLocalExtendedDataUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1071, 13)
     }
 }
 open class ZIMConversationMessageReceiptReadSentResult (
@@ -1430,7 +1427,7 @@ open class ZIMConversationMessageReceiptReadSentResult (
     open var conversationType: ZIMConversationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationMessageReceiptReadSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1065, 13)
+        return UTSSourceMapPosition("ZIMConversationMessageReceiptReadSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1074, 13)
     }
 }
 open class ZIMMessageReceiptsReadSentResult (
@@ -1442,7 +1439,7 @@ open class ZIMMessageReceiptsReadSentResult (
     open var errorMessageIDs: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReceiptsReadSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1069, 13)
+        return UTSSourceMapPosition("ZIMMessageReceiptsReadSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1078, 13)
     }
 }
 open class ZIMMessageReceiptsInfoQueriedResult (
@@ -1452,7 +1449,7 @@ open class ZIMMessageReceiptsInfoQueriedResult (
     open var errorMessageIDs: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageReceiptsInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1074, 13)
+        return UTSSourceMapPosition("ZIMMessageReceiptsInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1083, 13)
     }
 }
 open class ZIMGroupMessageReceiptMemberListQueriedResult (
@@ -1464,7 +1461,7 @@ open class ZIMGroupMessageReceiptMemberListQueriedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMessageReceiptMemberListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1078, 13)
+        return UTSSourceMapPosition("ZIMGroupMessageReceiptMemberListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1087, 13)
     }
 }
 open class ZIMMessageRevokedResult (
@@ -1472,7 +1469,7 @@ open class ZIMMessageRevokedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageRevokedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1083, 13)
+        return UTSSourceMapPosition("ZIMMessageRevokedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1092, 13)
     }
 }
 open class ZIMRoomMemberQueriedResult (
@@ -1484,7 +1481,7 @@ open class ZIMRoomMemberQueriedResult (
     open var nextFlag: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1086, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1095, 13)
     }
 }
 open class ZIMRoomMembersQueriedResult (
@@ -1496,7 +1493,7 @@ open class ZIMRoomMembersQueriedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMembersQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1091, 13)
+        return UTSSourceMapPosition("ZIMRoomMembersQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1100, 13)
     }
 }
 open class ZIMRoomInfo (
@@ -1506,7 +1503,7 @@ open class ZIMRoomInfo (
     open var roomName: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1096, 13)
+        return UTSSourceMapPosition("ZIMRoomInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1105, 13)
     }
 }
 open class ZIMRoomFullInfo (
@@ -1514,7 +1511,7 @@ open class ZIMRoomFullInfo (
     open var baseInfo: ZIMRoomInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomFullInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1100, 13)
+        return UTSSourceMapPosition("ZIMRoomFullInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1109, 13)
     }
 }
 open class ZIMRoomMemberInfo (
@@ -1528,7 +1525,7 @@ open class ZIMRoomMemberInfo (
     open var userExtendedData: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1103, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1112, 13)
     }
 }
 open class ZIMRoomAttributesUpdateInfo (
@@ -1538,7 +1535,7 @@ open class ZIMRoomAttributesUpdateInfo (
     open var roomAttributes: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAttributesUpdateInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1109, 13)
+        return UTSSourceMapPosition("ZIMRoomAttributesUpdateInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1118, 13)
     }
 }
 open class ZIMRoomMemberQueryConfig (
@@ -1548,7 +1545,7 @@ open class ZIMRoomMemberQueryConfig (
     open var nextFlag: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1113, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1122, 13)
     }
 }
 open class ZIMRoomAdvancedConfig (
@@ -1558,7 +1555,7 @@ open class ZIMRoomAdvancedConfig (
     open var roomDestroyDelayTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAdvancedConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1117, 13)
+        return UTSSourceMapPosition("ZIMRoomAdvancedConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1126, 13)
     }
 }
 open class ZIMRoomAttributesDeleteConfig (
@@ -1566,7 +1563,7 @@ open class ZIMRoomAttributesDeleteConfig (
     open var isForce: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAttributesDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1121, 13)
+        return UTSSourceMapPosition("ZIMRoomAttributesDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1130, 13)
     }
 }
 open class ZIMRoomAttributesSetConfig (
@@ -1578,7 +1575,7 @@ open class ZIMRoomAttributesSetConfig (
     open var isDeleteAfterOwnerLeft: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAttributesSetConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1124, 13)
+        return UTSSourceMapPosition("ZIMRoomAttributesSetConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1133, 13)
     }
 }
 open class ZIMRoomAttributesBatchOperationConfig (
@@ -1590,7 +1587,7 @@ open class ZIMRoomAttributesBatchOperationConfig (
     open var isDeleteAfterOwnerLeft: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAttributesBatchOperationConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1129, 13)
+        return UTSSourceMapPosition("ZIMRoomAttributesBatchOperationConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1138, 13)
     }
 }
 open class ZIMRoomCreatedResult (
@@ -1598,7 +1595,7 @@ open class ZIMRoomCreatedResult (
     open var roomInfo: ZIMRoomFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomCreatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1134, 13)
+        return UTSSourceMapPosition("ZIMRoomCreatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1143, 13)
     }
 }
 open class ZIMRoomEnteredResult (
@@ -1606,7 +1603,7 @@ open class ZIMRoomEnteredResult (
     open var roomInfo: ZIMRoomFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomEnteredResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1137, 13)
+        return UTSSourceMapPosition("ZIMRoomEnteredResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1146, 13)
     }
 }
 open class ZIMRoomJoinedResult (
@@ -1614,7 +1611,7 @@ open class ZIMRoomJoinedResult (
     open var roomInfo: ZIMRoomFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomJoinedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1140, 13)
+        return UTSSourceMapPosition("ZIMRoomJoinedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1149, 13)
     }
 }
 open class ZIMRoomSwitchedResult (
@@ -1622,7 +1619,7 @@ open class ZIMRoomSwitchedResult (
     open var roomInfo: ZIMRoomFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomSwitchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1143, 13)
+        return UTSSourceMapPosition("ZIMRoomSwitchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1152, 13)
     }
 }
 open class ZIMRoomLeftResult (
@@ -1630,7 +1627,7 @@ open class ZIMRoomLeftResult (
     open var roomID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomLeftResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1146, 13)
+        return UTSSourceMapPosition("ZIMRoomLeftResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1155, 13)
     }
 }
 open class ZIMRoomAllLeftResult (
@@ -1638,7 +1635,7 @@ open class ZIMRoomAllLeftResult (
     open var roomIDs: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAllLeftResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1149, 13)
+        return UTSSourceMapPosition("ZIMRoomAllLeftResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1158, 13)
     }
 }
 open class ZIMRoomAttributesBatchOperatedResult (
@@ -1646,7 +1643,7 @@ open class ZIMRoomAttributesBatchOperatedResult (
     open var roomID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAttributesBatchOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1152, 13)
+        return UTSSourceMapPosition("ZIMRoomAttributesBatchOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1161, 13)
     }
 }
 open class ZIMRoomOnlineMemberCountQueriedResult (
@@ -1656,7 +1653,7 @@ open class ZIMRoomOnlineMemberCountQueriedResult (
     open var count: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomOnlineMemberCountQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1155, 13)
+        return UTSSourceMapPosition("ZIMRoomOnlineMemberCountQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1164, 13)
     }
 }
 open class ZIMRoomAttributesOperatedResult (
@@ -1666,7 +1663,7 @@ open class ZIMRoomAttributesOperatedResult (
     open var errorKeys: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAttributesOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1159, 13)
+        return UTSSourceMapPosition("ZIMRoomAttributesOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1168, 13)
     }
 }
 open class ZIMRoomAttributesQueriedResult (
@@ -1676,7 +1673,7 @@ open class ZIMRoomAttributesQueriedResult (
     open var roomAttributes: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomAttributesQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1163, 13)
+        return UTSSourceMapPosition("ZIMRoomAttributesQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1172, 13)
     }
 }
 open class ZIMRoomMemberAttributesInfo (
@@ -1686,7 +1683,7 @@ open class ZIMRoomMemberAttributesInfo (
     open var attributes: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberAttributesInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1167, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberAttributesInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1176, 13)
     }
 }
 open class ZIMRoomMemberAttributesOperatedInfo (
@@ -1696,7 +1693,7 @@ open class ZIMRoomMemberAttributesOperatedInfo (
     open var errorKeys: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberAttributesOperatedInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1171, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberAttributesOperatedInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1180, 13)
     }
 }
 open class ZIMRoomMemberAttributesUpdateInfo (
@@ -1704,7 +1701,7 @@ open class ZIMRoomMemberAttributesUpdateInfo (
     open var attributesInfo: ZIMRoomMemberAttributesInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberAttributesUpdateInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1175, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberAttributesUpdateInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1184, 13)
     }
 }
 open class ZIMRoomMemberAttributesSetConfig (
@@ -1712,7 +1709,7 @@ open class ZIMRoomMemberAttributesSetConfig (
     open var isDeleteAfterOwnerLeft: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberAttributesSetConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1178, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberAttributesSetConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1187, 13)
     }
 }
 open class ZIMRoomMemberAttributesQueryConfig (
@@ -1722,7 +1719,7 @@ open class ZIMRoomMemberAttributesQueryConfig (
     open var nextFlag: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberAttributesQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1181, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberAttributesQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1190, 13)
     }
 }
 open class ZIMRoomOperatedInfo (
@@ -1730,7 +1727,7 @@ open class ZIMRoomOperatedInfo (
     open var userID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomOperatedInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1185, 13)
+        return UTSSourceMapPosition("ZIMRoomOperatedInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1194, 13)
     }
 }
 open class ZIMRoomMembersAttributesOperatedResult (
@@ -1742,7 +1739,7 @@ open class ZIMRoomMembersAttributesOperatedResult (
     open var errorUserList: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMembersAttributesOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1188, 13)
+        return UTSSourceMapPosition("ZIMRoomMembersAttributesOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1197, 13)
     }
 }
 open class ZIMRoomMembersAttributesQueriedResult (
@@ -1752,7 +1749,7 @@ open class ZIMRoomMembersAttributesQueriedResult (
     open var infos: UTSArray<ZIMRoomMemberAttributesInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMembersAttributesQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1193, 13)
+        return UTSSourceMapPosition("ZIMRoomMembersAttributesQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1202, 13)
     }
 }
 open class ZIMRoomMemberAttributesListQueriedResult (
@@ -1764,7 +1761,7 @@ open class ZIMRoomMemberAttributesListQueriedResult (
     open var nextFlag: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMRoomMemberAttributesListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1197, 13)
+        return UTSSourceMapPosition("ZIMRoomMemberAttributesListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1206, 13)
     }
 }
 open class ZIMGroupInfo (
@@ -1776,7 +1773,7 @@ open class ZIMGroupInfo (
     open var groupAvatarUrl: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1202, 13)
+        return UTSSourceMapPosition("ZIMGroupInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1211, 13)
     }
 }
 open class ZIMGroupMuteInfo (
@@ -1788,7 +1785,7 @@ open class ZIMGroupMuteInfo (
     open var roles: UTSArray<Number>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMuteInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1207, 13)
+        return UTSSourceMapPosition("ZIMGroupMuteInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1216, 13)
     }
 }
 open class ZIMGroupVerifyInfo (
@@ -1800,7 +1797,7 @@ open class ZIMGroupVerifyInfo (
     open var beInviteMode: ZIMGroupBeInviteMode,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupVerifyInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1212, 13)
+        return UTSSourceMapPosition("ZIMGroupVerifyInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1221, 13)
     }
 }
 open class ZIMGroupApplicationInfo (
@@ -1821,7 +1818,7 @@ open class ZIMGroupApplicationInfo (
     open var operatedUser: ZIMGroupMemberSimpleInfo? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupApplicationInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1217, 13)
+        return UTSSourceMapPosition("ZIMGroupApplicationInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1226, 13)
     }
 }
 open class ZIMGroupFullInfo (
@@ -1845,7 +1842,7 @@ open class ZIMGroupFullInfo (
     open var verifyInfo: ZIMGroupVerifyInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupFullInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1227, 13)
+        return UTSSourceMapPosition("ZIMGroupFullInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1236, 13)
     }
 }
 open class ZIMGroup (
@@ -1857,7 +1854,7 @@ open class ZIMGroup (
     open var notificationStatus: ZIMGroupMessageNotificationStatus,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroup", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1238, 13)
+        return UTSSourceMapPosition("ZIMGroup", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1247, 13)
     }
 }
 open class ZIMGroupMemberInfo (
@@ -1877,7 +1874,7 @@ open class ZIMGroupMemberInfo (
     open var groupEnterInfo: ZIMGroupEnterInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1243, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1252, 13)
     }
 }
 open class ZIMGroupMemberSimpleInfo (
@@ -1893,7 +1890,7 @@ open class ZIMGroupMemberSimpleInfo (
     open var memberRole: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberSimpleInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1252, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberSimpleInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1261, 13)
     }
 }
 open class ZIMGroupEnterInfo (
@@ -1904,7 +1901,7 @@ open class ZIMGroupEnterInfo (
     open var operatedUser: ZIMGroupMemberSimpleInfo? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupEnterInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1259, 13)
+        return UTSSourceMapPosition("ZIMGroupEnterInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1268, 13)
     }
 }
 open class ZIMGroupOperatedInfo (
@@ -1918,7 +1915,7 @@ open class ZIMGroupOperatedInfo (
     open var memberNickname: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupOperatedInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1264, 13)
+        return UTSSourceMapPosition("ZIMGroupOperatedInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1273, 13)
     }
 }
 open class ZIMGroupMuteConfig (
@@ -1930,7 +1927,7 @@ open class ZIMGroupMuteConfig (
     open var roles: UTSArray<Number>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMuteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1270, 13)
+        return UTSSourceMapPosition("ZIMGroupMuteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1279, 13)
     }
 }
 open class ZIMGroupMemberMuteConfig (
@@ -1938,7 +1935,7 @@ open class ZIMGroupMemberMuteConfig (
     open var duration: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberMuteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1275, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberMuteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1284, 13)
     }
 }
 open class ZIMGroupMutedResult (
@@ -1950,7 +1947,7 @@ open class ZIMGroupMutedResult (
     open var mutedInfo: ZIMGroupMuteInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMutedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1278, 13)
+        return UTSSourceMapPosition("ZIMGroupMutedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1287, 13)
     }
 }
 open class ZIMGroupMembersMutedResult (
@@ -1966,7 +1963,7 @@ open class ZIMGroupMembersMutedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMembersMutedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1283, 13)
+        return UTSSourceMapPosition("ZIMGroupMembersMutedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1292, 13)
     }
 }
 open class ZIMGroupMemberMutedListQueriedResult (
@@ -1978,7 +1975,7 @@ open class ZIMGroupMemberMutedListQueriedResult (
     open var userList: UTSArray<ZIMGroupMemberInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberMutedListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1290, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberMutedListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1299, 13)
     }
 }
 open class ZIMGroupJoinModeUpdatedResult (
@@ -1988,7 +1985,7 @@ open class ZIMGroupJoinModeUpdatedResult (
     open var mode: ZIMGroupJoinMode,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinModeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1295, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinModeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1304, 13)
     }
 }
 open class ZIMGroupInviteModeUpdatedResult (
@@ -1998,7 +1995,7 @@ open class ZIMGroupInviteModeUpdatedResult (
     open var mode: ZIMGroupInviteMode,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInviteModeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1299, 13)
+        return UTSSourceMapPosition("ZIMGroupInviteModeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1308, 13)
     }
 }
 open class ZIMGroupBeInviteModeUpdatedResult (
@@ -2008,7 +2005,7 @@ open class ZIMGroupBeInviteModeUpdatedResult (
     open var mode: ZIMGroupBeInviteMode,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupBeInviteModeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1303, 13)
+        return UTSSourceMapPosition("ZIMGroupBeInviteModeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1312, 13)
     }
 }
 open class ZIMGroupJoinApplicationSendConfig (
@@ -2017,7 +2014,7 @@ open class ZIMGroupJoinApplicationSendConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinApplicationSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1307, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinApplicationSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1316, 13)
     }
 }
 open class ZIMGroupJoinApplicationSentResult (
@@ -2025,14 +2022,14 @@ open class ZIMGroupJoinApplicationSentResult (
     open var groupID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinApplicationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1311, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinApplicationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1320, 13)
     }
 }
 open class ZIMGroupJoinApplicationAcceptConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinApplicationAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1314, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinApplicationAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1323, 13)
     }
 }
 open class ZIMGroupJoinApplicationAcceptedResult (
@@ -2042,14 +2039,14 @@ open class ZIMGroupJoinApplicationAcceptedResult (
     open var userID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinApplicationAcceptedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1317, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinApplicationAcceptedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1326, 13)
     }
 }
 open class ZIMGroupJoinApplicationRejectConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinApplicationRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1321, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinApplicationRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1330, 13)
     }
 }
 open class ZIMGroupJoinApplicationRejectedResult (
@@ -2059,7 +2056,7 @@ open class ZIMGroupJoinApplicationRejectedResult (
     open var userID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinApplicationRejectedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1324, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinApplicationRejectedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1333, 13)
     }
 }
 open class ZIMGroupInviteApplicationSendConfig (
@@ -2068,7 +2065,7 @@ open class ZIMGroupInviteApplicationSendConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInviteApplicationSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1328, 13)
+        return UTSSourceMapPosition("ZIMGroupInviteApplicationSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1337, 13)
     }
 }
 open class ZIMGroupInviteApplicationsSentResult (
@@ -2078,14 +2075,14 @@ open class ZIMGroupInviteApplicationsSentResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInviteApplicationsSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1332, 13)
+        return UTSSourceMapPosition("ZIMGroupInviteApplicationsSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1341, 13)
     }
 }
 open class ZIMGroupInviteApplicationAcceptConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInviteApplicationAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1336, 13)
+        return UTSSourceMapPosition("ZIMGroupInviteApplicationAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1345, 13)
     }
 }
 open class ZIMGroupInviteApplicationAcceptedResult (
@@ -2095,14 +2092,14 @@ open class ZIMGroupInviteApplicationAcceptedResult (
     open var inviterUserID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInviteApplicationAcceptedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1339, 13)
+        return UTSSourceMapPosition("ZIMGroupInviteApplicationAcceptedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1348, 13)
     }
 }
 open class ZIMGroupInviteApplicationRejectConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInviteApplicationRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1343, 13)
+        return UTSSourceMapPosition("ZIMGroupInviteApplicationRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1352, 13)
     }
 }
 open class ZIMGroupInviteApplicationRejectedResult (
@@ -2112,7 +2109,7 @@ open class ZIMGroupInviteApplicationRejectedResult (
     open var inviterUserID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInviteApplicationRejectedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1346, 13)
+        return UTSSourceMapPosition("ZIMGroupInviteApplicationRejectedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1355, 13)
     }
 }
 open class ZIMGroupApplicationListQueryConfig (
@@ -2122,7 +2119,7 @@ open class ZIMGroupApplicationListQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupApplicationListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1350, 13)
+        return UTSSourceMapPosition("ZIMGroupApplicationListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1359, 13)
     }
 }
 open class ZIMGroupApplicationListQueriedResult (
@@ -2132,7 +2129,7 @@ open class ZIMGroupApplicationListQueriedResult (
     open var applicationList: UTSArray<ZIMGroupApplicationInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupApplicationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1354, 13)
+        return UTSSourceMapPosition("ZIMGroupApplicationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1363, 13)
     }
 }
 open class ZIMGroupAttributesUpdateInfo (
@@ -2142,7 +2139,7 @@ open class ZIMGroupAttributesUpdateInfo (
     open var groupAttributes: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupAttributesUpdateInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1358, 13)
+        return UTSSourceMapPosition("ZIMGroupAttributesUpdateInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1367, 13)
     }
 }
 open class ZIMGroupAdvancedConfig (
@@ -2160,7 +2157,7 @@ open class ZIMGroupAdvancedConfig (
     open var beInviteMode: ZIMGroupBeInviteMode,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupAdvancedConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1362, 13)
+        return UTSSourceMapPosition("ZIMGroupAdvancedConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1371, 13)
     }
 }
 open class ZIMGroupMemberQueryConfig (
@@ -2170,7 +2167,7 @@ open class ZIMGroupMemberQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1370, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1379, 13)
     }
 }
 open class ZIMGroupLeftResult (
@@ -2178,7 +2175,7 @@ open class ZIMGroupLeftResult (
     open var groupID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupLeftResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1374, 13)
+        return UTSSourceMapPosition("ZIMGroupLeftResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1383, 13)
     }
 }
 open class ZIMGroupDismissedResult (
@@ -2186,7 +2183,7 @@ open class ZIMGroupDismissedResult (
     open var groupID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupDismissedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1377, 13)
+        return UTSSourceMapPosition("ZIMGroupDismissedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1386, 13)
     }
 }
 open class ZIMGroupCreatedResult (
@@ -2198,7 +2195,7 @@ open class ZIMGroupCreatedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupCreatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1380, 13)
+        return UTSSourceMapPosition("ZIMGroupCreatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1389, 13)
     }
 }
 open class ZIMGroupJoinedResult (
@@ -2206,7 +2203,7 @@ open class ZIMGroupJoinedResult (
     open var groupInfo: ZIMGroupFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupJoinedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1385, 13)
+        return UTSSourceMapPosition("ZIMGroupJoinedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1394, 13)
     }
 }
 open class ZIMGroupInfoQueriedResult (
@@ -2214,7 +2211,7 @@ open class ZIMGroupInfoQueriedResult (
     open var groupInfo: ZIMGroupFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1388, 13)
+        return UTSSourceMapPosition("ZIMGroupInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1397, 13)
     }
 }
 open class ZIMGroupListQueriedResult (
@@ -2222,7 +2219,7 @@ open class ZIMGroupListQueriedResult (
     open var groupList: UTSArray<ZIMGroup>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1391, 13)
+        return UTSSourceMapPosition("ZIMGroupListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1400, 13)
     }
 }
 open class ZIMGroupNameUpdatedResult (
@@ -2232,7 +2229,7 @@ open class ZIMGroupNameUpdatedResult (
     open var groupName: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupNameUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1394, 13)
+        return UTSSourceMapPosition("ZIMGroupNameUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1403, 13)
     }
 }
 open class ZIMGroupAvatarUrlUpdatedResult (
@@ -2242,7 +2239,7 @@ open class ZIMGroupAvatarUrlUpdatedResult (
     open var groupAvatarUrl: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupAvatarUrlUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1398, 13)
+        return UTSSourceMapPosition("ZIMGroupAvatarUrlUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1407, 13)
     }
 }
 open class ZIMGroupNoticeUpdatedResult (
@@ -2252,7 +2249,7 @@ open class ZIMGroupNoticeUpdatedResult (
     open var groupNotice: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupNoticeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1402, 13)
+        return UTSSourceMapPosition("ZIMGroupNoticeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1411, 13)
     }
 }
 open class ZIMGroupAttributesOperatedResult (
@@ -2262,7 +2259,7 @@ open class ZIMGroupAttributesOperatedResult (
     open var errorKeys: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupAttributesOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1406, 13)
+        return UTSSourceMapPosition("ZIMGroupAttributesOperatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1415, 13)
     }
 }
 open class ZIMGroupAttributesQueriedResult (
@@ -2272,7 +2269,7 @@ open class ZIMGroupAttributesQueriedResult (
     open var groupAttributes: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupAttributesQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1410, 13)
+        return UTSSourceMapPosition("ZIMGroupAttributesQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1419, 13)
     }
 }
 open class ZIMGroupAliasUpdatedResult (
@@ -2282,7 +2279,7 @@ open class ZIMGroupAliasUpdatedResult (
     open var groupAlias: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupAliasUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1414, 13)
+        return UTSSourceMapPosition("ZIMGroupAliasUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1423, 13)
     }
 }
 open class ZIMGroupUsersInvitedResult (
@@ -2294,7 +2291,7 @@ open class ZIMGroupUsersInvitedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupUsersInvitedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1418, 13)
+        return UTSSourceMapPosition("ZIMGroupUsersInvitedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1427, 13)
     }
 }
 open class ZIMGroupOwnerTransferredResult (
@@ -2304,7 +2301,7 @@ open class ZIMGroupOwnerTransferredResult (
     open var toUserID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupOwnerTransferredResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1423, 13)
+        return UTSSourceMapPosition("ZIMGroupOwnerTransferredResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1432, 13)
     }
 }
 open class ZIMGroupMemberKickedResult (
@@ -2316,7 +2313,7 @@ open class ZIMGroupMemberKickedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberKickedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1427, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberKickedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1436, 13)
     }
 }
 open class ZIMGroupMemberListQueriedResult (
@@ -2328,7 +2325,7 @@ open class ZIMGroupMemberListQueriedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1432, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1441, 13)
     }
 }
 open class ZIMGroupMemberInfoQueriedResult (
@@ -2338,7 +2335,7 @@ open class ZIMGroupMemberInfoQueriedResult (
     open var userInfo: ZIMGroupMemberInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1437, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1446, 13)
     }
 }
 open class ZIMGroupMemberNicknameUpdatedResult (
@@ -2350,7 +2347,7 @@ open class ZIMGroupMemberNicknameUpdatedResult (
     open var nickname: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberNicknameUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1441, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberNicknameUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1450, 13)
     }
 }
 open class ZIMGroupMemberRoleUpdatedResult (
@@ -2362,7 +2359,7 @@ open class ZIMGroupMemberRoleUpdatedResult (
     open var role: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberRoleUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1446, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberRoleUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1455, 13)
     }
 }
 open class ZIMGroupMemberCountQueriedResult (
@@ -2372,7 +2369,7 @@ open class ZIMGroupMemberCountQueriedResult (
     open var count: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberCountQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1451, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberCountQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1460, 13)
     }
 }
 open class ZIMCallUserInfo (
@@ -2384,7 +2381,7 @@ open class ZIMCallUserInfo (
     open var extendedData: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallUserInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1455, 13)
+        return UTSSourceMapPosition("ZIMCallUserInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1464, 13)
     }
 }
 open class ZIMCallInfo (
@@ -2406,7 +2403,7 @@ open class ZIMCallInfo (
     open var callUserList: UTSArray<ZIMCallUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1460, 13)
+        return UTSSourceMapPosition("ZIMCallInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1469, 13)
     }
 }
 open class ZIMCallInviteConfig (
@@ -2420,7 +2417,7 @@ open class ZIMCallInviteConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallInviteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1470, 13)
+        return UTSSourceMapPosition("ZIMCallInviteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1479, 13)
     }
 }
 open class ZIMCallCancelConfig (
@@ -2429,7 +2426,7 @@ open class ZIMCallCancelConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallCancelConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1477, 13)
+        return UTSSourceMapPosition("ZIMCallCancelConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1486, 13)
     }
 }
 open class ZIMCallAcceptConfig (
@@ -2437,7 +2434,7 @@ open class ZIMCallAcceptConfig (
     open var extendedData: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1481, 13)
+        return UTSSourceMapPosition("ZIMCallAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1490, 13)
     }
 }
 open class ZIMCallRejectConfig (
@@ -2445,14 +2442,14 @@ open class ZIMCallRejectConfig (
     open var extendedData: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1484, 13)
+        return UTSSourceMapPosition("ZIMCallRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1493, 13)
     }
 }
 open class ZIMCallingInviteConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallingInviteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1487, 13)
+        return UTSSourceMapPosition("ZIMCallingInviteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1496, 13)
     }
 }
 open class ZIMCallQuitConfig (
@@ -2461,7 +2458,7 @@ open class ZIMCallQuitConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallQuitConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1490, 13)
+        return UTSSourceMapPosition("ZIMCallQuitConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1499, 13)
     }
 }
 open class ZIMCallEndConfig (
@@ -2470,7 +2467,7 @@ open class ZIMCallEndConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallEndConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1494, 13)
+        return UTSSourceMapPosition("ZIMCallEndConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1503, 13)
     }
 }
 open class ZIMCallJoinConfig (
@@ -2478,7 +2475,7 @@ open class ZIMCallJoinConfig (
     open var extendedData: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallJoinConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1498, 13)
+        return UTSSourceMapPosition("ZIMCallJoinConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1507, 13)
     }
 }
 open class ZIMCallInvitationQueryConfig (
@@ -2488,7 +2485,7 @@ open class ZIMCallInvitationQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallInvitationQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1501, 13)
+        return UTSSourceMapPosition("ZIMCallInvitationQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1510, 13)
     }
 }
 open class ZIMCallInvitationSentResult (
@@ -2500,7 +2497,7 @@ open class ZIMCallInvitationSentResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallInvitationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1505, 13)
+        return UTSSourceMapPosition("ZIMCallInvitationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1514, 13)
     }
 }
 open class ZIMCallCancelSentResult (
@@ -2510,7 +2507,7 @@ open class ZIMCallCancelSentResult (
     open var errorInvitees: UTSArray<String>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallCancelSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1510, 13)
+        return UTSSourceMapPosition("ZIMCallCancelSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1519, 13)
     }
 }
 open class ZIMCallAcceptanceSentResult (
@@ -2518,7 +2515,7 @@ open class ZIMCallAcceptanceSentResult (
     open var callID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallAcceptanceSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1514, 13)
+        return UTSSourceMapPosition("ZIMCallAcceptanceSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1523, 13)
     }
 }
 open class ZIMCallRejectionSentResult (
@@ -2526,7 +2523,7 @@ open class ZIMCallRejectionSentResult (
     open var callID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallRejectionSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1517, 13)
+        return UTSSourceMapPosition("ZIMCallRejectionSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1526, 13)
     }
 }
 open class ZIMCallingInvitationSentResult (
@@ -2536,7 +2533,7 @@ open class ZIMCallingInvitationSentResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallingInvitationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1520, 13)
+        return UTSSourceMapPosition("ZIMCallingInvitationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1529, 13)
     }
 }
 open class ZIMCallQuitSentResult (
@@ -2550,7 +2547,7 @@ open class ZIMCallQuitSentResult (
     open var quitTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallQuitSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1524, 13)
+        return UTSSourceMapPosition("ZIMCallQuitSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1533, 13)
     }
 }
 open class ZIMCallEndSentResult (
@@ -2564,7 +2561,7 @@ open class ZIMCallEndSentResult (
     open var endTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallEndSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1530, 13)
+        return UTSSourceMapPosition("ZIMCallEndSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1539, 13)
     }
 }
 open class ZIMCallJoinSentResult (
@@ -2580,7 +2577,7 @@ open class ZIMCallJoinSentResult (
     open var callUserList: UTSArray<ZIMCallUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallJoinSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1536, 13)
+        return UTSSourceMapPosition("ZIMCallJoinSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1545, 13)
     }
 }
 open class ZIMCallInvitationListQueriedResult (
@@ -2590,7 +2587,7 @@ open class ZIMCallInvitationListQueriedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMCallInvitationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1543, 13)
+        return UTSSourceMapPosition("ZIMCallInvitationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1552, 13)
     }
 }
 open class ZIMConversationSearchConfig (
@@ -2614,7 +2611,7 @@ open class ZIMConversationSearchConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1547, 13)
+        return UTSSourceMapPosition("ZIMConversationSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1556, 13)
     }
 }
 open class ZIMMessageSearchConfig (
@@ -2637,7 +2634,7 @@ open class ZIMMessageSearchConfig (
     open var nextMessage: String? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1558, 13)
+        return UTSSourceMapPosition("ZIMMessageSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1567, 13)
     }
 }
 open class ZIMGroupSearchConfig (
@@ -2653,7 +2650,7 @@ open class ZIMGroupSearchConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1572, 13)
+        return UTSSourceMapPosition("ZIMGroupSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1581, 13)
     }
 }
 open class ZIMGroupMemberSearchConfig (
@@ -2667,7 +2664,7 @@ open class ZIMGroupMemberSearchConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMemberSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1579, 13)
+        return UTSSourceMapPosition("ZIMGroupMemberSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1588, 13)
     }
 }
 open class ZIMConversationSearchInfo (
@@ -2681,7 +2678,7 @@ open class ZIMConversationSearchInfo (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationSearchInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1585, 13)
+        return UTSSourceMapPosition("ZIMConversationSearchInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1594, 13)
     }
 }
 open class ZIMGroupSearchInfo (
@@ -2691,7 +2688,7 @@ open class ZIMGroupSearchInfo (
     open var userList: UTSArray<ZIMGroupMemberInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupSearchInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1591, 13)
+        return UTSSourceMapPosition("ZIMGroupSearchInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1600, 13)
     }
 }
 open class ZIMConversationsSearchedResult (
@@ -2701,7 +2698,7 @@ open class ZIMConversationsSearchedResult (
     open var conversationSearchInfoList: UTSArray<ZIMConversationSearchInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMConversationsSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1595, 13)
+        return UTSSourceMapPosition("ZIMConversationsSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1604, 13)
     }
 }
 open class ZIMMessagesGlobalSearchedResult (
@@ -2710,7 +2707,7 @@ open class ZIMMessagesGlobalSearchedResult (
     open var nextMessage: String? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessagesGlobalSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1599, 13)
+        return UTSSourceMapPosition("ZIMMessagesGlobalSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1608, 13)
     }
 }
 open class ZIMMessagesSearchedResult (
@@ -2723,7 +2720,7 @@ open class ZIMMessagesSearchedResult (
     open var nextMessage: String? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessagesSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1603, 13)
+        return UTSSourceMapPosition("ZIMMessagesSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1612, 13)
     }
 }
 open class ZIMGroupsSearchedResult (
@@ -2733,7 +2730,7 @@ open class ZIMGroupsSearchedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupsSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1609, 13)
+        return UTSSourceMapPosition("ZIMGroupsSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1618, 13)
     }
 }
 open class ZIMGroupMembersSearchedResult (
@@ -2745,7 +2742,7 @@ open class ZIMGroupMembersSearchedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMGroupMembersSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1613, 13)
+        return UTSSourceMapPosition("ZIMGroupMembersSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1622, 13)
     }
 }
 open class ZIMFriendInfo (
@@ -2765,7 +2762,7 @@ open class ZIMFriendInfo (
     open var createTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1618, 13)
+        return UTSSourceMapPosition("ZIMFriendInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1627, 13)
     }
 }
 open class ZIMFriendApplicationInfo (
@@ -2783,7 +2780,7 @@ open class ZIMFriendApplicationInfo (
     open var state: ZIMFriendApplicationState,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1627, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1636, 13)
     }
 }
 open class ZIMFriendAddConfig (
@@ -2795,7 +2792,7 @@ open class ZIMFriendAddConfig (
     open var friendAttributes: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendAddConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1635, 13)
+        return UTSSourceMapPosition("ZIMFriendAddConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1644, 13)
     }
 }
 open class ZIMFriendAddedResult (
@@ -2803,7 +2800,7 @@ open class ZIMFriendAddedResult (
     open var friendInfo: ZIMFriendInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendAddedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1640, 13)
+        return UTSSourceMapPosition("ZIMFriendAddedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1649, 13)
     }
 }
 open class ZIMFriendApplicationSendConfig (
@@ -2816,7 +2813,7 @@ open class ZIMFriendApplicationSendConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1643, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationSendConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1652, 13)
     }
 }
 open class ZIMFriendApplicationSentResult (
@@ -2824,7 +2821,7 @@ open class ZIMFriendApplicationSentResult (
     open var applicationInfo: ZIMFriendApplicationInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1649, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationSentResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1658, 13)
     }
 }
 open class ZIMFriendDeleteConfig (
@@ -2832,7 +2829,7 @@ open class ZIMFriendDeleteConfig (
     open var type: ZIMFriendDeleteType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1652, 13)
+        return UTSSourceMapPosition("ZIMFriendDeleteConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1661, 13)
     }
 }
 open class ZIMFriendsDeletedResult (
@@ -2840,7 +2837,7 @@ open class ZIMFriendsDeletedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendsDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1655, 13)
+        return UTSSourceMapPosition("ZIMFriendsDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1664, 13)
     }
 }
 open class ZIMFriendRelationCheckConfig (
@@ -2848,7 +2845,7 @@ open class ZIMFriendRelationCheckConfig (
     open var type: ZIMFriendRelationCheckType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendRelationCheckConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1658, 13)
+        return UTSSourceMapPosition("ZIMFriendRelationCheckConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1667, 13)
     }
 }
 open class ZIMFriendRelationInfo (
@@ -2858,7 +2855,7 @@ open class ZIMFriendRelationInfo (
     open var type: ZIMUserRelationType,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendRelationInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1661, 13)
+        return UTSSourceMapPosition("ZIMFriendRelationInfo", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1670, 13)
     }
 }
 open class ZIMFriendsRelationCheckedResult (
@@ -2868,7 +2865,7 @@ open class ZIMFriendsRelationCheckedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendsRelationCheckedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1665, 13)
+        return UTSSourceMapPosition("ZIMFriendsRelationCheckedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1674, 13)
     }
 }
 open class ZIMFriendAliasUpdatedResult (
@@ -2876,7 +2873,7 @@ open class ZIMFriendAliasUpdatedResult (
     open var friendInfo: ZIMFriendInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendAliasUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1669, 13)
+        return UTSSourceMapPosition("ZIMFriendAliasUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1678, 13)
     }
 }
 open class ZIMFriendAttributesUpdatedResult (
@@ -2884,7 +2881,7 @@ open class ZIMFriendAttributesUpdatedResult (
     open var friendInfo: ZIMFriendInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1672, 13)
+        return UTSSourceMapPosition("ZIMFriendAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1681, 13)
     }
 }
 open class ZIMFriendApplicationAcceptConfig (
@@ -2895,7 +2892,7 @@ open class ZIMFriendApplicationAcceptConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1675, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationAcceptConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1684, 13)
     }
 }
 open class ZIMFriendApplicationAcceptedResult (
@@ -2903,14 +2900,14 @@ open class ZIMFriendApplicationAcceptedResult (
     open var friendInfo: ZIMFriendInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationAcceptedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1680, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationAcceptedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1689, 13)
     }
 }
 open class ZIMFriendApplicationRejectConfig (
     open var pushConfig: ZIMPushConfig? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1683, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationRejectConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1692, 13)
     }
 }
 open class ZIMFriendApplicationRejectedResult (
@@ -2918,7 +2915,7 @@ open class ZIMFriendApplicationRejectedResult (
     open var userInfo: ZIMUserInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationRejectedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1686, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationRejectedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1695, 13)
     }
 }
 open class ZIMFriendListQueryConfig (
@@ -2928,7 +2925,7 @@ open class ZIMFriendListQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1689, 13)
+        return UTSSourceMapPosition("ZIMFriendListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1698, 13)
     }
 }
 open class ZIMFriendsInfoQueriedResult (
@@ -2938,7 +2935,7 @@ open class ZIMFriendsInfoQueriedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendsInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1693, 13)
+        return UTSSourceMapPosition("ZIMFriendsInfoQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1702, 13)
     }
 }
 open class ZIMFriendListQueriedResult (
@@ -2948,7 +2945,7 @@ open class ZIMFriendListQueriedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1697, 13)
+        return UTSSourceMapPosition("ZIMFriendListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1706, 13)
     }
 }
 open class ZIMFriendApplicationListQueryConfig (
@@ -2958,7 +2955,7 @@ open class ZIMFriendApplicationListQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1701, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationListQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1710, 13)
     }
 }
 open class ZIMFriendApplicationListQueriedResult (
@@ -2968,7 +2965,7 @@ open class ZIMFriendApplicationListQueriedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendApplicationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1705, 13)
+        return UTSSourceMapPosition("ZIMFriendApplicationListQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1714, 13)
     }
 }
 open class ZIMFriendSearchConfig (
@@ -2982,7 +2979,7 @@ open class ZIMFriendSearchConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1709, 13)
+        return UTSSourceMapPosition("ZIMFriendSearchConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1718, 13)
     }
 }
 open class ZIMFriendsSearchedResult (
@@ -2992,7 +2989,7 @@ open class ZIMFriendsSearchedResult (
     open var friendInfoList: UTSArray<ZIMFriendInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMFriendsSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1715, 13)
+        return UTSSourceMapPosition("ZIMFriendsSearchedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1724, 13)
     }
 }
 open class ZIMBlacklistUsersAddedResult (
@@ -3000,7 +2997,7 @@ open class ZIMBlacklistUsersAddedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMBlacklistUsersAddedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1719, 13)
+        return UTSSourceMapPosition("ZIMBlacklistUsersAddedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1728, 13)
     }
 }
 open class ZIMBlacklistUsersRemovedResult (
@@ -3008,7 +3005,7 @@ open class ZIMBlacklistUsersRemovedResult (
     open var errorUserList: UTSArray<ZIMErrorUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMBlacklistUsersRemovedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1722, 13)
+        return UTSSourceMapPosition("ZIMBlacklistUsersRemovedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1731, 13)
     }
 }
 open class ZIMBlacklistQueryConfig (
@@ -3018,7 +3015,7 @@ open class ZIMBlacklistQueryConfig (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMBlacklistQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1725, 13)
+        return UTSSourceMapPosition("ZIMBlacklistQueryConfig", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1734, 13)
     }
 }
 open class ZIMBlacklistQueriedResult (
@@ -3028,7 +3025,7 @@ open class ZIMBlacklistQueriedResult (
     open var nextFlag: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMBlacklistQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1729, 13)
+        return UTSSourceMapPosition("ZIMBlacklistQueriedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1738, 13)
     }
 }
 open class ZIMBlacklistCheckedResult (
@@ -3036,7 +3033,7 @@ open class ZIMBlacklistCheckedResult (
     open var isUserInBlacklist: Boolean = false,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMBlacklistCheckedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1733, 13)
+        return UTSSourceMapPosition("ZIMBlacklistCheckedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1742, 13)
     }
 }
 open class ZIMEventOfConnectionStateChangedResult (
@@ -3048,7 +3045,7 @@ open class ZIMEventOfConnectionStateChangedResult (
     open var extendedData: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfConnectionStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1736, 13)
+        return UTSSourceMapPosition("ZIMEventOfConnectionStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1745, 13)
     }
 }
 open class ZIMEventOfTokenWillExpireResult (
@@ -3056,7 +3053,7 @@ open class ZIMEventOfTokenWillExpireResult (
     open var second: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfTokenWillExpireResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1741, 13)
+        return UTSSourceMapPosition("ZIMEventOfTokenWillExpireResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1750, 13)
     }
 }
 open class ZIMEventOfUserInfoUpdatedResult (
@@ -3064,7 +3061,7 @@ open class ZIMEventOfUserInfoUpdatedResult (
     open var info: ZIMUserFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfUserInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1744, 13)
+        return UTSSourceMapPosition("ZIMEventOfUserInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1753, 13)
     }
 }
 open class ZIMEventOfUserStatusUpdatedResult (
@@ -3072,7 +3069,7 @@ open class ZIMEventOfUserStatusUpdatedResult (
     open var userStatusList: UTSArray<ZIMUserStatus>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfUserStatusUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1747, 13)
+        return UTSSourceMapPosition("ZIMEventOfUserStatusUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1756, 13)
     }
 }
 open class ZIMEventOfUserRuleUpdatedResult (
@@ -3080,7 +3077,7 @@ open class ZIMEventOfUserRuleUpdatedResult (
     open var userRule: ZIMUserRule,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfUserRuleUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1750, 13)
+        return UTSSourceMapPosition("ZIMEventOfUserRuleUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1759, 13)
     }
 }
 open class ZIMEventOfConversationsAllDeletedResult (
@@ -3088,7 +3085,7 @@ open class ZIMEventOfConversationsAllDeletedResult (
     open var count: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfConversationsAllDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1753, 13)
+        return UTSSourceMapPosition("ZIMEventOfConversationsAllDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1762, 13)
     }
 }
 open class ZIMEventOfConversationChangedResult (
@@ -3096,7 +3093,7 @@ open class ZIMEventOfConversationChangedResult (
     open var infoList: UTSArray<ZIMConversationChangeInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfConversationChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1756, 13)
+        return UTSSourceMapPosition("ZIMEventOfConversationChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1765, 13)
     }
 }
 open class ZIMEventOfConversationSyncStateChangedResult (
@@ -3104,7 +3101,7 @@ open class ZIMEventOfConversationSyncStateChangedResult (
     open var state: ZIMConversationSyncState,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfConversationSyncStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1759, 13)
+        return UTSSourceMapPosition("ZIMEventOfConversationSyncStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1768, 13)
     }
 }
 open class ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult (
@@ -3112,7 +3109,7 @@ open class ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult (
     open var totalUnreadMessageCount: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1762, 13)
+        return UTSSourceMapPosition("ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1771, 13)
     }
 }
 open class ZIMEventOfMessageEditedResult (
@@ -3120,7 +3117,7 @@ open class ZIMEventOfMessageEditedResult (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageEditedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1765, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageEditedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1774, 13)
     }
 }
 open class ZIMEventOfConversationMessageReceivedResult (
@@ -3132,7 +3129,7 @@ open class ZIMEventOfConversationMessageReceivedResult (
     open var info: ZIMMessageReceivedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfConversationMessageReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1768, 13)
+        return UTSSourceMapPosition("ZIMEventOfConversationMessageReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1777, 13)
     }
 }
 open class ZIMEventOfBroadcastMessageReceivedResult (
@@ -3140,7 +3137,7 @@ open class ZIMEventOfBroadcastMessageReceivedResult (
     open var message: ZIMMessage,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfBroadcastMessageReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1773, 13)
+        return UTSSourceMapPosition("ZIMEventOfBroadcastMessageReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1782, 13)
     }
 }
 open class ZIMEventOfMessageReceiptChangedResult (
@@ -3148,7 +3145,7 @@ open class ZIMEventOfMessageReceiptChangedResult (
     open var infos: UTSArray<ZIMMessageReceiptInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageReceiptChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1776, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageReceiptChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1785, 13)
     }
 }
 open class ZIMEventOfMessageRevokeReceivedResult (
@@ -3156,7 +3153,7 @@ open class ZIMEventOfMessageRevokeReceivedResult (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageRevokeReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1779, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageRevokeReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1788, 13)
     }
 }
 open class ZIMEventOfMessageReactionsChangedResult (
@@ -3164,7 +3161,7 @@ open class ZIMEventOfMessageReactionsChangedResult (
     open var reactions: UTSArray<ZIMMessageReaction>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageReactionsChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1782, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageReactionsChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1791, 13)
     }
 }
 open class ZIMEventOfMessageRepliedCountChangedResult (
@@ -3172,7 +3169,7 @@ open class ZIMEventOfMessageRepliedCountChangedResult (
     open var infos: UTSArray<ZIMMessageRootRepliedCountInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageRepliedCountChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1785, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageRepliedCountChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1794, 13)
     }
 }
 open class ZIMEventOfMessageRepliedInfoChangedResult (
@@ -3180,7 +3177,7 @@ open class ZIMEventOfMessageRepliedInfoChangedResult (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageRepliedInfoChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1788, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageRepliedInfoChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1797, 13)
     }
 }
 open class ZIMEventOfMessagePinStatusChangedResult (
@@ -3188,7 +3185,7 @@ open class ZIMEventOfMessagePinStatusChangedResult (
     open var infos: UTSArray<ZIMMessagePinStatusChangeInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessagePinStatusChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1791, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessagePinStatusChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1800, 13)
     }
 }
 open class ZIMEventOfMessageDeletedResult (
@@ -3204,7 +3201,7 @@ open class ZIMEventOfMessageDeletedResult (
     open var messageList: UTSArray<ZIMMessage>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1794, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageDeletedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1803, 13)
     }
 }
 open class ZIMEventOfMessageSentStatusChangedResult (
@@ -3212,7 +3209,7 @@ open class ZIMEventOfMessageSentStatusChangedResult (
     open var infos: UTSArray<ZIMMessageSentStatusChangeInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfMessageSentStatusChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1801, 13)
+        return UTSSourceMapPosition("ZIMEventOfMessageSentStatusChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1810, 13)
     }
 }
 open class ZIMEventOfRoomStateChangedResult (
@@ -3226,7 +3223,7 @@ open class ZIMEventOfRoomStateChangedResult (
     open var extendedData: UTSJSONObject,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfRoomStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1804, 13)
+        return UTSSourceMapPosition("ZIMEventOfRoomStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1813, 13)
     }
 }
 open class ZIMEventOfRoomMemberChangedResult (
@@ -3236,7 +3233,7 @@ open class ZIMEventOfRoomMemberChangedResult (
     open var memberList: UTSArray<ZIMUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfRoomMemberChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1810, 13)
+        return UTSSourceMapPosition("ZIMEventOfRoomMemberChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1819, 13)
     }
 }
 open class ZIMEventOfRoomAttributesUpdatedResult (
@@ -3246,7 +3243,7 @@ open class ZIMEventOfRoomAttributesUpdatedResult (
     open var infos: UTSArray<ZIMRoomAttributesUpdateInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfRoomAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1814, 13)
+        return UTSSourceMapPosition("ZIMEventOfRoomAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1823, 13)
     }
 }
 open class ZIMEventOfRoomMembersAttributesUpdatedResult (
@@ -3258,7 +3255,7 @@ open class ZIMEventOfRoomMembersAttributesUpdatedResult (
     open var operatedInfo: ZIMRoomOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfRoomMembersAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1818, 13)
+        return UTSSourceMapPosition("ZIMEventOfRoomMembersAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1827, 13)
     }
 }
 open class ZIMEventOfGroupStateChangedResult (
@@ -3272,7 +3269,7 @@ open class ZIMEventOfGroupStateChangedResult (
     open var groupInfo: ZIMGroupFullInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1823, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1832, 13)
     }
 }
 open class ZIMEventOfGroupNameUpdatedResult (
@@ -3284,7 +3281,7 @@ open class ZIMEventOfGroupNameUpdatedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupNameUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1829, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupNameUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1838, 13)
     }
 }
 open class ZIMEventOfGroupNoticeUpdatedResult (
@@ -3296,7 +3293,7 @@ open class ZIMEventOfGroupNoticeUpdatedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupNoticeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1834, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupNoticeUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1843, 13)
     }
 }
 open class ZIMEventOfGroupAliasUpdatedResult (
@@ -3308,7 +3305,7 @@ open class ZIMEventOfGroupAliasUpdatedResult (
     open var operatedUserID: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupAliasUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1839, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupAliasUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1848, 13)
     }
 }
 open class ZIMEventOfGroupAvatarUrlUpdatedResult (
@@ -3320,7 +3317,7 @@ open class ZIMEventOfGroupAvatarUrlUpdatedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupAvatarUrlUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1844, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupAvatarUrlUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1853, 13)
     }
 }
 open class ZIMEventOfGroupAttributesUpdatedResult (
@@ -3332,7 +3329,7 @@ open class ZIMEventOfGroupAttributesUpdatedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1849, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupAttributesUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1858, 13)
     }
 }
 open class ZIMEventOfGroupMutedInfoUpdatedResult (
@@ -3344,7 +3341,7 @@ open class ZIMEventOfGroupMutedInfoUpdatedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupMutedInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1854, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupMutedInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1863, 13)
     }
 }
 open class ZIMEventOfGroupVerifyInfoUpdatedResult (
@@ -3356,7 +3353,7 @@ open class ZIMEventOfGroupVerifyInfoUpdatedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupVerifyInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1859, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupVerifyInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1868, 13)
     }
 }
 open class ZIMEventOfGroupApplicationListChangedResult (
@@ -3366,7 +3363,7 @@ open class ZIMEventOfGroupApplicationListChangedResult (
     open var applicationList: UTSArray<ZIMGroupApplicationInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupApplicationListChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1864, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupApplicationListChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1873, 13)
     }
 }
 open class ZIMEventOfGroupApplicationUpdatedResult (
@@ -3374,7 +3371,7 @@ open class ZIMEventOfGroupApplicationUpdatedResult (
     open var applicationList: UTSArray<ZIMGroupApplicationInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupApplicationUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1868, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupApplicationUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1877, 13)
     }
 }
 open class ZIMEventOfGroupMemberStateChangedResult (
@@ -3390,7 +3387,7 @@ open class ZIMEventOfGroupMemberStateChangedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupMemberStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1871, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupMemberStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1880, 13)
     }
 }
 open class ZIMEventOfGroupMemberInfoUpdatedResult (
@@ -3402,7 +3399,7 @@ open class ZIMEventOfGroupMemberInfoUpdatedResult (
     open var operatedInfo: ZIMGroupOperatedInfo,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfGroupMemberInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1878, 13)
+        return UTSSourceMapPosition("ZIMEventOfGroupMemberInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1887, 13)
     }
 }
 open class ZIMEventOfCallInvitationCreatedResult (
@@ -3422,7 +3419,7 @@ open class ZIMEventOfCallInvitationCreatedResult (
     open var callUserList: UTSArray<ZIMCallUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfCallInvitationCreatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1883, 13)
+        return UTSSourceMapPosition("ZIMEventOfCallInvitationCreatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1892, 13)
     }
 }
 open class ZIMEventOfCallInvitationReceivedResult (
@@ -3444,7 +3441,7 @@ open class ZIMEventOfCallInvitationReceivedResult (
     open var callUserList: UTSArray<ZIMCallUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfCallInvitationReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1892, 13)
+        return UTSSourceMapPosition("ZIMEventOfCallInvitationReceivedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1901, 13)
     }
 }
 open class ZIMEventOfCallInvitationCancelledResult (
@@ -3458,7 +3455,7 @@ open class ZIMEventOfCallInvitationCancelledResult (
     open var extendedData: String,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfCallInvitationCancelledResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1902, 13)
+        return UTSSourceMapPosition("ZIMEventOfCallInvitationCancelledResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1911, 13)
     }
 }
 open class ZIMEventOfCallInvitationTimeoutResult (
@@ -3468,7 +3465,7 @@ open class ZIMEventOfCallInvitationTimeoutResult (
     open var mode: ZIMCallInvitationMode,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfCallInvitationTimeoutResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1908, 13)
+        return UTSSourceMapPosition("ZIMEventOfCallInvitationTimeoutResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1917, 13)
     }
 }
 open class ZIMEventOfCallInvitationEndedResult (
@@ -3486,7 +3483,7 @@ open class ZIMEventOfCallInvitationEndedResult (
     open var endTime: Number,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfCallInvitationEndedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1912, 13)
+        return UTSSourceMapPosition("ZIMEventOfCallInvitationEndedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1921, 13)
     }
 }
 open class ZIMEventOfCallUserStateChangedResult (
@@ -3496,7 +3493,7 @@ open class ZIMEventOfCallUserStateChangedResult (
     open var callUserList: UTSArray<ZIMCallUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfCallUserStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1920, 13)
+        return UTSSourceMapPosition("ZIMEventOfCallUserStateChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1929, 13)
     }
 }
 open class ZIMEventOfBlacklistChangedResult (
@@ -3506,7 +3503,7 @@ open class ZIMEventOfBlacklistChangedResult (
     open var userList: UTSArray<ZIMUserInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfBlacklistChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1924, 13)
+        return UTSSourceMapPosition("ZIMEventOfBlacklistChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1933, 13)
     }
 }
 open class ZIMEventOfFriendListChangedResult (
@@ -3516,7 +3513,7 @@ open class ZIMEventOfFriendListChangedResult (
     open var friendList: UTSArray<ZIMFriendInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfFriendListChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1928, 13)
+        return UTSSourceMapPosition("ZIMEventOfFriendListChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1937, 13)
     }
 }
 open class ZIMEventOfFriendInfoUpdatedResult (
@@ -3524,7 +3521,7 @@ open class ZIMEventOfFriendInfoUpdatedResult (
     open var friendList: UTSArray<ZIMFriendInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfFriendInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1932, 13)
+        return UTSSourceMapPosition("ZIMEventOfFriendInfoUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1941, 13)
     }
 }
 open class ZIMEventOfFriendApplicationListChangedResult (
@@ -3534,7 +3531,7 @@ open class ZIMEventOfFriendApplicationListChangedResult (
     open var applicationList: UTSArray<ZIMFriendApplicationInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfFriendApplicationListChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1935, 13)
+        return UTSSourceMapPosition("ZIMEventOfFriendApplicationListChangedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1944, 13)
     }
 }
 open class ZIMEventOfFriendApplicationUpdatedResult (
@@ -3542,7 +3539,7 @@ open class ZIMEventOfFriendApplicationUpdatedResult (
     open var applicationList: UTSArray<ZIMFriendApplicationInfo>,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventOfFriendApplicationUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1939, 13)
+        return UTSSourceMapPosition("ZIMEventOfFriendApplicationUpdatedResult", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1948, 13)
     }
 }
 open class ZIMEventHandler (
@@ -3601,7 +3598,7 @@ open class ZIMEventHandler (
     open var onFriendApplicationUpdated: ((data: ZIMEventOfFriendApplicationUpdatedResult) -> Unit)? = null,
 ) : UTSObject(), IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventHandler", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1942, 13)
+        return UTSSourceMapPosition("ZIMEventHandler", "uni_modules/zego-zim-uts/utssdk/interface.uts", 1951, 13)
     }
 }
 interface IZIM {
@@ -4124,7 +4121,7 @@ val oZIMMessage = fun(info: ZIMMessage, isSend: Boolean): NZIMMessage {
             run {
                 var i: Number = 0
                 while(i < info.messageList!!.length){
-                    val v = info.messageList!![i]
+                    val v = info.messageList!![i] as ZIMMessage
                     if (v.type == 100) {
                         val msg = NZIMCombineMessage(v.title ?: "", v.summary ?: "", ArrayList<NZIMMessage>())
                         try {
@@ -4325,6 +4322,10 @@ val setZIMMessageValue = fun(obj: NZIMMessage, info: ZIMMessage, isSend: Boolean
             field.setAccessible(true)
             field.set(obj, info.messageSeq ?: 0)
             field.setAccessible(false)
+            field = clz.getDeclaredField("conversationSeq")
+            field.setAccessible(true)
+            field.set(obj, info.messageSeq ?: 0)
+            field.setAccessible(false)
             field = clz.getDeclaredField("orderKey")
             field.setAccessible(true)
             field.set(obj, info.orderKey ?: 0)
@@ -4428,7 +4429,7 @@ val mZIMMessage = fun(info: NZIMMessage): ZIMMessage {
                 i++
             }
         }
-        map.messageList = list
+        map.messageList = list as UTSArray<Any>
     }
     return map
 }
@@ -4529,7 +4530,7 @@ val oZIMMessageLiteInfo = fun(info: ZIMMessageLiteInfo): NZIMMessageLiteInfo {
             run {
                 var i: Number = 0
                 while(i < info.messageInfoList!!.length){
-                    _infos.add(oZIMMultipleMessageLiteInfo(info.messageInfoList!![i]))
+                    _infos.add(oZIMMultipleMessageLiteInfo(info.messageInfoList!![i] as ZIMMessageLiteInfo))
                     i++
                 }
             }
@@ -4605,7 +4606,7 @@ val mZIMMessageLiteInfo = fun(info: NZIMMessageLiteInfo): ZIMMessageLiteInfo {
                 i++
             }
         }
-        map.messageInfoList = list
+        map.messageInfoList = list as UTSArray<Any>
     }
     return map
 }
@@ -7826,7 +7827,14 @@ open class ZIM : IZIM, IUTSSourceMap {
         }
         fun create(appConfig: ZIMAppConfig): IZIM {
             if (this._instance == null) {
-                NZIM.setAdvancedConfig("zim_cross_platform", "uni-app-x")
+                val appInfo = uni_getAppBaseInfo(null)
+                val value = if ((appInfo.isUniAppX ?: false)) {
+                    "uni-app-x"
+                } else {
+                    "uni-app-u"
+                }
+                NZIM.setAdvancedConfig("zim_cross_platform", value)
+                NZIM.setAdvancedConfig("zim_cross_platform_uts", JSON.stringify(appInfo) ?: value)
                 val config = NZIMAppConfig()
                 config.appID = appConfig.appID.toLong()
                 config.appSign = appConfig.appSign
@@ -7843,10 +7851,10 @@ open class ZIM : IZIM, IUTSSourceMap {
 }
 open class ZIMMessageSentFullCallbackImpl : NZIMMessageSentFullCallback, IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMMessageSentFullCallbackImpl", "uni_modules/zego-zim-uts/utssdk/app-android/index.uts", 3040, 7)
+        return UTSSourceMapPosition("ZIMMessageSentFullCallbackImpl", "uni_modules/zego-zim-uts/utssdk/app-android/index.uts", 3043, 7)
     }
-    open lateinit var resolve: (res: ZIMMessage) -> Unit
-    open lateinit var reject: (err: Any) -> Unit
+    open lateinit var resolve: ((res: ZIMMessage) -> Unit)
+    open lateinit var reject: ((err: Any) -> Unit)
     open var notification: ZIMMessageSendNotification? = null
     constructor(resolve: (res: ZIMMessage) -> Unit, reject: (err: Any) -> Unit, notification: ZIMMessageSendNotification?){
         this.resolve = resolve
@@ -7870,7 +7878,7 @@ open class ZIMMessageSentFullCallbackImpl : NZIMMessageSentFullCallback, IUTSSou
 }
 open class ZIMEventHandlerImpl : NZIMEventHandler, IUTSSourceMap {
     override fun `__$getOriginalPosition`(): UTSSourceMapPosition? {
-        return UTSSourceMapPosition("ZIMEventHandlerImpl", "uni_modules/zego-zim-uts/utssdk/app-android/index.uts", 3065, 7)
+        return UTSSourceMapPosition("ZIMEventHandlerImpl", "uni_modules/zego-zim-uts/utssdk/app-android/index.uts", 3068, 7)
     }
     constructor() : super() {}
     open var eventMap = ZIMEventHandler()
@@ -7878,7 +7886,7 @@ open class ZIMEventHandlerImpl : NZIMEventHandler, IUTSSourceMap {
         this.eventMap.onError?.invoke(ZIMError(code = errorInfo.code.value(), message = errorInfo.message))
     }
     override fun onConnectionStateChanged(zim: NZIM, state: NZIMConnectionState, event: NZIMConnectionEvent, extendedData: JSONObject): Unit {
-        this.eventMap.onConnectionStateChanged?.invoke(ZIMEventOfConnectionStateChangedResult(state = state.value(), event = event.value(), extendedData = UTSAndroid.consoleDebugError(JSON.parseObject(extendedData.toString()), " at uni_modules/zego-zim-uts/utssdk/app-android/index.uts:3076")!!))
+        this.eventMap.onConnectionStateChanged?.invoke(ZIMEventOfConnectionStateChangedResult(state = state.value(), event = event.value(), extendedData = UTSAndroid.consoleDebugError(JSON.parseObject(extendedData.toString()), " at uni_modules/zego-zim-uts/utssdk/app-android/index.uts:3079")!!))
     }
     override fun onTokenWillExpire(zim: NZIM, second: Int) {
         this.eventMap.onTokenWillExpire?.invoke(ZIMEventOfTokenWillExpireResult(second = second as Number))
@@ -7947,7 +7955,7 @@ open class ZIMEventHandlerImpl : NZIMEventHandler, IUTSSourceMap {
         this.eventMap.onMessagePinStatusChanged?.invoke(ZIMEventOfMessagePinStatusChangedResult(infos = mZIMMessagePinStatusChangeInfoList(infos)))
     }
     override fun onRoomStateChanged(zim: NZIM, state: NZIMRoomState, event: NZIMRoomEvent, extendedData: JSONObject, roomID: String) {
-        this.eventMap.onRoomStateChanged?.invoke(ZIMEventOfRoomStateChangedResult(roomID = roomID, state = state.value(), event = event.value(), extendedData = UTSAndroid.consoleDebugError(JSON.parseObject(extendedData.toString()), " at uni_modules/zego-zim-uts/utssdk/app-android/index.uts:3168")!!))
+        this.eventMap.onRoomStateChanged?.invoke(ZIMEventOfRoomStateChangedResult(roomID = roomID, state = state.value(), event = event.value(), extendedData = UTSAndroid.consoleDebugError(JSON.parseObject(extendedData.toString()), " at uni_modules/zego-zim-uts/utssdk/app-android/index.uts:3171")!!))
     }
     override fun onRoomMemberJoined(zim: NZIM, infos: ArrayList<NZIMUserInfo>, roomID: String) {
         this.eventMap.onRoomMemberJoined?.invoke(ZIMEventOfRoomMemberChangedResult(roomID = roomID, memberList = mZIMUserInfoList(infos)))
@@ -8034,5 +8042,3196 @@ open class ZIMEventHandlerImpl : NZIMEventHandler, IUTSSourceMap {
     }
     override fun onFriendApplicationListChanged(zim: NZIM, infos: ArrayList<NZIMFriendApplicationInfo>, action: NZIMFriendApplicationListChangeAction) {
         this.eventMap.onFriendApplicationListChanged?.invoke(ZIMEventOfFriendApplicationListChangedResult(action = action.value(), applicationList = mZIMFriendApplicationInfoList(infos)))
+    }
+}
+open class ZIMAppConfigJSONObject : UTSJSONObject() {
+    open lateinit var appID: Number
+    open lateinit var appSign: String
+}
+open class ZIMLogConfigJSONObject : UTSJSONObject() {
+    open var logPath: String? = null
+    open var logSize: Number? = null
+    open var logLevel: String? = null
+}
+open class ZIMLoginConfigJSONObject : UTSJSONObject() {
+    open lateinit var token: String
+    open lateinit var userName: String
+    open lateinit var customStatus: String
+    open var isOfflineLogin: Boolean = false
+}
+open class ZIMCacheConfigJSONObject : UTSJSONObject() {
+    open lateinit var cachePath: String
+}
+open class ZIMUserOfflinePushRuleJSONObject : UTSJSONObject() {
+    open lateinit var onlinePlatforms: UTSArray<ZIMPlatformType>
+    open lateinit var notToReceiveOfflinePushPlatforms: UTSArray<ZIMPlatformType>
+}
+open class ZIMUsersInfoQueryConfigJSONObject : UTSJSONObject() {
+    open var isQueryFromServer: Boolean = false
+}
+open class ZIMUserStatusSubscribeConfigJSONObject : UTSJSONObject() {
+    open lateinit var subscriptionDuration: Number
+}
+open class ZIMSubscribedUserStatusQueryConfigJSONObject : UTSJSONObject() {
+    open var userIDs: UTSArray<String>? = null
+}
+open class ZIMConversationBaseInfoJSONObject : UTSJSONObject() {
+    open lateinit var conversationID: String
+    open lateinit var conversationType: ZIMConversationType
+}
+open class ZIMMessageRepliedInfoJSONObject : UTSJSONObject() {
+    open lateinit var state: ZIMMessageRepliedInfoState
+    open lateinit var messageSeq: Number
+    open lateinit var messageID: String
+    open lateinit var senderUserID: String
+    open lateinit var sentTime: Number
+    open lateinit var messageInfo: ZIMMessageLiteInfo
+}
+open class ZIMMessageLiteInfoJSONObject : UTSJSONObject() {
+    open lateinit var type: ZIMMessageType
+    open var message: String? = null
+    open var title: String? = null
+    open var summary: String? = null
+    open var subType: Number? = null
+    open var searchedContent: String? = null
+    open var messageInfoList: UTSArray<Any>? = null
+    open var fileLocalPath: Any? = null
+    open var fileDownloadUrl: String? = null
+    open var fileName: String? = null
+    open var fileSize: Number? = null
+    open var thumbnailDownloadUrl: String? = null
+    open var thumbnailLocalPath: String? = null
+    open var largeImageDownloadUrl: String? = null
+    open var largeImageLocalPath: String? = null
+    open var originalImageWidth: Number? = null
+    open var originalImageHeight: Number? = null
+    open var thumbnailWidth: Number? = null
+    open var thumbnailHeight: Number? = null
+    open var largeImageWidth: Number? = null
+    open var largeImageHeight: Number? = null
+    open var audioDuration: Number? = null
+    open var videoDuration: Number? = null
+    open var videoFirstFrameDownloadUrl: String? = null
+    open var videoFirstFrameLocalPath: String? = null
+    open var videoFirstFrameWidth: Number? = null
+    open var videoFirstFrameHeight: Number? = null
+}
+open class ZIMMessageJSONObject : UTSJSONObject() {
+    open lateinit var type: ZIMMessageType
+    open var extendedData: String? = null
+    open var localExtendedData: String? = null
+    open var mentionedUserIDs: UTSArray<String>? = null
+    open var isMentionAll: Boolean? = null
+    open var message: Any? = null
+    open var title: String? = null
+    open var summary: String? = null
+    open var messageList: UTSArray<Any>? = null
+    open var combineID: String? = null
+    open var subType: Number? = null
+    open var searchedContent: String? = null
+    open var messageInfoList: UTSArray<ZIMMessageLiteInfo>? = null
+    open var fileLocalPath: Any? = null
+    open var fileDownloadUrl: String? = null
+    open var fileName: String? = null
+    open var fileSize: Number? = null
+    open var fileUID: String? = null
+    open var thumbnailDownloadUrl: String? = null
+    open var thumbnailLocalPath: String? = null
+    open var largeImageDownloadUrl: String? = null
+    open var largeImageLocalPath: String? = null
+    open var originalImageWidth: Number? = null
+    open var originalImageHeight: Number? = null
+    open var thumbnailWidth: Number? = null
+    open var thumbnailHeight: Number? = null
+    open var largeImageWidth: Number? = null
+    open var largeImageHeight: Number? = null
+    open var audioDuration: Number? = null
+    open var videoDuration: Number? = null
+    open var videoFirstFrameDownloadUrl: String? = null
+    open var videoFirstFrameLocalPath: String? = null
+    open var videoFirstFrameWidth: Number? = null
+    open var videoFirstFrameHeight: Number? = null
+    open var revokeType: ZIMRevokeType? = null
+    open var revokeStatus: ZIMMessageRevokeStatus? = null
+    open var revokeTimestamp: Number? = null
+    open var operatedUserID: String? = null
+    open var revokeExtendedData: String? = null
+    open var originalMessageType: ZIMMessageType? = null
+    open var originalTextMessageContent: String? = null
+    open var event: ZIMTipsMessageEvent? = null
+    open var operatedUser: ZIMGroupMemberSimpleInfo? = null
+    open var targetUserList: UTSArray<ZIMGroupMemberSimpleInfo>? = null
+    open var changeInfo: ZIMTipsMessageChangeInfo? = null
+    open var localMessageID: String? = null
+    open var messageID: String? = null
+    open var senderUserID: String? = null
+    open var timestamp: Number? = null
+    open var conversationID: String? = null
+    open var conversationType: ZIMConversationType? = null
+    open var direction: ZIMMessageDirection? = null
+    open var sentStatus: ZIMMessageSentStatus? = null
+    open var orderKey: Number? = null
+    open var messageSeq: Number? = null
+    open var receiptStatus: ZIMMessageReceiptStatus? = null
+    open var reactions: UTSArray<ZIMMessageReaction>? = null
+    open var isUserInserted: Boolean? = null
+    open var isServerMessage: Boolean? = null
+    open var isBroadcastMessage: Boolean? = null
+    open var isGroupTargetedMessage: Boolean? = null
+    open var editorUserID: String? = null
+    open var editedTime: Number? = null
+    open var pinnedUserID: String? = null
+    open var pinnedTime: Number? = null
+    open var rootRepliedCount: Number? = null
+    open var repliedInfo: ZIMMessageRepliedInfo? = null
+}
+open class ZIMTipsMessageChangeInfoJSONObject : UTSJSONObject() {
+    open lateinit var type: ZIMTipsMessageChangeInfoType
+    open var groupDataFlag: Number? = null
+    open var groupName: String? = null
+    open var groupAvatarUrl: String? = null
+    open var groupNotice: String? = null
+    open var groupMutedInfo: ZIMGroupMuteInfo? = null
+    open var memberRole: Number? = null
+    open var muteExpiredTime: Number? = null
+    open var groupNewOwner: ZIMGroupMemberSimpleInfo? = null
+    open var isPinned: Boolean? = null
+}
+open class ZIMConversationQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open var nextConversation: String? = null
+}
+open class ZIMConversationTotalUnreadMessageCountQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var marks: UTSArray<Number>
+    open lateinit var conversationTypes: UTSArray<ZIMConversationType>
+}
+open class ZIMConversationFilterOptionJSONObject : UTSJSONObject() {
+    open lateinit var marks: UTSArray<Number>
+    open lateinit var conversationTypes: UTSArray<ZIMConversationType>
+    open var isOnlyUnreadConversation: Boolean = false
+    open lateinit var pinnedFilter: ZIMConversationPinnedFilter
+}
+open class ZIMConversationDeleteConfigJSONObject : UTSJSONObject() {
+    open var isAlsoDeleteServerConversation: Boolean = false
+}
+open class ZIMPushConfigJSONObject : UTSJSONObject() {
+    open lateinit var title: String
+    open lateinit var content: String
+    open var payload: String? = null
+    open var resourcesID: String? = null
+    open var badgeIncrement: Number? = null
+    open var enableBadge: Boolean? = null
+    open var voIPConfig: ZIMVoIPConfig? = null
+    open var privateMessageTemplate: ZIMOfflinePushPrivateMessageTemplate? = null
+}
+open class ZIMMessageSendConfigJSONObject : UTSJSONObject() {
+    open lateinit var priority: ZIMMessagePriority
+    open var hasReceipt: Boolean? = null
+    open var isRetrySend: Boolean? = null
+    open var isNotifyMentionedUsers: Boolean? = null
+    open var disableUnreadMessageCount: Boolean? = null
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMMessageEditConfigJSONObject : UTSJSONObject() {
+}
+open class ZIMSendingMessageCancelConfigJSONObject : UTSJSONObject() {
+}
+open class ZIMMessageRepliedListQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMMessageDeleteConfigJSONObject : UTSJSONObject() {
+    open var isAlsoDeleteServerMessage: Boolean = false
+}
+open class ZIMMessageQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open var reverse: Boolean = false
+    open var nextMessage: String? = null
+}
+open class ZIMGroupMessageReceiptMemberQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMMessageRevokeConfigJSONObject : UTSJSONObject() {
+    open lateinit var revokeExtendedData: String
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMMessageReactionUserQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var reactionType: String
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMFileCacheQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var endTime: Number
+}
+open class ZIMFileCacheClearConfigJSONObject : UTSJSONObject() {
+    open lateinit var endTime: Number
+}
+open class ZIMMessageImportConfigJSONObject : UTSJSONObject() {
+}
+open class ZIMMessageExportConfigJSONObject : UTSJSONObject() {
+}
+open class ZIMMediaDownloadConfigJSONObject : UTSJSONObject() {
+    open lateinit var messageInfoIndex: Number
+}
+open class ZIMMessageSendNotificationJSONObject : UTSJSONObject() {
+    open lateinit var onMessageAttached: UTSCallback
+    open var onMediaUploadingProgress: UTSCallback? = null
+    open var onMultipleMediaUploadingProgress: UTSCallback? = null
+}
+open class ZIMRoomInfoJSONObject : UTSJSONObject() {
+    open lateinit var roomID: String
+    open lateinit var roomName: String
+}
+open class ZIMRoomMemberQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: String
+}
+open class ZIMRoomAdvancedConfigJSONObject : UTSJSONObject() {
+    open lateinit var roomAttributes: UTSJSONObject
+    open lateinit var roomDestroyDelayTime: Number
+}
+open class ZIMRoomAttributesDeleteConfigJSONObject : UTSJSONObject() {
+    open var isForce: Boolean = false
+}
+open class ZIMRoomAttributesSetConfigJSONObject : UTSJSONObject() {
+    open var isForce: Boolean = false
+    open var isUpdateOwner: Boolean = false
+    open var isDeleteAfterOwnerLeft: Boolean = false
+}
+open class ZIMRoomAttributesBatchOperationConfigJSONObject : UTSJSONObject() {
+    open var isForce: Boolean = false
+    open var isUpdateOwner: Boolean = false
+    open var isDeleteAfterOwnerLeft: Boolean = false
+}
+open class ZIMRoomMemberAttributesSetConfigJSONObject : UTSJSONObject() {
+    open var isDeleteAfterOwnerLeft: Boolean = false
+}
+open class ZIMRoomMemberAttributesQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: String
+}
+open class ZIMGroupInfoJSONObject : UTSJSONObject() {
+    open lateinit var groupID: String
+    open lateinit var groupName: String
+    open lateinit var groupAvatarUrl: String
+}
+open class ZIMGroupMemberSimpleInfoJSONObject : UTSJSONObject() {
+    open lateinit var userID: String
+    open lateinit var userName: String
+    open lateinit var userAvatarUrl: String
+    open lateinit var memberNickname: String
+    open lateinit var memberRole: Number
+}
+open class ZIMGroupMuteConfigJSONObject : UTSJSONObject() {
+    open lateinit var mode: ZIMGroupMuteMode
+    open lateinit var duration: Number
+    open lateinit var roles: UTSArray<Number>
+}
+open class ZIMGroupMemberMuteConfigJSONObject : UTSJSONObject() {
+    open lateinit var duration: Number
+}
+open class ZIMGroupJoinApplicationSendConfigJSONObject : UTSJSONObject() {
+    open lateinit var wording: String
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMGroupJoinApplicationAcceptConfigJSONObject : UTSJSONObject() {
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMGroupJoinApplicationRejectConfigJSONObject : UTSJSONObject() {
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMGroupInviteApplicationSendConfigJSONObject : UTSJSONObject() {
+    open lateinit var wording: String
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMGroupInviteApplicationAcceptConfigJSONObject : UTSJSONObject() {
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMGroupInviteApplicationRejectConfigJSONObject : UTSJSONObject() {
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMGroupApplicationListQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMGroupAdvancedConfigJSONObject : UTSJSONObject() {
+    open lateinit var groupNotice: String
+    open lateinit var groupAttributes: UTSJSONObject
+    open lateinit var maxMemberCount: Number
+    open lateinit var joinMode: ZIMGroupJoinMode
+    open lateinit var inviteMode: ZIMGroupInviteMode
+    open lateinit var beInviteMode: ZIMGroupBeInviteMode
+}
+open class ZIMGroupMemberQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMCallInviteConfigJSONObject : UTSJSONObject() {
+    open lateinit var mode: ZIMCallInvitationMode
+    open lateinit var timeout: Number
+    open lateinit var extendedData: String
+    open var enableNotReceivedCheck: Boolean? = null
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMCallCancelConfigJSONObject : UTSJSONObject() {
+    open lateinit var extendedData: String
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMCallAcceptConfigJSONObject : UTSJSONObject() {
+    open lateinit var extendedData: String
+}
+open class ZIMCallRejectConfigJSONObject : UTSJSONObject() {
+    open lateinit var extendedData: String
+}
+open class ZIMCallingInviteConfigJSONObject : UTSJSONObject() {
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMCallQuitConfigJSONObject : UTSJSONObject() {
+    open lateinit var extendedData: String
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMCallEndConfigJSONObject : UTSJSONObject() {
+    open lateinit var extendedData: String
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMCallJoinConfigJSONObject : UTSJSONObject() {
+    open lateinit var extendedData: String
+}
+open class ZIMCallInvitationQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMConversationSearchConfigJSONObject : UTSJSONObject() {
+    open lateinit var keywords: UTSArray<String>
+    open lateinit var senderUserIDs: UTSArray<String>
+    open lateinit var messageTypes: UTSArray<ZIMMessageType>
+    open lateinit var subMessageTypes: UTSArray<Number>
+    open lateinit var startTime: Number
+    open lateinit var endTime: Number
+    open lateinit var totalConversationCount: Number
+    open lateinit var conversationMessageCount: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMMessageSearchConfigJSONObject : UTSJSONObject() {
+    open lateinit var keywords: UTSArray<String>
+    open lateinit var senderUserIDs: UTSArray<String>
+    open lateinit var messageTypes: UTSArray<ZIMMessageType>
+    open lateinit var subMessageTypes: UTSArray<Number>
+    open lateinit var startTime: Number
+    open lateinit var endTime: Number
+    open lateinit var order: ZIMMessageOrder
+    open lateinit var count: Number
+    open var nextMessage: String? = null
+}
+open class ZIMGroupSearchConfigJSONObject : UTSJSONObject() {
+    open lateinit var keywords: UTSArray<String>
+    open var isAlsoMatchGroupMemberUserName: Boolean = false
+    open var isAlsoMatchGroupMemberNickname: Boolean = false
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMGroupMemberSearchConfigJSONObject : UTSJSONObject() {
+    open lateinit var keywords: UTSArray<String>
+    open var isAlsoMatchGroupMemberNickname: Boolean = false
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMFriendAddConfigJSONObject : UTSJSONObject() {
+    open lateinit var wording: String
+    open lateinit var friendAlias: String
+    open lateinit var friendAttributes: UTSJSONObject
+}
+open class ZIMFriendApplicationSendConfigJSONObject : UTSJSONObject() {
+    open lateinit var wording: String
+    open lateinit var friendAlias: String
+    open lateinit var friendAttributes: UTSJSONObject
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMFriendDeleteConfigJSONObject : UTSJSONObject() {
+    open lateinit var type: ZIMFriendDeleteType
+}
+open class ZIMFriendRelationCheckConfigJSONObject : UTSJSONObject() {
+    open lateinit var type: ZIMFriendRelationCheckType
+}
+open class ZIMFriendApplicationAcceptConfigJSONObject : UTSJSONObject() {
+    open lateinit var friendAlias: String
+    open lateinit var friendAttributes: UTSJSONObject
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMFriendApplicationRejectConfigJSONObject : UTSJSONObject() {
+    open var pushConfig: ZIMPushConfig? = null
+}
+open class ZIMFriendListQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMFriendApplicationListQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMFriendSearchConfigJSONObject : UTSJSONObject() {
+    open lateinit var keywords: UTSArray<String>
+    open var isAlsoMatchFriendAlias: Boolean = false
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMBlacklistQueryConfigJSONObject : UTSJSONObject() {
+    open lateinit var count: Number
+    open lateinit var nextFlag: Number
+}
+open class ZIMByJs : ZIM {
+    constructor() : super() {}
+    open fun initZIMByJs(zim: NZIM) {
+        return this.initZIM(zim)
+    }
+    open fun destroyByJs(): Unit {
+        return this.destroy()
+    }
+    open suspend fun uploadLogByJs(): Deferred<Unit> {
+        return toDeferred(this.uploadLog())
+    }
+    open suspend fun queryLocalFileCacheByJs(config: ZIMFileCacheQueryConfigJSONObject): Deferred<ZIMFileCacheQueriedResult> {
+        return toDeferred(this.queryLocalFileCache(ZIMFileCacheQueryConfig(endTime = config.endTime)))
+    }
+    open suspend fun clearLocalFileCacheByJs(config: ZIMFileCacheClearConfigJSONObject): Deferred<Unit> {
+        return toDeferred(this.clearLocalFileCache(ZIMFileCacheClearConfig(endTime = config.endTime)))
+    }
+    open suspend fun loginByJs(userID: String, config: ZIMLoginConfigJSONObject): Deferred<Unit> {
+        return toDeferred(this.login(userID, ZIMLoginConfig(token = config.token, userName = config.userName, customStatus = config.customStatus, isOfflineLogin = config.isOfflineLogin)))
+    }
+    open fun logoutByJs(): Unit {
+        return this.logout()
+    }
+    open suspend fun renewTokenByJs(token: String): Deferred<ZIMTokenRenewedResult> {
+        return toDeferred(this.renewToken(token))
+    }
+    open suspend fun updateUserNameByJs(userName: String): Deferred<ZIMUserNameUpdatedResult> {
+        return toDeferred(this.updateUserName(userName))
+    }
+    open suspend fun updateUserAvatarUrlByJs(userAvatarUrl: String): Deferred<ZIMUserAvatarUrlUpdatedResult> {
+        return toDeferred(this.updateUserAvatarUrl(userAvatarUrl))
+    }
+    open suspend fun updateUserExtendedDataByJs(extendedData: String): Deferred<ZIMUserExtendedDataUpdatedResult> {
+        return toDeferred(this.updateUserExtendedData(extendedData))
+    }
+    open suspend fun updateUserCustomStatusByJs(customStatus: String): Deferred<ZIMUserCustomStatusUpdatedResult> {
+        return toDeferred(this.updateUserCustomStatus(customStatus))
+    }
+    open suspend fun updateUserOfflinePushRuleByJs(offlinePushRule: ZIMUserOfflinePushRuleJSONObject): Deferred<ZIMUserOfflinePushRuleUpdatedResult> {
+        return toDeferred(this.updateUserOfflinePushRule(ZIMUserOfflinePushRule(onlinePlatforms = offlinePushRule.onlinePlatforms, notToReceiveOfflinePushPlatforms = offlinePushRule.notToReceiveOfflinePushPlatforms)))
+    }
+    open suspend fun querySelfUserInfoByJs(): Deferred<ZIMSelfUserInfoQueriedResult> {
+        return toDeferred(this.querySelfUserInfo())
+    }
+    open suspend fun queryUsersInfoByJs(userIDs: UTSArray<String>, config: ZIMUsersInfoQueryConfigJSONObject): Deferred<ZIMUsersInfoQueriedResult> {
+        return toDeferred(this.queryUsersInfo(userIDs, ZIMUsersInfoQueryConfig(isQueryFromServer = config.isQueryFromServer)))
+    }
+    open suspend fun subscribeUsersStatusByJs(userIDs: UTSArray<String>, config: ZIMUserStatusSubscribeConfigJSONObject): Deferred<ZIMUsersStatusSubscribedResult> {
+        return toDeferred(this.subscribeUsersStatus(userIDs, ZIMUserStatusSubscribeConfig(subscriptionDuration = config.subscriptionDuration)))
+    }
+    open suspend fun unsubscribeUsersStatusByJs(userIDs: UTSArray<String>): Deferred<ZIMUsersStatusUnsubscribedResult> {
+        return toDeferred(this.unsubscribeUsersStatus(userIDs))
+    }
+    open suspend fun queryUsersStatusByJs(userIDs: UTSArray<String>): Deferred<ZIMUsersStatusQueriedResult> {
+        return toDeferred(this.queryUsersStatus(userIDs))
+    }
+    open suspend fun querySubscribedUserStatusListByJs(config: ZIMSubscribedUserStatusQueryConfigJSONObject): Deferred<ZIMSubscribedUserStatusListQueriedResult> {
+        return toDeferred(this.querySubscribedUserStatusList(ZIMSubscribedUserStatusQueryConfig(userIDs = config.userIDs)))
+    }
+    open suspend fun queryConversationByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationQueriedResult> {
+        return toDeferred(this.queryConversation(conversationID, conversationType))
+    }
+    open suspend fun queryConversationListByJs(config: ZIMConversationQueryConfigJSONObject, option: ZIMConversationFilterOptionJSONObject?): Deferred<ZIMConversationListQueriedResult> {
+        return toDeferred(this.queryConversationList(ZIMConversationQueryConfig(count = config.count, nextConversation = config.nextConversation), if (option != null) {
+            ZIMConversationFilterOption(marks = option!!.marks, conversationTypes = option!!.conversationTypes, isOnlyUnreadConversation = option!!.isOnlyUnreadConversation, pinnedFilter = option!!.pinnedFilter)
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun queryConversationPinnedListByJs(config: ZIMConversationQueryConfigJSONObject): Deferred<ZIMConversationPinnedListQueriedResult> {
+        return toDeferred(this.queryConversationPinnedList(ZIMConversationQueryConfig(count = config.count, nextConversation = config.nextConversation)))
+    }
+    open suspend fun queryConversationTotalUnreadMessageCountByJs(config: ZIMConversationTotalUnreadMessageCountQueryConfigJSONObject): Deferred<ZIMConversationTotalUnreadMessageCountQueriedResult> {
+        return toDeferred(this.queryConversationTotalUnreadMessageCount(ZIMConversationTotalUnreadMessageCountQueryConfig(marks = config.marks, conversationTypes = config.conversationTypes)))
+    }
+    open suspend fun deleteConversationByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMConversationDeleteConfigJSONObject): Deferred<ZIMConversationDeletedResult> {
+        return toDeferred(this.deleteConversation(conversationID, conversationType, ZIMConversationDeleteConfig(isAlsoDeleteServerConversation = config.isAlsoDeleteServerConversation)))
+    }
+    open suspend fun deleteAllConversationsByJs(config: ZIMConversationDeleteConfigJSONObject): Deferred<Unit> {
+        return toDeferred(this.deleteAllConversations(ZIMConversationDeleteConfig(isAlsoDeleteServerConversation = config.isAlsoDeleteServerConversation)))
+    }
+    open suspend fun deleteAllConversationMessagesByJs(config: ZIMMessageDeleteConfigJSONObject): Deferred<Unit> {
+        return toDeferred(this.deleteAllConversationMessages(ZIMMessageDeleteConfig(isAlsoDeleteServerMessage = config.isAlsoDeleteServerMessage)))
+    }
+    open suspend fun clearConversationUnreadMessageCountByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationUnreadMessageCountClearedResult> {
+        return toDeferred(this.clearConversationUnreadMessageCount(conversationID, conversationType))
+    }
+    open suspend fun clearConversationTotalUnreadMessageCountByJs(): Deferred<Unit> {
+        return toDeferred(this.clearConversationTotalUnreadMessageCount())
+    }
+    open suspend fun updateConversationPinnedStateByJs(isPinned: Boolean, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationPinnedStateUpdatedResult> {
+        return toDeferred(this.updateConversationPinnedState(isPinned, conversationID, conversationType))
+    }
+    open suspend fun setConversationDraftByJs(draft: String, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationDraftSetResult> {
+        return toDeferred(this.setConversationDraft(draft, conversationID, conversationType))
+    }
+    open suspend fun setConversationMarkByJs(markType: Number, enable: Boolean, conversationInfos: UTSArray<ZIMConversationBaseInfoJSONObject>): Deferred<ZIMConversationMarkSetResult> {
+        return toDeferred(this.setConversationMark(markType, enable, conversationInfos.map(fun(item): ZIMConversationBaseInfo {
+            return ZIMConversationBaseInfo(conversationID = item.conversationID, conversationType = item.conversationType)
+        }
+        )))
+    }
+    open suspend fun setConversationNotificationStatusByJs(status: ZIMConversationNotificationStatus, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationNotificationStatusSetResult> {
+        return toDeferred(this.setConversationNotificationStatus(status, conversationID, conversationType))
+    }
+    open suspend fun sendMessageByJs(message: ZIMMessageJSONObject, toConversationID: String, conversationType: ZIMConversationType, config: ZIMMessageSendConfigJSONObject, notification: ZIMMessageSendNotificationJSONObject?): Deferred<ZIMMessageSentResult> {
+        return toDeferred(this.sendMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), toConversationID, conversationType, ZIMMessageSendConfig(priority = config.priority, hasReceipt = config.hasReceipt, isRetrySend = config.isRetrySend, isNotifyMentionedUsers = config.isNotifyMentionedUsers, disableUnreadMessageCount = config.disableUnreadMessageCount, pushConfig = config.pushConfig), if (notification != null) {
+            ZIMMessageSendNotification(onMessageAttached = fun(message: ZIMMessage): Unit {
+                notification!!.onMessageAttached(message)
+            }, onMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number): Unit {
+                notification!!.onMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize)
+            }, onMultipleMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number, messageInfoIndex: Number, currentIndexFileSize: Number, totalIndexFileSize: Number): Unit {
+                notification!!.onMultipleMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize, messageInfoIndex, currentIndexFileSize, totalIndexFileSize)
+            })
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun replyMessageByJs(message: ZIMMessageJSONObject, toOriginalMessage: ZIMMessageJSONObject, config: ZIMMessageSendConfigJSONObject, notification: ZIMMessageSendNotificationJSONObject?): Deferred<ZIMMessageSentResult> {
+        return toDeferred(this.replyMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessage(type = toOriginalMessage.type, extendedData = toOriginalMessage.extendedData, localExtendedData = toOriginalMessage.localExtendedData, mentionedUserIDs = toOriginalMessage.mentionedUserIDs, isMentionAll = toOriginalMessage.isMentionAll, message = toOriginalMessage.message, title = toOriginalMessage.title, summary = toOriginalMessage.summary, messageList = toOriginalMessage.messageList, combineID = toOriginalMessage.combineID, subType = toOriginalMessage.subType, searchedContent = toOriginalMessage.searchedContent, messageInfoList = toOriginalMessage.messageInfoList, fileLocalPath = toOriginalMessage.fileLocalPath, fileDownloadUrl = toOriginalMessage.fileDownloadUrl, fileName = toOriginalMessage.fileName, fileSize = toOriginalMessage.fileSize, fileUID = toOriginalMessage.fileUID, thumbnailDownloadUrl = toOriginalMessage.thumbnailDownloadUrl, thumbnailLocalPath = toOriginalMessage.thumbnailLocalPath, largeImageDownloadUrl = toOriginalMessage.largeImageDownloadUrl, largeImageLocalPath = toOriginalMessage.largeImageLocalPath, originalImageWidth = toOriginalMessage.originalImageWidth, originalImageHeight = toOriginalMessage.originalImageHeight, thumbnailWidth = toOriginalMessage.thumbnailWidth, thumbnailHeight = toOriginalMessage.thumbnailHeight, largeImageWidth = toOriginalMessage.largeImageWidth, largeImageHeight = toOriginalMessage.largeImageHeight, audioDuration = toOriginalMessage.audioDuration, videoDuration = toOriginalMessage.videoDuration, videoFirstFrameDownloadUrl = toOriginalMessage.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = toOriginalMessage.videoFirstFrameLocalPath, videoFirstFrameWidth = toOriginalMessage.videoFirstFrameWidth, videoFirstFrameHeight = toOriginalMessage.videoFirstFrameHeight, revokeType = toOriginalMessage.revokeType, revokeStatus = toOriginalMessage.revokeStatus, revokeTimestamp = toOriginalMessage.revokeTimestamp, operatedUserID = toOriginalMessage.operatedUserID, revokeExtendedData = toOriginalMessage.revokeExtendedData, originalMessageType = toOriginalMessage.originalMessageType, originalTextMessageContent = toOriginalMessage.originalTextMessageContent, event = toOriginalMessage.event, operatedUser = toOriginalMessage.operatedUser, targetUserList = toOriginalMessage.targetUserList, changeInfo = toOriginalMessage.changeInfo, localMessageID = toOriginalMessage.localMessageID, messageID = toOriginalMessage.messageID, senderUserID = toOriginalMessage.senderUserID, timestamp = toOriginalMessage.timestamp, conversationID = toOriginalMessage.conversationID, conversationType = toOriginalMessage.conversationType, direction = toOriginalMessage.direction, sentStatus = toOriginalMessage.sentStatus, orderKey = toOriginalMessage.orderKey, messageSeq = toOriginalMessage.messageSeq, receiptStatus = toOriginalMessage.receiptStatus, reactions = toOriginalMessage.reactions, isUserInserted = toOriginalMessage.isUserInserted, isServerMessage = toOriginalMessage.isServerMessage, isBroadcastMessage = toOriginalMessage.isBroadcastMessage, isGroupTargetedMessage = toOriginalMessage.isGroupTargetedMessage, editorUserID = toOriginalMessage.editorUserID, editedTime = toOriginalMessage.editedTime, pinnedUserID = toOriginalMessage.pinnedUserID, pinnedTime = toOriginalMessage.pinnedTime, rootRepliedCount = toOriginalMessage.rootRepliedCount, repliedInfo = toOriginalMessage.repliedInfo), ZIMMessageSendConfig(priority = config.priority, hasReceipt = config.hasReceipt, isRetrySend = config.isRetrySend, isNotifyMentionedUsers = config.isNotifyMentionedUsers, disableUnreadMessageCount = config.disableUnreadMessageCount, pushConfig = config.pushConfig), if (notification != null) {
+            ZIMMessageSendNotification(onMessageAttached = fun(message: ZIMMessage): Unit {
+                notification!!.onMessageAttached(message)
+            }, onMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number): Unit {
+                notification!!.onMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize)
+            }, onMultipleMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number, messageInfoIndex: Number, currentIndexFileSize: Number, totalIndexFileSize: Number): Unit {
+                notification!!.onMultipleMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize, messageInfoIndex, currentIndexFileSize, totalIndexFileSize)
+            })
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun editMessageByJs(message: ZIMMessageJSONObject, config: ZIMMessageEditConfigJSONObject, notification: ZIMMessageSendNotificationJSONObject?): Deferred<ZIMMessageEditedResult> {
+        return toDeferred(this.editMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageEditConfig(), if (notification != null) {
+            ZIMMessageSendNotification(onMessageAttached = fun(message: ZIMMessage): Unit {
+                notification!!.onMessageAttached(message)
+            }, onMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number): Unit {
+                notification!!.onMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize)
+            }, onMultipleMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number, messageInfoIndex: Number, currentIndexFileSize: Number, totalIndexFileSize: Number): Unit {
+                notification!!.onMultipleMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize, messageInfoIndex, currentIndexFileSize, totalIndexFileSize)
+            })
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun cancelSendingMessageByJs(message: ZIMMessageJSONObject, config: ZIMSendingMessageCancelConfigJSONObject): Deferred<Unit> {
+        return toDeferred(this.cancelSendingMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMSendingMessageCancelConfig()))
+    }
+    open suspend fun downloadMediaFileByJs(message: ZIMMessageJSONObject, fileType: ZIMMediaFileType, config: ZIMMediaDownloadConfigJSONObject, progress: UTSCallback): Deferred<ZIMMediaDownloadedResult> {
+        return toDeferred(this.downloadMediaFile(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), fileType, ZIMMediaDownloadConfig(messageInfoIndex = config.messageInfoIndex), if (progress.fnJS != null) {
+            progress.fnJS
+        } else {
+            progress.fnJS = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number){
+                progress(message, currentFileSize, totalFileSize)
+            }
+            progress.fnJS
+        }
+         as (message: ZIMMessage, currentFileSize: Number, totalFileSize: Number) -> Unit))
+    }
+    open suspend fun importLocalMessagesByJs(folderPath: String, config: ZIMMessageImportConfigJSONObject, progress: UTSCallback): Deferred<Unit> {
+        return toDeferred(this.importLocalMessages(folderPath, ZIMMessageImportConfig(), if (progress.fnJS != null) {
+            progress.fnJS
+        } else {
+            progress.fnJS = fun(importedMessageCount: Number, totalMessageCount: Number){
+                progress(importedMessageCount, totalMessageCount)
+            }
+            progress.fnJS
+        }
+         as (importedMessageCount: Number, totalMessageCount: Number) -> Unit))
+    }
+    open suspend fun exportLocalMessagesByJs(folderPath: String, config: ZIMMessageExportConfigJSONObject, progress: UTSCallback): Deferred<Unit> {
+        return toDeferred(this.exportLocalMessages(folderPath, ZIMMessageExportConfig(), if (progress.fnJS != null) {
+            progress.fnJS
+        } else {
+            progress.fnJS = fun(exportedMessageCount: Number, totalMessageCount: Number){
+                progress(exportedMessageCount, totalMessageCount)
+            }
+            progress.fnJS
+        }
+         as (exportedMessageCount: Number, totalMessageCount: Number) -> Unit))
+    }
+    open suspend fun deleteMessagesByJs(messageList: UTSArray<ZIMMessageJSONObject>, conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageDeleteConfigJSONObject): Deferred<ZIMMessageDeletedResult> {
+        return toDeferred(this.deleteMessages(messageList.map(fun(item): ZIMMessage {
+            return ZIMMessage(type = item.type, extendedData = item.extendedData, localExtendedData = item.localExtendedData, mentionedUserIDs = item.mentionedUserIDs, isMentionAll = item.isMentionAll, message = item.message, title = item.title, summary = item.summary, messageList = item.messageList, combineID = item.combineID, subType = item.subType, searchedContent = item.searchedContent, messageInfoList = item.messageInfoList, fileLocalPath = item.fileLocalPath, fileDownloadUrl = item.fileDownloadUrl, fileName = item.fileName, fileSize = item.fileSize, fileUID = item.fileUID, thumbnailDownloadUrl = item.thumbnailDownloadUrl, thumbnailLocalPath = item.thumbnailLocalPath, largeImageDownloadUrl = item.largeImageDownloadUrl, largeImageLocalPath = item.largeImageLocalPath, originalImageWidth = item.originalImageWidth, originalImageHeight = item.originalImageHeight, thumbnailWidth = item.thumbnailWidth, thumbnailHeight = item.thumbnailHeight, largeImageWidth = item.largeImageWidth, largeImageHeight = item.largeImageHeight, audioDuration = item.audioDuration, videoDuration = item.videoDuration, videoFirstFrameDownloadUrl = item.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = item.videoFirstFrameLocalPath, videoFirstFrameWidth = item.videoFirstFrameWidth, videoFirstFrameHeight = item.videoFirstFrameHeight, revokeType = item.revokeType, revokeStatus = item.revokeStatus, revokeTimestamp = item.revokeTimestamp, operatedUserID = item.operatedUserID, revokeExtendedData = item.revokeExtendedData, originalMessageType = item.originalMessageType, originalTextMessageContent = item.originalTextMessageContent, event = item.event, operatedUser = item.operatedUser, targetUserList = item.targetUserList, changeInfo = item.changeInfo, localMessageID = item.localMessageID, messageID = item.messageID, senderUserID = item.senderUserID, timestamp = item.timestamp, conversationID = item.conversationID, conversationType = item.conversationType, direction = item.direction, sentStatus = item.sentStatus, orderKey = item.orderKey, messageSeq = item.messageSeq, receiptStatus = item.receiptStatus, reactions = item.reactions, isUserInserted = item.isUserInserted, isServerMessage = item.isServerMessage, isBroadcastMessage = item.isBroadcastMessage, isGroupTargetedMessage = item.isGroupTargetedMessage, editorUserID = item.editorUserID, editedTime = item.editedTime, pinnedUserID = item.pinnedUserID, pinnedTime = item.pinnedTime, rootRepliedCount = item.rootRepliedCount, repliedInfo = item.repliedInfo)
+        }
+        ), conversationID, conversationType, ZIMMessageDeleteConfig(isAlsoDeleteServerMessage = config.isAlsoDeleteServerMessage)))
+    }
+    open suspend fun deleteAllMessageByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageDeleteConfigJSONObject): Deferred<ZIMMessageDeletedResult> {
+        return toDeferred(this.deleteAllMessage(conversationID, conversationType, ZIMMessageDeleteConfig(isAlsoDeleteServerMessage = config.isAlsoDeleteServerMessage)))
+    }
+    open suspend fun queryHistoryMessageByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageQueryConfigJSONObject): Deferred<ZIMMessageQueriedResult> {
+        return toDeferred(this.queryHistoryMessage(conversationID, conversationType, ZIMMessageQueryConfig(count = config.count, reverse = config.reverse, nextMessage = config.nextMessage)))
+    }
+    open suspend fun queryMessagesByJs(messageSeqs: UTSArray<Number>, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMMessageQueriedResult> {
+        return toDeferred(this.queryMessages(messageSeqs, conversationID, conversationType))
+    }
+    open suspend fun insertMessageToLocalDBByJs(message: ZIMMessageJSONObject, conversationID: String, conversationType: ZIMConversationType, senderUserID: String): Deferred<ZIMMessageInsertedResult> {
+        return toDeferred(this.insertMessageToLocalDB(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), conversationID, conversationType, senderUserID))
+    }
+    open suspend fun updateMessageLocalExtendedDataByJs(localExtendedData: String, message: ZIMMessageJSONObject): Deferred<ZIMMessageLocalExtendedDataUpdatedResult> {
+        return toDeferred(this.updateMessageLocalExtendedData(localExtendedData, ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    open suspend fun revokeMessageByJs(message: ZIMMessageJSONObject, config: ZIMMessageRevokeConfigJSONObject): Deferred<ZIMMessageRevokedResult> {
+        return toDeferred(this.revokeMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageRevokeConfig(revokeExtendedData = config.revokeExtendedData, pushConfig = config.pushConfig)))
+    }
+    open suspend fun queryCombineMessageDetailByJs(message: ZIMMessageJSONObject): Deferred<ZIMCombineMessageDetailQueriedResult> {
+        return toDeferred(this.queryCombineMessageDetail(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    open suspend fun pinMessageByJs(message: ZIMMessageJSONObject, isPinned: Boolean): Deferred<Unit> {
+        return toDeferred(this.pinMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), isPinned))
+    }
+    open suspend fun queryPinnedMessageListByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMPinnedMessageListQueriedResult> {
+        return toDeferred(this.queryPinnedMessageList(conversationID, conversationType))
+    }
+    open suspend fun sendConversationMessageReceiptReadByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationMessageReceiptReadSentResult> {
+        return toDeferred(this.sendConversationMessageReceiptRead(conversationID, conversationType))
+    }
+    open suspend fun sendMessageReceiptsReadByJs(messageList: UTSArray<ZIMMessageJSONObject>, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMMessageReceiptsReadSentResult> {
+        return toDeferred(this.sendMessageReceiptsRead(messageList.map(fun(item): ZIMMessage {
+            return ZIMMessage(type = item.type, extendedData = item.extendedData, localExtendedData = item.localExtendedData, mentionedUserIDs = item.mentionedUserIDs, isMentionAll = item.isMentionAll, message = item.message, title = item.title, summary = item.summary, messageList = item.messageList, combineID = item.combineID, subType = item.subType, searchedContent = item.searchedContent, messageInfoList = item.messageInfoList, fileLocalPath = item.fileLocalPath, fileDownloadUrl = item.fileDownloadUrl, fileName = item.fileName, fileSize = item.fileSize, fileUID = item.fileUID, thumbnailDownloadUrl = item.thumbnailDownloadUrl, thumbnailLocalPath = item.thumbnailLocalPath, largeImageDownloadUrl = item.largeImageDownloadUrl, largeImageLocalPath = item.largeImageLocalPath, originalImageWidth = item.originalImageWidth, originalImageHeight = item.originalImageHeight, thumbnailWidth = item.thumbnailWidth, thumbnailHeight = item.thumbnailHeight, largeImageWidth = item.largeImageWidth, largeImageHeight = item.largeImageHeight, audioDuration = item.audioDuration, videoDuration = item.videoDuration, videoFirstFrameDownloadUrl = item.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = item.videoFirstFrameLocalPath, videoFirstFrameWidth = item.videoFirstFrameWidth, videoFirstFrameHeight = item.videoFirstFrameHeight, revokeType = item.revokeType, revokeStatus = item.revokeStatus, revokeTimestamp = item.revokeTimestamp, operatedUserID = item.operatedUserID, revokeExtendedData = item.revokeExtendedData, originalMessageType = item.originalMessageType, originalTextMessageContent = item.originalTextMessageContent, event = item.event, operatedUser = item.operatedUser, targetUserList = item.targetUserList, changeInfo = item.changeInfo, localMessageID = item.localMessageID, messageID = item.messageID, senderUserID = item.senderUserID, timestamp = item.timestamp, conversationID = item.conversationID, conversationType = item.conversationType, direction = item.direction, sentStatus = item.sentStatus, orderKey = item.orderKey, messageSeq = item.messageSeq, receiptStatus = item.receiptStatus, reactions = item.reactions, isUserInserted = item.isUserInserted, isServerMessage = item.isServerMessage, isBroadcastMessage = item.isBroadcastMessage, isGroupTargetedMessage = item.isGroupTargetedMessage, editorUserID = item.editorUserID, editedTime = item.editedTime, pinnedUserID = item.pinnedUserID, pinnedTime = item.pinnedTime, rootRepliedCount = item.rootRepliedCount, repliedInfo = item.repliedInfo)
+        }
+        ), conversationID, conversationType))
+    }
+    open suspend fun queryMessageReceiptsInfoByJs(messageList: UTSArray<ZIMMessageJSONObject>, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMMessageReceiptsInfoQueriedResult> {
+        return toDeferred(this.queryMessageReceiptsInfo(messageList.map(fun(item): ZIMMessage {
+            return ZIMMessage(type = item.type, extendedData = item.extendedData, localExtendedData = item.localExtendedData, mentionedUserIDs = item.mentionedUserIDs, isMentionAll = item.isMentionAll, message = item.message, title = item.title, summary = item.summary, messageList = item.messageList, combineID = item.combineID, subType = item.subType, searchedContent = item.searchedContent, messageInfoList = item.messageInfoList, fileLocalPath = item.fileLocalPath, fileDownloadUrl = item.fileDownloadUrl, fileName = item.fileName, fileSize = item.fileSize, fileUID = item.fileUID, thumbnailDownloadUrl = item.thumbnailDownloadUrl, thumbnailLocalPath = item.thumbnailLocalPath, largeImageDownloadUrl = item.largeImageDownloadUrl, largeImageLocalPath = item.largeImageLocalPath, originalImageWidth = item.originalImageWidth, originalImageHeight = item.originalImageHeight, thumbnailWidth = item.thumbnailWidth, thumbnailHeight = item.thumbnailHeight, largeImageWidth = item.largeImageWidth, largeImageHeight = item.largeImageHeight, audioDuration = item.audioDuration, videoDuration = item.videoDuration, videoFirstFrameDownloadUrl = item.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = item.videoFirstFrameLocalPath, videoFirstFrameWidth = item.videoFirstFrameWidth, videoFirstFrameHeight = item.videoFirstFrameHeight, revokeType = item.revokeType, revokeStatus = item.revokeStatus, revokeTimestamp = item.revokeTimestamp, operatedUserID = item.operatedUserID, revokeExtendedData = item.revokeExtendedData, originalMessageType = item.originalMessageType, originalTextMessageContent = item.originalTextMessageContent, event = item.event, operatedUser = item.operatedUser, targetUserList = item.targetUserList, changeInfo = item.changeInfo, localMessageID = item.localMessageID, messageID = item.messageID, senderUserID = item.senderUserID, timestamp = item.timestamp, conversationID = item.conversationID, conversationType = item.conversationType, direction = item.direction, sentStatus = item.sentStatus, orderKey = item.orderKey, messageSeq = item.messageSeq, receiptStatus = item.receiptStatus, reactions = item.reactions, isUserInserted = item.isUserInserted, isServerMessage = item.isServerMessage, isBroadcastMessage = item.isBroadcastMessage, isGroupTargetedMessage = item.isGroupTargetedMessage, editorUserID = item.editorUserID, editedTime = item.editedTime, pinnedUserID = item.pinnedUserID, pinnedTime = item.pinnedTime, rootRepliedCount = item.rootRepliedCount, repliedInfo = item.repliedInfo)
+        }
+        ), conversationID, conversationType))
+    }
+    open suspend fun queryGroupMessageReceiptReadMemberListByJs(message: ZIMMessageJSONObject, groupID: String, config: ZIMGroupMessageReceiptMemberQueryConfigJSONObject): Deferred<ZIMGroupMessageReceiptMemberListQueriedResult> {
+        return toDeferred(this.queryGroupMessageReceiptReadMemberList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), groupID, ZIMGroupMessageReceiptMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun queryGroupMessageReceiptUnreadMemberListByJs(message: ZIMMessageJSONObject, groupID: String, config: ZIMGroupMessageReceiptMemberQueryConfigJSONObject): Deferred<ZIMGroupMessageReceiptMemberListQueriedResult> {
+        return toDeferred(this.queryGroupMessageReceiptUnreadMemberList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), groupID, ZIMGroupMessageReceiptMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun addMessageReactionByJs(reactionType: String, message: ZIMMessageJSONObject): Deferred<ZIMMessageReactionAddedResult> {
+        return toDeferred(this.addMessageReaction(reactionType, ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    open suspend fun deleteMessageReactionByJs(reactionType: String, message: ZIMMessageJSONObject): Deferred<ZIMMessageReactionDeletedResult> {
+        return toDeferred(this.deleteMessageReaction(reactionType, ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    open suspend fun queryMessageReactionUserListByJs(message: ZIMMessageJSONObject, config: ZIMMessageReactionUserQueryConfigJSONObject): Deferred<ZIMMessageReactionUserListQueriedResult> {
+        return toDeferred(this.queryMessageReactionUserList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageReactionUserQueryConfig(reactionType = config.reactionType, count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun queryMessageRepliedListByJs(message: ZIMMessageJSONObject, config: ZIMMessageRepliedListQueryConfigJSONObject): Deferred<ZIMMessageRepliedListQueriedResult> {
+        return toDeferred(this.queryMessageRepliedList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageRepliedListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun createRoomByJs(roomInfo: ZIMRoomInfoJSONObject, config: ZIMRoomAdvancedConfigJSONObject?): Deferred<ZIMRoomCreatedResult> {
+        return toDeferred(this.createRoom(ZIMRoomInfo(roomID = roomInfo.roomID, roomName = roomInfo.roomName), if (config != null) {
+            ZIMRoomAdvancedConfig(roomAttributes = config!!.roomAttributes, roomDestroyDelayTime = config!!.roomDestroyDelayTime)
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun enterRoomByJs(roomInfo: ZIMRoomInfoJSONObject, config: ZIMRoomAdvancedConfigJSONObject?): Deferred<ZIMRoomEnteredResult> {
+        return toDeferred(this.enterRoom(ZIMRoomInfo(roomID = roomInfo.roomID, roomName = roomInfo.roomName), if (config != null) {
+            ZIMRoomAdvancedConfig(roomAttributes = config!!.roomAttributes, roomDestroyDelayTime = config!!.roomDestroyDelayTime)
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun switchRoomByJs(fromRoomID: String, toRoomInfo: ZIMRoomInfoJSONObject, isCreateWhenRoomNotExisted: Boolean, config: ZIMRoomAdvancedConfigJSONObject?): Deferred<ZIMRoomSwitchedResult> {
+        return toDeferred(this.switchRoom(fromRoomID, ZIMRoomInfo(roomID = toRoomInfo.roomID, roomName = toRoomInfo.roomName), isCreateWhenRoomNotExisted, if (config != null) {
+            ZIMRoomAdvancedConfig(roomAttributes = config!!.roomAttributes, roomDestroyDelayTime = config!!.roomDestroyDelayTime)
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun joinRoomByJs(roomID: String): Deferred<ZIMRoomJoinedResult> {
+        return toDeferred(this.joinRoom(roomID))
+    }
+    open suspend fun leaveRoomByJs(roomID: String): Deferred<ZIMRoomLeftResult> {
+        return toDeferred(this.leaveRoom(roomID))
+    }
+    open suspend fun leaveAllRoomByJs(): Deferred<ZIMRoomAllLeftResult> {
+        return toDeferred(this.leaveAllRoom())
+    }
+    open suspend fun queryRoomMembersByJs(userIDs: UTSArray<String>, roomID: String): Deferred<ZIMRoomMembersQueriedResult> {
+        return toDeferred(this.queryRoomMembers(userIDs, roomID))
+    }
+    open suspend fun queryRoomMemberListByJs(roomID: String, config: ZIMRoomMemberQueryConfigJSONObject): Deferred<ZIMRoomMemberQueriedResult> {
+        return toDeferred(this.queryRoomMemberList(roomID, ZIMRoomMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun queryRoomOnlineMemberCountByJs(roomID: String): Deferred<ZIMRoomOnlineMemberCountQueriedResult> {
+        return toDeferred(this.queryRoomOnlineMemberCount(roomID))
+    }
+    open suspend fun setRoomAttributesByJs(roomAttributes: UTSJSONObject, roomID: String, config: ZIMRoomAttributesSetConfigJSONObject): Deferred<ZIMRoomAttributesOperatedResult> {
+        return toDeferred(this.setRoomAttributes(roomAttributes, roomID, ZIMRoomAttributesSetConfig(isForce = config.isForce, isUpdateOwner = config.isUpdateOwner, isDeleteAfterOwnerLeft = config.isDeleteAfterOwnerLeft)))
+    }
+    open suspend fun deleteRoomAttributesByJs(keys: UTSArray<String>, roomID: String, config: ZIMRoomAttributesDeleteConfigJSONObject): Deferred<ZIMRoomAttributesOperatedResult> {
+        return toDeferred(this.deleteRoomAttributes(keys, roomID, ZIMRoomAttributesDeleteConfig(isForce = config.isForce)))
+    }
+    open fun beginRoomAttributesBatchOperationByJs(roomID: String, config: ZIMRoomAttributesBatchOperationConfigJSONObject): Unit {
+        return this.beginRoomAttributesBatchOperation(roomID, ZIMRoomAttributesBatchOperationConfig(isForce = config.isForce, isUpdateOwner = config.isUpdateOwner, isDeleteAfterOwnerLeft = config.isDeleteAfterOwnerLeft))
+    }
+    open suspend fun endRoomAttributesBatchOperationByJs(roomID: String): Deferred<ZIMRoomAttributesBatchOperatedResult> {
+        return toDeferred(this.endRoomAttributesBatchOperation(roomID))
+    }
+    open suspend fun queryRoomAllAttributesByJs(roomID: String): Deferred<ZIMRoomAttributesQueriedResult> {
+        return toDeferred(this.queryRoomAllAttributes(roomID))
+    }
+    open suspend fun setRoomMembersAttributesByJs(attributes: UTSJSONObject, userIDs: UTSArray<String>, roomID: String, config: ZIMRoomMemberAttributesSetConfigJSONObject): Deferred<ZIMRoomMembersAttributesOperatedResult> {
+        return toDeferred(this.setRoomMembersAttributes(attributes, userIDs, roomID, ZIMRoomMemberAttributesSetConfig(isDeleteAfterOwnerLeft = config.isDeleteAfterOwnerLeft)))
+    }
+    open suspend fun queryRoomMembersAttributesByJs(userIDs: UTSArray<String>, roomID: String): Deferred<ZIMRoomMembersAttributesQueriedResult> {
+        return toDeferred(this.queryRoomMembersAttributes(userIDs, roomID))
+    }
+    open suspend fun queryRoomMemberAttributesListByJs(roomID: String, config: ZIMRoomMemberAttributesQueryConfigJSONObject): Deferred<ZIMRoomMemberAttributesListQueriedResult> {
+        return toDeferred(this.queryRoomMemberAttributesList(roomID, ZIMRoomMemberAttributesQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun createGroupByJs(groupInfo: ZIMGroupInfoJSONObject, userIDs: UTSArray<String>, config: ZIMGroupAdvancedConfigJSONObject?): Deferred<ZIMGroupCreatedResult> {
+        return toDeferred(this.createGroup(ZIMGroupInfo(groupID = groupInfo.groupID, groupName = groupInfo.groupName, groupAvatarUrl = groupInfo.groupAvatarUrl), userIDs, if (config != null) {
+            ZIMGroupAdvancedConfig(groupNotice = config!!.groupNotice, groupAttributes = config!!.groupAttributes, maxMemberCount = config!!.maxMemberCount, joinMode = config!!.joinMode, inviteMode = config!!.inviteMode, beInviteMode = config!!.beInviteMode)
+        } else {
+            null
+        }
+        ))
+    }
+    open suspend fun joinGroupByJs(groupID: String): Deferred<ZIMGroupJoinedResult> {
+        return toDeferred(this.joinGroup(groupID))
+    }
+    open suspend fun leaveGroupByJs(groupID: String): Deferred<ZIMGroupLeftResult> {
+        return toDeferred(this.leaveGroup(groupID))
+    }
+    open suspend fun dismissGroupByJs(groupID: String): Deferred<ZIMGroupDismissedResult> {
+        return toDeferred(this.dismissGroup(groupID))
+    }
+    open suspend fun queryGroupInfoByJs(groupID: String): Deferred<ZIMGroupInfoQueriedResult> {
+        return toDeferred(this.queryGroupInfo(groupID))
+    }
+    open suspend fun queryGroupListByJs(): Deferred<ZIMGroupListQueriedResult> {
+        return toDeferred(this.queryGroupList())
+    }
+    open suspend fun updateGroupNameByJs(groupName: String, groupID: String): Deferred<ZIMGroupNameUpdatedResult> {
+        return toDeferred(this.updateGroupName(groupName, groupID))
+    }
+    open suspend fun updateGroupAvatarUrlByJs(groupAvatarUrl: String, groupID: String): Deferred<ZIMGroupAvatarUrlUpdatedResult> {
+        return toDeferred(this.updateGroupAvatarUrl(groupAvatarUrl, groupID))
+    }
+    open suspend fun updateGroupNoticeByJs(groupNotice: String, groupID: String): Deferred<ZIMGroupNoticeUpdatedResult> {
+        return toDeferred(this.updateGroupNotice(groupNotice, groupID))
+    }
+    open suspend fun updateGroupAliasByJs(groupAlias: String, groupID: String): Deferred<ZIMGroupAliasUpdatedResult> {
+        return toDeferred(this.updateGroupAlias(groupAlias, groupID))
+    }
+    open suspend fun muteGroupByJs(isMute: Boolean, groupID: String, config: ZIMGroupMuteConfigJSONObject): Deferred<ZIMGroupMutedResult> {
+        return toDeferred(this.muteGroup(isMute, groupID, ZIMGroupMuteConfig(mode = config.mode, duration = config.duration, roles = config.roles)))
+    }
+    open suspend fun setGroupAttributesByJs(groupAttributes: UTSJSONObject, groupID: String): Deferred<ZIMGroupAttributesOperatedResult> {
+        return toDeferred(this.setGroupAttributes(groupAttributes, groupID))
+    }
+    open suspend fun deleteGroupAttributesByJs(keys: UTSArray<String>, groupID: String): Deferred<ZIMGroupAttributesOperatedResult> {
+        return toDeferred(this.deleteGroupAttributes(keys, groupID))
+    }
+    open suspend fun queryGroupAttributesByJs(keys: UTSArray<String>, groupID: String): Deferred<ZIMGroupAttributesQueriedResult> {
+        return toDeferred(this.queryGroupAttributes(keys, groupID))
+    }
+    open suspend fun queryGroupAllAttributesByJs(groupID: String): Deferred<ZIMGroupAttributesQueriedResult> {
+        return toDeferred(this.queryGroupAllAttributes(groupID))
+    }
+    open suspend fun setGroupMemberRoleByJs(role: Number, forUserID: String, groupID: String): Deferred<ZIMGroupMemberRoleUpdatedResult> {
+        return toDeferred(this.setGroupMemberRole(role, forUserID, groupID))
+    }
+    open suspend fun setGroupMemberNicknameByJs(nickname: String, forUserID: String, groupID: String): Deferred<ZIMGroupMemberNicknameUpdatedResult> {
+        return toDeferred(this.setGroupMemberNickname(nickname, forUserID, groupID))
+    }
+    open suspend fun transferGroupOwnerByJs(toUserID: String, groupID: String): Deferred<ZIMGroupOwnerTransferredResult> {
+        return toDeferred(this.transferGroupOwner(toUserID, groupID))
+    }
+    open suspend fun inviteUsersIntoGroupByJs(userIDs: UTSArray<String>, groupID: String): Deferred<ZIMGroupUsersInvitedResult> {
+        return toDeferred(this.inviteUsersIntoGroup(userIDs, groupID))
+    }
+    open suspend fun kickGroupMembersByJs(userIDs: UTSArray<String>, groupID: String): Deferred<ZIMGroupMemberKickedResult> {
+        return toDeferred(this.kickGroupMembers(userIDs, groupID))
+    }
+    open suspend fun queryGroupMemberCountByJs(groupID: String): Deferred<ZIMGroupMemberCountQueriedResult> {
+        return toDeferred(this.queryGroupMemberCount(groupID))
+    }
+    open suspend fun queryGroupMemberInfoByJs(userID: String, groupID: String): Deferred<ZIMGroupMemberInfoQueriedResult> {
+        return toDeferred(this.queryGroupMemberInfo(userID, groupID))
+    }
+    open suspend fun queryGroupMemberListByJs(groupID: String, config: ZIMGroupMemberQueryConfigJSONObject): Deferred<ZIMGroupMemberListQueriedResult> {
+        return toDeferred(this.queryGroupMemberList(groupID, ZIMGroupMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun muteGroupMembersByJs(isMute: Boolean, userIDs: UTSArray<String>, groupID: String, config: ZIMGroupMemberMuteConfigJSONObject): Deferred<ZIMGroupMembersMutedResult> {
+        return toDeferred(this.muteGroupMembers(isMute, userIDs, groupID, ZIMGroupMemberMuteConfig(duration = config.duration)))
+    }
+    open suspend fun queryGroupMemberMutedListByJs(groupID: String, config: ZIMGroupMemberQueryConfigJSONObject): Deferred<ZIMGroupMemberMutedListQueriedResult> {
+        return toDeferred(this.queryGroupMemberMutedList(groupID, ZIMGroupMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun updateGroupJoinModeByJs(mode: ZIMGroupJoinMode, groupID: String): Deferred<ZIMGroupJoinModeUpdatedResult> {
+        return toDeferred(this.updateGroupJoinMode(mode, groupID))
+    }
+    open suspend fun updateGroupInviteModeByJs(mode: ZIMGroupInviteMode, groupID: String): Deferred<ZIMGroupInviteModeUpdatedResult> {
+        return toDeferred(this.updateGroupInviteMode(mode, groupID))
+    }
+    open suspend fun updateGroupBeInviteModeByJs(mode: ZIMGroupBeInviteMode, groupID: String): Deferred<ZIMGroupBeInviteModeUpdatedResult> {
+        return toDeferred(this.updateGroupBeInviteMode(mode, groupID))
+    }
+    open suspend fun sendGroupJoinApplicationByJs(groupID: String, config: ZIMGroupJoinApplicationSendConfigJSONObject): Deferred<ZIMGroupJoinApplicationSentResult> {
+        return toDeferred(this.sendGroupJoinApplication(groupID, ZIMGroupJoinApplicationSendConfig(wording = config.wording, pushConfig = config.pushConfig)))
+    }
+    open suspend fun acceptGroupJoinApplicationByJs(userID: String, groupID: String, config: ZIMGroupJoinApplicationAcceptConfigJSONObject): Deferred<ZIMGroupJoinApplicationAcceptedResult> {
+        return toDeferred(this.acceptGroupJoinApplication(userID, groupID, ZIMGroupJoinApplicationAcceptConfig(pushConfig = config.pushConfig)))
+    }
+    open suspend fun rejectGroupJoinApplicationByJs(userID: String, groupID: String, config: ZIMGroupJoinApplicationRejectConfigJSONObject): Deferred<ZIMGroupJoinApplicationRejectedResult> {
+        return toDeferred(this.rejectGroupJoinApplication(userID, groupID, ZIMGroupJoinApplicationRejectConfig(pushConfig = config.pushConfig)))
+    }
+    open suspend fun sendGroupInviteApplicationsByJs(userIDs: UTSArray<String>, groupID: String, config: ZIMGroupInviteApplicationSendConfigJSONObject): Deferred<ZIMGroupInviteApplicationsSentResult> {
+        return toDeferred(this.sendGroupInviteApplications(userIDs, groupID, ZIMGroupInviteApplicationSendConfig(wording = config.wording, pushConfig = config.pushConfig)))
+    }
+    open suspend fun acceptGroupInviteApplicationByJs(inviterUserID: String, groupID: String, config: ZIMGroupInviteApplicationAcceptConfigJSONObject): Deferred<ZIMGroupInviteApplicationAcceptedResult> {
+        return toDeferred(this.acceptGroupInviteApplication(inviterUserID, groupID, ZIMGroupInviteApplicationAcceptConfig(pushConfig = config.pushConfig)))
+    }
+    open suspend fun rejectGroupInviteApplicationByJs(inviterUserID: String, groupID: String, config: ZIMGroupInviteApplicationRejectConfigJSONObject): Deferred<ZIMGroupInviteApplicationRejectedResult> {
+        return toDeferred(this.rejectGroupInviteApplication(inviterUserID, groupID, ZIMGroupInviteApplicationRejectConfig(pushConfig = config.pushConfig)))
+    }
+    open suspend fun queryGroupApplicationListByJs(config: ZIMGroupApplicationListQueryConfigJSONObject): Deferred<ZIMGroupApplicationListQueriedResult> {
+        return toDeferred(this.queryGroupApplicationList(ZIMGroupApplicationListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun callInviteByJs(invitees: UTSArray<String>, config: ZIMCallInviteConfigJSONObject): Deferred<ZIMCallInvitationSentResult> {
+        return toDeferred(this.callInvite(invitees, ZIMCallInviteConfig(mode = config.mode, timeout = config.timeout, extendedData = config.extendedData, enableNotReceivedCheck = config.enableNotReceivedCheck, pushConfig = config.pushConfig)))
+    }
+    open suspend fun callCancelByJs(invitees: UTSArray<String>, callID: String, config: ZIMCallCancelConfigJSONObject): Deferred<ZIMCallCancelSentResult> {
+        return toDeferred(this.callCancel(invitees, callID, ZIMCallCancelConfig(extendedData = config.extendedData, pushConfig = config.pushConfig)))
+    }
+    open suspend fun callAcceptByJs(callID: String, config: ZIMCallAcceptConfigJSONObject): Deferred<ZIMCallAcceptanceSentResult> {
+        return toDeferred(this.callAccept(callID, ZIMCallAcceptConfig(extendedData = config.extendedData)))
+    }
+    open suspend fun callRejectByJs(callID: String, config: ZIMCallRejectConfigJSONObject): Deferred<ZIMCallRejectionSentResult> {
+        return toDeferred(this.callReject(callID, ZIMCallRejectConfig(extendedData = config.extendedData)))
+    }
+    open suspend fun callingInviteByJs(invitees: UTSArray<String>, callID: String, config: ZIMCallingInviteConfigJSONObject): Deferred<ZIMCallingInvitationSentResult> {
+        return toDeferred(this.callingInvite(invitees, callID, ZIMCallingInviteConfig(pushConfig = config.pushConfig)))
+    }
+    open suspend fun callJoinByJs(callID: String, config: ZIMCallJoinConfigJSONObject): Deferred<ZIMCallJoinSentResult> {
+        return toDeferred(this.callJoin(callID, ZIMCallJoinConfig(extendedData = config.extendedData)))
+    }
+    open suspend fun callQuitByJs(callID: String, config: ZIMCallQuitConfigJSONObject): Deferred<ZIMCallQuitSentResult> {
+        return toDeferred(this.callQuit(callID, ZIMCallQuitConfig(extendedData = config.extendedData, pushConfig = config.pushConfig)))
+    }
+    open suspend fun callEndByJs(callID: String, config: ZIMCallEndConfigJSONObject): Deferred<ZIMCallEndSentResult> {
+        return toDeferred(this.callEnd(callID, ZIMCallEndConfig(extendedData = config.extendedData, pushConfig = config.pushConfig)))
+    }
+    open suspend fun queryCallInvitationListByJs(config: ZIMCallInvitationQueryConfigJSONObject): Deferred<ZIMCallInvitationListQueriedResult> {
+        return toDeferred(this.queryCallInvitationList(ZIMCallInvitationQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun searchLocalConversationsByJs(config: ZIMConversationSearchConfigJSONObject): Deferred<ZIMConversationsSearchedResult> {
+        return toDeferred(this.searchLocalConversations(ZIMConversationSearchConfig(keywords = config.keywords, senderUserIDs = config.senderUserIDs, messageTypes = config.messageTypes, subMessageTypes = config.subMessageTypes, startTime = config.startTime, endTime = config.endTime, totalConversationCount = config.totalConversationCount, conversationMessageCount = config.conversationMessageCount, nextFlag = config.nextFlag)))
+    }
+    open suspend fun searchLocalMessagesByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageSearchConfigJSONObject): Deferred<ZIMMessagesSearchedResult> {
+        return toDeferred(this.searchLocalMessages(conversationID, conversationType, ZIMMessageSearchConfig(keywords = config.keywords, senderUserIDs = config.senderUserIDs, messageTypes = config.messageTypes, subMessageTypes = config.subMessageTypes, startTime = config.startTime, endTime = config.endTime, order = config.order, count = config.count, nextMessage = config.nextMessage)))
+    }
+    open suspend fun searchGlobalLocalMessagesByJs(config: ZIMMessageSearchConfigJSONObject): Deferred<ZIMMessagesGlobalSearchedResult> {
+        return toDeferred(this.searchGlobalLocalMessages(ZIMMessageSearchConfig(keywords = config.keywords, senderUserIDs = config.senderUserIDs, messageTypes = config.messageTypes, subMessageTypes = config.subMessageTypes, startTime = config.startTime, endTime = config.endTime, order = config.order, count = config.count, nextMessage = config.nextMessage)))
+    }
+    open suspend fun searchLocalGroupsByJs(config: ZIMGroupSearchConfigJSONObject): Deferred<ZIMGroupsSearchedResult> {
+        return toDeferred(this.searchLocalGroups(ZIMGroupSearchConfig(keywords = config.keywords, isAlsoMatchGroupMemberUserName = config.isAlsoMatchGroupMemberUserName, isAlsoMatchGroupMemberNickname = config.isAlsoMatchGroupMemberNickname, count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun searchLocalGroupMembersByJs(groupID: String, config: ZIMGroupMemberSearchConfigJSONObject): Deferred<ZIMGroupMembersSearchedResult> {
+        return toDeferred(this.searchLocalGroupMembers(groupID, ZIMGroupMemberSearchConfig(keywords = config.keywords, isAlsoMatchGroupMemberNickname = config.isAlsoMatchGroupMemberNickname, count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun searchLocalFriendsByJs(config: ZIMFriendSearchConfigJSONObject): Deferred<ZIMFriendsSearchedResult> {
+        return toDeferred(this.searchLocalFriends(ZIMFriendSearchConfig(keywords = config.keywords, isAlsoMatchFriendAlias = config.isAlsoMatchFriendAlias, count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun addFriendByJs(userID: String, config: ZIMFriendAddConfigJSONObject): Deferred<ZIMFriendAddedResult> {
+        return toDeferred(this.addFriend(userID, ZIMFriendAddConfig(wording = config.wording, friendAlias = config.friendAlias, friendAttributes = config.friendAttributes)))
+    }
+    open suspend fun deleteFriendsByJs(userIDs: UTSArray<String>, config: ZIMFriendDeleteConfigJSONObject): Deferred<ZIMFriendsDeletedResult> {
+        return toDeferred(this.deleteFriends(userIDs, ZIMFriendDeleteConfig(type = config.type)))
+    }
+    open suspend fun checkFriendsRelationByJs(userIDs: UTSArray<String>, config: ZIMFriendRelationCheckConfigJSONObject): Deferred<ZIMFriendsRelationCheckedResult> {
+        return toDeferred(this.checkFriendsRelation(userIDs, ZIMFriendRelationCheckConfig(type = config.type)))
+    }
+    open suspend fun updateFriendAliasByJs(friendAlias: String, userID: String): Deferred<ZIMFriendAliasUpdatedResult> {
+        return toDeferred(this.updateFriendAlias(friendAlias, userID))
+    }
+    open suspend fun updateFriendAttributesByJs(friendAttributes: UTSJSONObject, userID: String): Deferred<ZIMFriendAttributesUpdatedResult> {
+        return toDeferred(this.updateFriendAttributes(friendAttributes, userID))
+    }
+    open suspend fun queryFriendsInfoByJs(userIDs: UTSArray<String>): Deferred<ZIMFriendsInfoQueriedResult> {
+        return toDeferred(this.queryFriendsInfo(userIDs))
+    }
+    open suspend fun queryFriendListByJs(config: ZIMFriendListQueryConfigJSONObject): Deferred<ZIMFriendListQueriedResult> {
+        return toDeferred(this.queryFriendList(ZIMFriendListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun sendFriendApplicationByJs(userID: String, config: ZIMFriendApplicationSendConfigJSONObject): Deferred<ZIMFriendApplicationSentResult> {
+        return toDeferred(this.sendFriendApplication(userID, ZIMFriendApplicationSendConfig(wording = config.wording, friendAlias = config.friendAlias, friendAttributes = config.friendAttributes, pushConfig = config.pushConfig)))
+    }
+    open suspend fun acceptFriendApplicationByJs(userID: String, config: ZIMFriendApplicationAcceptConfigJSONObject): Deferred<ZIMFriendApplicationAcceptedResult> {
+        return toDeferred(this.acceptFriendApplication(userID, ZIMFriendApplicationAcceptConfig(friendAlias = config.friendAlias, friendAttributes = config.friendAttributes, pushConfig = config.pushConfig)))
+    }
+    open suspend fun rejectFriendApplicationByJs(userID: String, config: ZIMFriendApplicationRejectConfigJSONObject): Deferred<ZIMFriendApplicationRejectedResult> {
+        return toDeferred(this.rejectFriendApplication(userID, ZIMFriendApplicationRejectConfig(pushConfig = config.pushConfig)))
+    }
+    open suspend fun queryFriendApplicationListByJs(config: ZIMFriendApplicationListQueryConfigJSONObject): Deferred<ZIMFriendApplicationListQueriedResult> {
+        return toDeferred(this.queryFriendApplicationList(ZIMFriendApplicationListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open suspend fun addUsersToBlacklistByJs(userIDs: UTSArray<String>): Deferred<ZIMBlacklistUsersAddedResult> {
+        return toDeferred(this.addUsersToBlacklist(userIDs))
+    }
+    open suspend fun removeUsersFromBlacklistByJs(userIDs: UTSArray<String>): Deferred<ZIMBlacklistUsersRemovedResult> {
+        return toDeferred(this.removeUsersFromBlacklist(userIDs))
+    }
+    open suspend fun checkUserIsInBlacklistByJs(userID: String): Deferred<ZIMBlacklistCheckedResult> {
+        return toDeferred(this.checkUserIsInBlacklist(userID))
+    }
+    open suspend fun queryBlacklistByJs(config: ZIMBlacklistQueryConfigJSONObject): Deferred<ZIMBlacklistQueriedResult> {
+        return toDeferred(this.queryBlacklist(ZIMBlacklistQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    open fun onErrorByJs(callback: UTSCallback?): Unit {
+        return this.onError(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(error: ZIMError){
+                    callback(error)
+                }
+                callback.fnJS
+            }
+             as (error: ZIMError) -> Unit
+        }
+        )
+    }
+    open fun onConnectionStateChangedByJs(callback: UTSCallback?): Unit {
+        return this.onConnectionStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConnectionStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConnectionStateChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onTokenWillExpireByJs(callback: UTSCallback?): Unit {
+        return this.onTokenWillExpire(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfTokenWillExpireResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfTokenWillExpireResult) -> Unit
+        }
+        )
+    }
+    open fun onUserInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onUserInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfUserInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfUserInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onUserStatusUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onUserStatusUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfUserStatusUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfUserStatusUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onUserRuleUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onUserRuleUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfUserRuleUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfUserRuleUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onConversationsAllDeletedByJs(callback: UTSCallback?): Unit {
+        return this.onConversationsAllDeleted(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationsAllDeletedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationsAllDeletedResult) -> Unit
+        }
+        )
+    }
+    open fun onConversationChangedByJs(callback: UTSCallback?): Unit {
+        return this.onConversationChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onConversationSyncStateChangedByJs(callback: UTSCallback?): Unit {
+        return this.onConversationSyncStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationSyncStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationSyncStateChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onConversationTotalUnreadMessageCountUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onConversationTotalUnreadMessageCountUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onConversationMessageReceiptChangedByJs(callback: UTSCallback?): Unit {
+        return this.onConversationMessageReceiptChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageReceiptChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageReceiptChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageRevokeReceivedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageRevokeReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageRevokeReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageRevokeReceivedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageReceiptChangedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageReceiptChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageReceiptChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageReceiptChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageReactionsChangedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageReactionsChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageReactionsChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageReactionsChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageRepliedCountChangedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageRepliedCountChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageRepliedCountChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageRepliedCountChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageRepliedInfoChangedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageRepliedInfoChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageRepliedInfoChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageRepliedInfoChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessagePinStatusChangedByJs(callback: UTSCallback?): Unit {
+        return this.onMessagePinStatusChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessagePinStatusChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessagePinStatusChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageDeletedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageDeleted(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageDeletedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageDeletedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageEditedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageEdited(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageEditedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageEditedResult) -> Unit
+        }
+        )
+    }
+    open fun onMessageSentStatusChangedByJs(callback: UTSCallback?): Unit {
+        return this.onMessageSentStatusChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageSentStatusChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageSentStatusChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onBroadcastMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return this.onBroadcastMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfBroadcastMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfBroadcastMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    open fun onPeerMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return this.onPeerMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    open fun onRoomMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return this.onRoomMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    open fun onRoomStateChangedByJs(callback: UTSCallback?): Unit {
+        return this.onRoomStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomStateChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onRoomMemberJoinedByJs(callback: UTSCallback?): Unit {
+        return this.onRoomMemberJoined(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomMemberChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomMemberChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onRoomMemberLeftByJs(callback: UTSCallback?): Unit {
+        return this.onRoomMemberLeft(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomMemberChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomMemberChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onRoomAttributesUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onRoomAttributesUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onRoomAttributesBatchUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onRoomAttributesBatchUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onRoomMemberAttributesUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onRoomMemberAttributesUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomMembersAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomMembersAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupStateChangedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupStateChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupNameUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupNameUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupNameUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupNameUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupAvatarUrlUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupAvatarUrlUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupAvatarUrlUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupAvatarUrlUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupNoticeUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupNoticeUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupNoticeUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupNoticeUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupAliasUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupAliasUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupAliasUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupAliasUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupAttributesUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupAttributesUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupMutedInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupMutedInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupMutedInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupMutedInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupVerifyInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupVerifyInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupVerifyInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupVerifyInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupApplicationListChangedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupApplicationListChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupApplicationListChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupApplicationListChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupApplicationUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupApplicationUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupApplicationUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupApplicationUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupMemberStateChangedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupMemberStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupMemberStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupMemberStateChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onGroupMemberInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onGroupMemberInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupMemberInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupMemberInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onCallInvitationCreatedByJs(callback: UTSCallback?): Unit {
+        return this.onCallInvitationCreated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationCreatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationCreatedResult) -> Unit
+        }
+        )
+    }
+    open fun onCallInvitationReceivedByJs(callback: UTSCallback?): Unit {
+        return this.onCallInvitationReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationReceivedResult) -> Unit
+        }
+        )
+    }
+    open fun onCallInvitationCancelledByJs(callback: UTSCallback?): Unit {
+        return this.onCallInvitationCancelled(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationCancelledResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationCancelledResult) -> Unit
+        }
+        )
+    }
+    open fun onCallInvitationTimeoutByJs(callback: UTSCallback?): Unit {
+        return this.onCallInvitationTimeout(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationTimeoutResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationTimeoutResult) -> Unit
+        }
+        )
+    }
+    open fun onCallInvitationEndedByJs(callback: UTSCallback?): Unit {
+        return this.onCallInvitationEnded(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationEndedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationEndedResult) -> Unit
+        }
+        )
+    }
+    open fun onCallUserStateChangedByJs(callback: UTSCallback?): Unit {
+        return this.onCallUserStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallUserStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallUserStateChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onBlacklistChangedByJs(callback: UTSCallback?): Unit {
+        return this.onBlacklistChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfBlacklistChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfBlacklistChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onFriendListChangedByJs(callback: UTSCallback?): Unit {
+        return this.onFriendListChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendListChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendListChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onFriendInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onFriendInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    open fun onFriendApplicationListChangedByJs(callback: UTSCallback?): Unit {
+        return this.onFriendApplicationListChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendApplicationListChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendApplicationListChangedResult) -> Unit
+        }
+        )
+    }
+    open fun onFriendApplicationUpdatedByJs(callback: UTSCallback?): Unit {
+        return this.onFriendApplicationUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendApplicationUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendApplicationUpdatedResult) -> Unit
+        }
+        )
+    }
+    companion object {
+        fun setLogConfigByJs(config: ZIMLogConfigJSONObject): Unit {
+            return ZIM.setLogConfig(ZIMLogConfig(logPath = config.logPath, logSize = config.logSize, logLevel = config.logLevel))
+        }
+        fun setCacheConfigByJs(config: ZIMCacheConfigJSONObject): Unit {
+            return ZIM.setCacheConfig(ZIMCacheConfig(cachePath = config.cachePath))
+        }
+        fun setAdvancedConfigByJs(key: String, value: String): Unit {
+            return ZIM.setAdvancedConfig(key, value)
+        }
+        fun setGeofencingConfigByJs(areaList: UTSArray<Number>, type: ZIMGeofencingType): Boolean {
+            return ZIM.setGeofencingConfig(areaList, type)
+        }
+        fun getVersionByJs(): String {
+            return ZIM.getVersion()
+        }
+        fun createByJs(appConfig: ZIMAppConfigJSONObject): Int {
+            val ins = ZIM.create(ZIMAppConfig(appID = appConfig.appID, appSign = appConfig.appSign))
+            return UTSBridge.registerJavaScriptClassInstance(IZIMByJsProxy(ins))
+        }
+        fun getInstanceByJs(): Int {
+            val ins = ZIM.getInstance()
+            return UTSBridge.registerJavaScriptClassInstance(IZIMByJsProxy(ins))
+        }
+    }
+}
+open class IZIMByJsProxy {
+    open lateinit var __instance: IZIM
+    constructor(ins: IZIM){
+        __instance = ins
+    }
+    public open fun destroyByJs(): Unit {
+        return __instance.destroy()
+    }
+    public open suspend fun uploadLogByJs(): Deferred<Unit> {
+        return toDeferred(__instance.uploadLog())
+    }
+    public open suspend fun queryLocalFileCacheByJs(config: ZIMFileCacheQueryConfigJSONObject): Deferred<ZIMFileCacheQueriedResult> {
+        return toDeferred(__instance.queryLocalFileCache(ZIMFileCacheQueryConfig(endTime = config.endTime)))
+    }
+    public open suspend fun clearLocalFileCacheByJs(config: ZIMFileCacheClearConfigJSONObject): Deferred<Unit> {
+        return toDeferred(__instance.clearLocalFileCache(ZIMFileCacheClearConfig(endTime = config.endTime)))
+    }
+    public open suspend fun loginByJs(userID: String, config: ZIMLoginConfigJSONObject): Deferred<Unit> {
+        return toDeferred(__instance.login(userID, ZIMLoginConfig(token = config.token, userName = config.userName, customStatus = config.customStatus, isOfflineLogin = config.isOfflineLogin)))
+    }
+    public open fun logoutByJs(): Unit {
+        return __instance.logout()
+    }
+    public open suspend fun renewTokenByJs(token: String): Deferred<ZIMTokenRenewedResult> {
+        return toDeferred(__instance.renewToken(token))
+    }
+    public open suspend fun updateUserNameByJs(userName: String): Deferred<ZIMUserNameUpdatedResult> {
+        return toDeferred(__instance.updateUserName(userName))
+    }
+    public open suspend fun updateUserAvatarUrlByJs(userAvatarUrl: String): Deferred<ZIMUserAvatarUrlUpdatedResult> {
+        return toDeferred(__instance.updateUserAvatarUrl(userAvatarUrl))
+    }
+    public open suspend fun updateUserExtendedDataByJs(extendedData: String): Deferred<ZIMUserExtendedDataUpdatedResult> {
+        return toDeferred(__instance.updateUserExtendedData(extendedData))
+    }
+    public open suspend fun updateUserCustomStatusByJs(customStatus: String): Deferred<ZIMUserCustomStatusUpdatedResult> {
+        return toDeferred(__instance.updateUserCustomStatus(customStatus))
+    }
+    public open suspend fun updateUserOfflinePushRuleByJs(offlinePushRule: ZIMUserOfflinePushRuleJSONObject): Deferred<ZIMUserOfflinePushRuleUpdatedResult> {
+        return toDeferred(__instance.updateUserOfflinePushRule(ZIMUserOfflinePushRule(onlinePlatforms = offlinePushRule.onlinePlatforms, notToReceiveOfflinePushPlatforms = offlinePushRule.notToReceiveOfflinePushPlatforms)))
+    }
+    public open suspend fun querySelfUserInfoByJs(): Deferred<ZIMSelfUserInfoQueriedResult> {
+        return toDeferred(__instance.querySelfUserInfo())
+    }
+    public open suspend fun queryUsersInfoByJs(userIDs: UTSArray<String>, config: ZIMUsersInfoQueryConfigJSONObject): Deferred<ZIMUsersInfoQueriedResult> {
+        return toDeferred(__instance.queryUsersInfo(userIDs, ZIMUsersInfoQueryConfig(isQueryFromServer = config.isQueryFromServer)))
+    }
+    public open suspend fun subscribeUsersStatusByJs(userIDs: UTSArray<String>, config: ZIMUserStatusSubscribeConfigJSONObject): Deferred<ZIMUsersStatusSubscribedResult> {
+        return toDeferred(__instance.subscribeUsersStatus(userIDs, ZIMUserStatusSubscribeConfig(subscriptionDuration = config.subscriptionDuration)))
+    }
+    public open suspend fun unsubscribeUsersStatusByJs(userIDs: UTSArray<String>): Deferred<ZIMUsersStatusUnsubscribedResult> {
+        return toDeferred(__instance.unsubscribeUsersStatus(userIDs))
+    }
+    public open suspend fun queryUsersStatusByJs(userIDs: UTSArray<String>): Deferred<ZIMUsersStatusQueriedResult> {
+        return toDeferred(__instance.queryUsersStatus(userIDs))
+    }
+    public open suspend fun querySubscribedUserStatusListByJs(config: ZIMSubscribedUserStatusQueryConfigJSONObject): Deferred<ZIMSubscribedUserStatusListQueriedResult> {
+        return toDeferred(__instance.querySubscribedUserStatusList(ZIMSubscribedUserStatusQueryConfig(userIDs = config.userIDs)))
+    }
+    public open suspend fun queryConversationByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationQueriedResult> {
+        return toDeferred(__instance.queryConversation(conversationID, conversationType))
+    }
+    public open suspend fun queryConversationListByJs(config: ZIMConversationQueryConfigJSONObject, option: ZIMConversationFilterOptionJSONObject?): Deferred<ZIMConversationListQueriedResult> {
+        return toDeferred(__instance.queryConversationList(ZIMConversationQueryConfig(count = config.count, nextConversation = config.nextConversation), if (option != null) {
+            ZIMConversationFilterOption(marks = option!!.marks, conversationTypes = option!!.conversationTypes, isOnlyUnreadConversation = option!!.isOnlyUnreadConversation, pinnedFilter = option!!.pinnedFilter)
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun queryConversationPinnedListByJs(config: ZIMConversationQueryConfigJSONObject): Deferred<ZIMConversationPinnedListQueriedResult> {
+        return toDeferred(__instance.queryConversationPinnedList(ZIMConversationQueryConfig(count = config.count, nextConversation = config.nextConversation)))
+    }
+    public open suspend fun queryConversationTotalUnreadMessageCountByJs(config: ZIMConversationTotalUnreadMessageCountQueryConfigJSONObject): Deferred<ZIMConversationTotalUnreadMessageCountQueriedResult> {
+        return toDeferred(__instance.queryConversationTotalUnreadMessageCount(ZIMConversationTotalUnreadMessageCountQueryConfig(marks = config.marks, conversationTypes = config.conversationTypes)))
+    }
+    public open suspend fun deleteConversationByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMConversationDeleteConfigJSONObject): Deferred<ZIMConversationDeletedResult> {
+        return toDeferred(__instance.deleteConversation(conversationID, conversationType, ZIMConversationDeleteConfig(isAlsoDeleteServerConversation = config.isAlsoDeleteServerConversation)))
+    }
+    public open suspend fun deleteAllConversationsByJs(config: ZIMConversationDeleteConfigJSONObject): Deferred<Unit> {
+        return toDeferred(__instance.deleteAllConversations(ZIMConversationDeleteConfig(isAlsoDeleteServerConversation = config.isAlsoDeleteServerConversation)))
+    }
+    public open suspend fun deleteAllConversationMessagesByJs(config: ZIMMessageDeleteConfigJSONObject): Deferred<Unit> {
+        return toDeferred(__instance.deleteAllConversationMessages(ZIMMessageDeleteConfig(isAlsoDeleteServerMessage = config.isAlsoDeleteServerMessage)))
+    }
+    public open suspend fun clearConversationUnreadMessageCountByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationUnreadMessageCountClearedResult> {
+        return toDeferred(__instance.clearConversationUnreadMessageCount(conversationID, conversationType))
+    }
+    public open suspend fun clearConversationTotalUnreadMessageCountByJs(): Deferred<Unit> {
+        return toDeferred(__instance.clearConversationTotalUnreadMessageCount())
+    }
+    public open suspend fun updateConversationPinnedStateByJs(isPinned: Boolean, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationPinnedStateUpdatedResult> {
+        return toDeferred(__instance.updateConversationPinnedState(isPinned, conversationID, conversationType))
+    }
+    public open suspend fun setConversationDraftByJs(draft: String, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationDraftSetResult> {
+        return toDeferred(__instance.setConversationDraft(draft, conversationID, conversationType))
+    }
+    public open suspend fun setConversationMarkByJs(markType: Number, enable: Boolean, conversationInfos: UTSArray<ZIMConversationBaseInfoJSONObject>): Deferred<ZIMConversationMarkSetResult> {
+        return toDeferred(__instance.setConversationMark(markType, enable, conversationInfos.map(fun(item): ZIMConversationBaseInfo {
+            return ZIMConversationBaseInfo(conversationID = item.conversationID, conversationType = item.conversationType)
+        }
+        )))
+    }
+    public open suspend fun setConversationNotificationStatusByJs(status: ZIMConversationNotificationStatus, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationNotificationStatusSetResult> {
+        return toDeferred(__instance.setConversationNotificationStatus(status, conversationID, conversationType))
+    }
+    public open suspend fun sendMessageByJs(message: ZIMMessageJSONObject, toConversationID: String, conversationType: ZIMConversationType, config: ZIMMessageSendConfigJSONObject, notification: ZIMMessageSendNotificationJSONObject?): Deferred<ZIMMessageSentResult> {
+        return toDeferred(__instance.sendMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), toConversationID, conversationType, ZIMMessageSendConfig(priority = config.priority, hasReceipt = config.hasReceipt, isRetrySend = config.isRetrySend, isNotifyMentionedUsers = config.isNotifyMentionedUsers, disableUnreadMessageCount = config.disableUnreadMessageCount, pushConfig = config.pushConfig), if (notification != null) {
+            ZIMMessageSendNotification(onMessageAttached = fun(message: ZIMMessage): Unit {
+                notification!!.onMessageAttached(message)
+            }, onMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number): Unit {
+                notification!!.onMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize)
+            }, onMultipleMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number, messageInfoIndex: Number, currentIndexFileSize: Number, totalIndexFileSize: Number): Unit {
+                notification!!.onMultipleMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize, messageInfoIndex, currentIndexFileSize, totalIndexFileSize)
+            })
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun replyMessageByJs(message: ZIMMessageJSONObject, toOriginalMessage: ZIMMessageJSONObject, config: ZIMMessageSendConfigJSONObject, notification: ZIMMessageSendNotificationJSONObject?): Deferred<ZIMMessageSentResult> {
+        return toDeferred(__instance.replyMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessage(type = toOriginalMessage.type, extendedData = toOriginalMessage.extendedData, localExtendedData = toOriginalMessage.localExtendedData, mentionedUserIDs = toOriginalMessage.mentionedUserIDs, isMentionAll = toOriginalMessage.isMentionAll, message = toOriginalMessage.message, title = toOriginalMessage.title, summary = toOriginalMessage.summary, messageList = toOriginalMessage.messageList, combineID = toOriginalMessage.combineID, subType = toOriginalMessage.subType, searchedContent = toOriginalMessage.searchedContent, messageInfoList = toOriginalMessage.messageInfoList, fileLocalPath = toOriginalMessage.fileLocalPath, fileDownloadUrl = toOriginalMessage.fileDownloadUrl, fileName = toOriginalMessage.fileName, fileSize = toOriginalMessage.fileSize, fileUID = toOriginalMessage.fileUID, thumbnailDownloadUrl = toOriginalMessage.thumbnailDownloadUrl, thumbnailLocalPath = toOriginalMessage.thumbnailLocalPath, largeImageDownloadUrl = toOriginalMessage.largeImageDownloadUrl, largeImageLocalPath = toOriginalMessage.largeImageLocalPath, originalImageWidth = toOriginalMessage.originalImageWidth, originalImageHeight = toOriginalMessage.originalImageHeight, thumbnailWidth = toOriginalMessage.thumbnailWidth, thumbnailHeight = toOriginalMessage.thumbnailHeight, largeImageWidth = toOriginalMessage.largeImageWidth, largeImageHeight = toOriginalMessage.largeImageHeight, audioDuration = toOriginalMessage.audioDuration, videoDuration = toOriginalMessage.videoDuration, videoFirstFrameDownloadUrl = toOriginalMessage.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = toOriginalMessage.videoFirstFrameLocalPath, videoFirstFrameWidth = toOriginalMessage.videoFirstFrameWidth, videoFirstFrameHeight = toOriginalMessage.videoFirstFrameHeight, revokeType = toOriginalMessage.revokeType, revokeStatus = toOriginalMessage.revokeStatus, revokeTimestamp = toOriginalMessage.revokeTimestamp, operatedUserID = toOriginalMessage.operatedUserID, revokeExtendedData = toOriginalMessage.revokeExtendedData, originalMessageType = toOriginalMessage.originalMessageType, originalTextMessageContent = toOriginalMessage.originalTextMessageContent, event = toOriginalMessage.event, operatedUser = toOriginalMessage.operatedUser, targetUserList = toOriginalMessage.targetUserList, changeInfo = toOriginalMessage.changeInfo, localMessageID = toOriginalMessage.localMessageID, messageID = toOriginalMessage.messageID, senderUserID = toOriginalMessage.senderUserID, timestamp = toOriginalMessage.timestamp, conversationID = toOriginalMessage.conversationID, conversationType = toOriginalMessage.conversationType, direction = toOriginalMessage.direction, sentStatus = toOriginalMessage.sentStatus, orderKey = toOriginalMessage.orderKey, messageSeq = toOriginalMessage.messageSeq, receiptStatus = toOriginalMessage.receiptStatus, reactions = toOriginalMessage.reactions, isUserInserted = toOriginalMessage.isUserInserted, isServerMessage = toOriginalMessage.isServerMessage, isBroadcastMessage = toOriginalMessage.isBroadcastMessage, isGroupTargetedMessage = toOriginalMessage.isGroupTargetedMessage, editorUserID = toOriginalMessage.editorUserID, editedTime = toOriginalMessage.editedTime, pinnedUserID = toOriginalMessage.pinnedUserID, pinnedTime = toOriginalMessage.pinnedTime, rootRepliedCount = toOriginalMessage.rootRepliedCount, repliedInfo = toOriginalMessage.repliedInfo), ZIMMessageSendConfig(priority = config.priority, hasReceipt = config.hasReceipt, isRetrySend = config.isRetrySend, isNotifyMentionedUsers = config.isNotifyMentionedUsers, disableUnreadMessageCount = config.disableUnreadMessageCount, pushConfig = config.pushConfig), if (notification != null) {
+            ZIMMessageSendNotification(onMessageAttached = fun(message: ZIMMessage): Unit {
+                notification!!.onMessageAttached(message)
+            }, onMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number): Unit {
+                notification!!.onMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize)
+            }, onMultipleMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number, messageInfoIndex: Number, currentIndexFileSize: Number, totalIndexFileSize: Number): Unit {
+                notification!!.onMultipleMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize, messageInfoIndex, currentIndexFileSize, totalIndexFileSize)
+            })
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun editMessageByJs(message: ZIMMessageJSONObject, config: ZIMMessageEditConfigJSONObject, notification: ZIMMessageSendNotificationJSONObject?): Deferred<ZIMMessageEditedResult> {
+        return toDeferred(__instance.editMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageEditConfig(), if (notification != null) {
+            ZIMMessageSendNotification(onMessageAttached = fun(message: ZIMMessage): Unit {
+                notification!!.onMessageAttached(message)
+            }, onMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number): Unit {
+                notification!!.onMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize)
+            }, onMultipleMediaUploadingProgress = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number, messageInfoIndex: Number, currentIndexFileSize: Number, totalIndexFileSize: Number): Unit {
+                notification!!.onMultipleMediaUploadingProgress?.invoke(message, currentFileSize, totalFileSize, messageInfoIndex, currentIndexFileSize, totalIndexFileSize)
+            })
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun cancelSendingMessageByJs(message: ZIMMessageJSONObject, config: ZIMSendingMessageCancelConfigJSONObject): Deferred<Unit> {
+        return toDeferred(__instance.cancelSendingMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMSendingMessageCancelConfig()))
+    }
+    public open suspend fun downloadMediaFileByJs(message: ZIMMessageJSONObject, fileType: ZIMMediaFileType, config: ZIMMediaDownloadConfigJSONObject, progress: UTSCallback): Deferred<ZIMMediaDownloadedResult> {
+        return toDeferred(__instance.downloadMediaFile(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), fileType, ZIMMediaDownloadConfig(messageInfoIndex = config.messageInfoIndex), if (progress.fnJS != null) {
+            progress.fnJS
+        } else {
+            progress.fnJS = fun(message: ZIMMessage, currentFileSize: Number, totalFileSize: Number){
+                progress(message, currentFileSize, totalFileSize)
+            }
+            progress.fnJS
+        }
+         as (message: ZIMMessage, currentFileSize: Number, totalFileSize: Number) -> Unit))
+    }
+    public open suspend fun importLocalMessagesByJs(folderPath: String, config: ZIMMessageImportConfigJSONObject, progress: UTSCallback): Deferred<Unit> {
+        return toDeferred(__instance.importLocalMessages(folderPath, ZIMMessageImportConfig(), if (progress.fnJS != null) {
+            progress.fnJS
+        } else {
+            progress.fnJS = fun(importedMessageCount: Number, totalMessageCount: Number){
+                progress(importedMessageCount, totalMessageCount)
+            }
+            progress.fnJS
+        }
+         as (importedMessageCount: Number, totalMessageCount: Number) -> Unit))
+    }
+    public open suspend fun exportLocalMessagesByJs(folderPath: String, config: ZIMMessageExportConfigJSONObject, progress: UTSCallback): Deferred<Unit> {
+        return toDeferred(__instance.exportLocalMessages(folderPath, ZIMMessageExportConfig(), if (progress.fnJS != null) {
+            progress.fnJS
+        } else {
+            progress.fnJS = fun(exportedMessageCount: Number, totalMessageCount: Number){
+                progress(exportedMessageCount, totalMessageCount)
+            }
+            progress.fnJS
+        }
+         as (exportedMessageCount: Number, totalMessageCount: Number) -> Unit))
+    }
+    public open suspend fun deleteMessagesByJs(messageList: UTSArray<ZIMMessageJSONObject>, conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageDeleteConfigJSONObject): Deferred<ZIMMessageDeletedResult> {
+        return toDeferred(__instance.deleteMessages(messageList.map(fun(item): ZIMMessage {
+            return ZIMMessage(type = item.type, extendedData = item.extendedData, localExtendedData = item.localExtendedData, mentionedUserIDs = item.mentionedUserIDs, isMentionAll = item.isMentionAll, message = item.message, title = item.title, summary = item.summary, messageList = item.messageList, combineID = item.combineID, subType = item.subType, searchedContent = item.searchedContent, messageInfoList = item.messageInfoList, fileLocalPath = item.fileLocalPath, fileDownloadUrl = item.fileDownloadUrl, fileName = item.fileName, fileSize = item.fileSize, fileUID = item.fileUID, thumbnailDownloadUrl = item.thumbnailDownloadUrl, thumbnailLocalPath = item.thumbnailLocalPath, largeImageDownloadUrl = item.largeImageDownloadUrl, largeImageLocalPath = item.largeImageLocalPath, originalImageWidth = item.originalImageWidth, originalImageHeight = item.originalImageHeight, thumbnailWidth = item.thumbnailWidth, thumbnailHeight = item.thumbnailHeight, largeImageWidth = item.largeImageWidth, largeImageHeight = item.largeImageHeight, audioDuration = item.audioDuration, videoDuration = item.videoDuration, videoFirstFrameDownloadUrl = item.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = item.videoFirstFrameLocalPath, videoFirstFrameWidth = item.videoFirstFrameWidth, videoFirstFrameHeight = item.videoFirstFrameHeight, revokeType = item.revokeType, revokeStatus = item.revokeStatus, revokeTimestamp = item.revokeTimestamp, operatedUserID = item.operatedUserID, revokeExtendedData = item.revokeExtendedData, originalMessageType = item.originalMessageType, originalTextMessageContent = item.originalTextMessageContent, event = item.event, operatedUser = item.operatedUser, targetUserList = item.targetUserList, changeInfo = item.changeInfo, localMessageID = item.localMessageID, messageID = item.messageID, senderUserID = item.senderUserID, timestamp = item.timestamp, conversationID = item.conversationID, conversationType = item.conversationType, direction = item.direction, sentStatus = item.sentStatus, orderKey = item.orderKey, messageSeq = item.messageSeq, receiptStatus = item.receiptStatus, reactions = item.reactions, isUserInserted = item.isUserInserted, isServerMessage = item.isServerMessage, isBroadcastMessage = item.isBroadcastMessage, isGroupTargetedMessage = item.isGroupTargetedMessage, editorUserID = item.editorUserID, editedTime = item.editedTime, pinnedUserID = item.pinnedUserID, pinnedTime = item.pinnedTime, rootRepliedCount = item.rootRepliedCount, repliedInfo = item.repliedInfo)
+        }
+        ), conversationID, conversationType, ZIMMessageDeleteConfig(isAlsoDeleteServerMessage = config.isAlsoDeleteServerMessage)))
+    }
+    public open suspend fun deleteAllMessageByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageDeleteConfigJSONObject): Deferred<ZIMMessageDeletedResult> {
+        return toDeferred(__instance.deleteAllMessage(conversationID, conversationType, ZIMMessageDeleteConfig(isAlsoDeleteServerMessage = config.isAlsoDeleteServerMessage)))
+    }
+    public open suspend fun queryHistoryMessageByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageQueryConfigJSONObject): Deferred<ZIMMessageQueriedResult> {
+        return toDeferred(__instance.queryHistoryMessage(conversationID, conversationType, ZIMMessageQueryConfig(count = config.count, reverse = config.reverse, nextMessage = config.nextMessage)))
+    }
+    public open suspend fun queryMessagesByJs(messageSeqs: UTSArray<Number>, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMMessageQueriedResult> {
+        return toDeferred(__instance.queryMessages(messageSeqs, conversationID, conversationType))
+    }
+    public open suspend fun insertMessageToLocalDBByJs(message: ZIMMessageJSONObject, conversationID: String, conversationType: ZIMConversationType, senderUserID: String): Deferred<ZIMMessageInsertedResult> {
+        return toDeferred(__instance.insertMessageToLocalDB(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), conversationID, conversationType, senderUserID))
+    }
+    public open suspend fun updateMessageLocalExtendedDataByJs(localExtendedData: String, message: ZIMMessageJSONObject): Deferred<ZIMMessageLocalExtendedDataUpdatedResult> {
+        return toDeferred(__instance.updateMessageLocalExtendedData(localExtendedData, ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    public open suspend fun revokeMessageByJs(message: ZIMMessageJSONObject, config: ZIMMessageRevokeConfigJSONObject): Deferred<ZIMMessageRevokedResult> {
+        return toDeferred(__instance.revokeMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageRevokeConfig(revokeExtendedData = config.revokeExtendedData, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun queryCombineMessageDetailByJs(message: ZIMMessageJSONObject): Deferred<ZIMCombineMessageDetailQueriedResult> {
+        return toDeferred(__instance.queryCombineMessageDetail(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    public open suspend fun pinMessageByJs(message: ZIMMessageJSONObject, isPinned: Boolean): Deferred<Unit> {
+        return toDeferred(__instance.pinMessage(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), isPinned))
+    }
+    public open suspend fun queryPinnedMessageListByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMPinnedMessageListQueriedResult> {
+        return toDeferred(__instance.queryPinnedMessageList(conversationID, conversationType))
+    }
+    public open suspend fun sendConversationMessageReceiptReadByJs(conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMConversationMessageReceiptReadSentResult> {
+        return toDeferred(__instance.sendConversationMessageReceiptRead(conversationID, conversationType))
+    }
+    public open suspend fun sendMessageReceiptsReadByJs(messageList: UTSArray<ZIMMessageJSONObject>, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMMessageReceiptsReadSentResult> {
+        return toDeferred(__instance.sendMessageReceiptsRead(messageList.map(fun(item): ZIMMessage {
+            return ZIMMessage(type = item.type, extendedData = item.extendedData, localExtendedData = item.localExtendedData, mentionedUserIDs = item.mentionedUserIDs, isMentionAll = item.isMentionAll, message = item.message, title = item.title, summary = item.summary, messageList = item.messageList, combineID = item.combineID, subType = item.subType, searchedContent = item.searchedContent, messageInfoList = item.messageInfoList, fileLocalPath = item.fileLocalPath, fileDownloadUrl = item.fileDownloadUrl, fileName = item.fileName, fileSize = item.fileSize, fileUID = item.fileUID, thumbnailDownloadUrl = item.thumbnailDownloadUrl, thumbnailLocalPath = item.thumbnailLocalPath, largeImageDownloadUrl = item.largeImageDownloadUrl, largeImageLocalPath = item.largeImageLocalPath, originalImageWidth = item.originalImageWidth, originalImageHeight = item.originalImageHeight, thumbnailWidth = item.thumbnailWidth, thumbnailHeight = item.thumbnailHeight, largeImageWidth = item.largeImageWidth, largeImageHeight = item.largeImageHeight, audioDuration = item.audioDuration, videoDuration = item.videoDuration, videoFirstFrameDownloadUrl = item.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = item.videoFirstFrameLocalPath, videoFirstFrameWidth = item.videoFirstFrameWidth, videoFirstFrameHeight = item.videoFirstFrameHeight, revokeType = item.revokeType, revokeStatus = item.revokeStatus, revokeTimestamp = item.revokeTimestamp, operatedUserID = item.operatedUserID, revokeExtendedData = item.revokeExtendedData, originalMessageType = item.originalMessageType, originalTextMessageContent = item.originalTextMessageContent, event = item.event, operatedUser = item.operatedUser, targetUserList = item.targetUserList, changeInfo = item.changeInfo, localMessageID = item.localMessageID, messageID = item.messageID, senderUserID = item.senderUserID, timestamp = item.timestamp, conversationID = item.conversationID, conversationType = item.conversationType, direction = item.direction, sentStatus = item.sentStatus, orderKey = item.orderKey, messageSeq = item.messageSeq, receiptStatus = item.receiptStatus, reactions = item.reactions, isUserInserted = item.isUserInserted, isServerMessage = item.isServerMessage, isBroadcastMessage = item.isBroadcastMessage, isGroupTargetedMessage = item.isGroupTargetedMessage, editorUserID = item.editorUserID, editedTime = item.editedTime, pinnedUserID = item.pinnedUserID, pinnedTime = item.pinnedTime, rootRepliedCount = item.rootRepliedCount, repliedInfo = item.repliedInfo)
+        }
+        ), conversationID, conversationType))
+    }
+    public open suspend fun queryMessageReceiptsInfoByJs(messageList: UTSArray<ZIMMessageJSONObject>, conversationID: String, conversationType: ZIMConversationType): Deferred<ZIMMessageReceiptsInfoQueriedResult> {
+        return toDeferred(__instance.queryMessageReceiptsInfo(messageList.map(fun(item): ZIMMessage {
+            return ZIMMessage(type = item.type, extendedData = item.extendedData, localExtendedData = item.localExtendedData, mentionedUserIDs = item.mentionedUserIDs, isMentionAll = item.isMentionAll, message = item.message, title = item.title, summary = item.summary, messageList = item.messageList, combineID = item.combineID, subType = item.subType, searchedContent = item.searchedContent, messageInfoList = item.messageInfoList, fileLocalPath = item.fileLocalPath, fileDownloadUrl = item.fileDownloadUrl, fileName = item.fileName, fileSize = item.fileSize, fileUID = item.fileUID, thumbnailDownloadUrl = item.thumbnailDownloadUrl, thumbnailLocalPath = item.thumbnailLocalPath, largeImageDownloadUrl = item.largeImageDownloadUrl, largeImageLocalPath = item.largeImageLocalPath, originalImageWidth = item.originalImageWidth, originalImageHeight = item.originalImageHeight, thumbnailWidth = item.thumbnailWidth, thumbnailHeight = item.thumbnailHeight, largeImageWidth = item.largeImageWidth, largeImageHeight = item.largeImageHeight, audioDuration = item.audioDuration, videoDuration = item.videoDuration, videoFirstFrameDownloadUrl = item.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = item.videoFirstFrameLocalPath, videoFirstFrameWidth = item.videoFirstFrameWidth, videoFirstFrameHeight = item.videoFirstFrameHeight, revokeType = item.revokeType, revokeStatus = item.revokeStatus, revokeTimestamp = item.revokeTimestamp, operatedUserID = item.operatedUserID, revokeExtendedData = item.revokeExtendedData, originalMessageType = item.originalMessageType, originalTextMessageContent = item.originalTextMessageContent, event = item.event, operatedUser = item.operatedUser, targetUserList = item.targetUserList, changeInfo = item.changeInfo, localMessageID = item.localMessageID, messageID = item.messageID, senderUserID = item.senderUserID, timestamp = item.timestamp, conversationID = item.conversationID, conversationType = item.conversationType, direction = item.direction, sentStatus = item.sentStatus, orderKey = item.orderKey, messageSeq = item.messageSeq, receiptStatus = item.receiptStatus, reactions = item.reactions, isUserInserted = item.isUserInserted, isServerMessage = item.isServerMessage, isBroadcastMessage = item.isBroadcastMessage, isGroupTargetedMessage = item.isGroupTargetedMessage, editorUserID = item.editorUserID, editedTime = item.editedTime, pinnedUserID = item.pinnedUserID, pinnedTime = item.pinnedTime, rootRepliedCount = item.rootRepliedCount, repliedInfo = item.repliedInfo)
+        }
+        ), conversationID, conversationType))
+    }
+    public open suspend fun queryGroupMessageReceiptReadMemberListByJs(message: ZIMMessageJSONObject, groupID: String, config: ZIMGroupMessageReceiptMemberQueryConfigJSONObject): Deferred<ZIMGroupMessageReceiptMemberListQueriedResult> {
+        return toDeferred(__instance.queryGroupMessageReceiptReadMemberList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), groupID, ZIMGroupMessageReceiptMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun queryGroupMessageReceiptUnreadMemberListByJs(message: ZIMMessageJSONObject, groupID: String, config: ZIMGroupMessageReceiptMemberQueryConfigJSONObject): Deferred<ZIMGroupMessageReceiptMemberListQueriedResult> {
+        return toDeferred(__instance.queryGroupMessageReceiptUnreadMemberList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), groupID, ZIMGroupMessageReceiptMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun addMessageReactionByJs(reactionType: String, message: ZIMMessageJSONObject): Deferred<ZIMMessageReactionAddedResult> {
+        return toDeferred(__instance.addMessageReaction(reactionType, ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    public open suspend fun deleteMessageReactionByJs(reactionType: String, message: ZIMMessageJSONObject): Deferred<ZIMMessageReactionDeletedResult> {
+        return toDeferred(__instance.deleteMessageReaction(reactionType, ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo)))
+    }
+    public open suspend fun queryMessageReactionUserListByJs(message: ZIMMessageJSONObject, config: ZIMMessageReactionUserQueryConfigJSONObject): Deferred<ZIMMessageReactionUserListQueriedResult> {
+        return toDeferred(__instance.queryMessageReactionUserList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageReactionUserQueryConfig(reactionType = config.reactionType, count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun queryMessageRepliedListByJs(message: ZIMMessageJSONObject, config: ZIMMessageRepliedListQueryConfigJSONObject): Deferred<ZIMMessageRepliedListQueriedResult> {
+        return toDeferred(__instance.queryMessageRepliedList(ZIMMessage(type = message.type, extendedData = message.extendedData, localExtendedData = message.localExtendedData, mentionedUserIDs = message.mentionedUserIDs, isMentionAll = message.isMentionAll, message = message.message, title = message.title, summary = message.summary, messageList = message.messageList, combineID = message.combineID, subType = message.subType, searchedContent = message.searchedContent, messageInfoList = message.messageInfoList, fileLocalPath = message.fileLocalPath, fileDownloadUrl = message.fileDownloadUrl, fileName = message.fileName, fileSize = message.fileSize, fileUID = message.fileUID, thumbnailDownloadUrl = message.thumbnailDownloadUrl, thumbnailLocalPath = message.thumbnailLocalPath, largeImageDownloadUrl = message.largeImageDownloadUrl, largeImageLocalPath = message.largeImageLocalPath, originalImageWidth = message.originalImageWidth, originalImageHeight = message.originalImageHeight, thumbnailWidth = message.thumbnailWidth, thumbnailHeight = message.thumbnailHeight, largeImageWidth = message.largeImageWidth, largeImageHeight = message.largeImageHeight, audioDuration = message.audioDuration, videoDuration = message.videoDuration, videoFirstFrameDownloadUrl = message.videoFirstFrameDownloadUrl, videoFirstFrameLocalPath = message.videoFirstFrameLocalPath, videoFirstFrameWidth = message.videoFirstFrameWidth, videoFirstFrameHeight = message.videoFirstFrameHeight, revokeType = message.revokeType, revokeStatus = message.revokeStatus, revokeTimestamp = message.revokeTimestamp, operatedUserID = message.operatedUserID, revokeExtendedData = message.revokeExtendedData, originalMessageType = message.originalMessageType, originalTextMessageContent = message.originalTextMessageContent, event = message.event, operatedUser = message.operatedUser, targetUserList = message.targetUserList, changeInfo = message.changeInfo, localMessageID = message.localMessageID, messageID = message.messageID, senderUserID = message.senderUserID, timestamp = message.timestamp, conversationID = message.conversationID, conversationType = message.conversationType, direction = message.direction, sentStatus = message.sentStatus, orderKey = message.orderKey, messageSeq = message.messageSeq, receiptStatus = message.receiptStatus, reactions = message.reactions, isUserInserted = message.isUserInserted, isServerMessage = message.isServerMessage, isBroadcastMessage = message.isBroadcastMessage, isGroupTargetedMessage = message.isGroupTargetedMessage, editorUserID = message.editorUserID, editedTime = message.editedTime, pinnedUserID = message.pinnedUserID, pinnedTime = message.pinnedTime, rootRepliedCount = message.rootRepliedCount, repliedInfo = message.repliedInfo), ZIMMessageRepliedListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun createRoomByJs(roomInfo: ZIMRoomInfoJSONObject, config: ZIMRoomAdvancedConfigJSONObject?): Deferred<ZIMRoomCreatedResult> {
+        return toDeferred(__instance.createRoom(ZIMRoomInfo(roomID = roomInfo.roomID, roomName = roomInfo.roomName), if (config != null) {
+            ZIMRoomAdvancedConfig(roomAttributes = config!!.roomAttributes, roomDestroyDelayTime = config!!.roomDestroyDelayTime)
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun enterRoomByJs(roomInfo: ZIMRoomInfoJSONObject, config: ZIMRoomAdvancedConfigJSONObject?): Deferred<ZIMRoomEnteredResult> {
+        return toDeferred(__instance.enterRoom(ZIMRoomInfo(roomID = roomInfo.roomID, roomName = roomInfo.roomName), if (config != null) {
+            ZIMRoomAdvancedConfig(roomAttributes = config!!.roomAttributes, roomDestroyDelayTime = config!!.roomDestroyDelayTime)
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun switchRoomByJs(fromRoomID: String, toRoomInfo: ZIMRoomInfoJSONObject, isCreateWhenRoomNotExisted: Boolean, config: ZIMRoomAdvancedConfigJSONObject?): Deferred<ZIMRoomSwitchedResult> {
+        return toDeferred(__instance.switchRoom(fromRoomID, ZIMRoomInfo(roomID = toRoomInfo.roomID, roomName = toRoomInfo.roomName), isCreateWhenRoomNotExisted, if (config != null) {
+            ZIMRoomAdvancedConfig(roomAttributes = config!!.roomAttributes, roomDestroyDelayTime = config!!.roomDestroyDelayTime)
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun joinRoomByJs(roomID: String): Deferred<ZIMRoomJoinedResult> {
+        return toDeferred(__instance.joinRoom(roomID))
+    }
+    public open suspend fun leaveRoomByJs(roomID: String): Deferred<ZIMRoomLeftResult> {
+        return toDeferred(__instance.leaveRoom(roomID))
+    }
+    public open suspend fun leaveAllRoomByJs(): Deferred<ZIMRoomAllLeftResult> {
+        return toDeferred(__instance.leaveAllRoom())
+    }
+    public open suspend fun queryRoomMembersByJs(userIDs: UTSArray<String>, roomID: String): Deferred<ZIMRoomMembersQueriedResult> {
+        return toDeferred(__instance.queryRoomMembers(userIDs, roomID))
+    }
+    public open suspend fun queryRoomMemberListByJs(roomID: String, config: ZIMRoomMemberQueryConfigJSONObject): Deferred<ZIMRoomMemberQueriedResult> {
+        return toDeferred(__instance.queryRoomMemberList(roomID, ZIMRoomMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun queryRoomOnlineMemberCountByJs(roomID: String): Deferred<ZIMRoomOnlineMemberCountQueriedResult> {
+        return toDeferred(__instance.queryRoomOnlineMemberCount(roomID))
+    }
+    public open suspend fun setRoomAttributesByJs(roomAttributes: UTSJSONObject, roomID: String, config: ZIMRoomAttributesSetConfigJSONObject): Deferred<ZIMRoomAttributesOperatedResult> {
+        return toDeferred(__instance.setRoomAttributes(roomAttributes, roomID, ZIMRoomAttributesSetConfig(isForce = config.isForce, isUpdateOwner = config.isUpdateOwner, isDeleteAfterOwnerLeft = config.isDeleteAfterOwnerLeft)))
+    }
+    public open suspend fun deleteRoomAttributesByJs(keys: UTSArray<String>, roomID: String, config: ZIMRoomAttributesDeleteConfigJSONObject): Deferred<ZIMRoomAttributesOperatedResult> {
+        return toDeferred(__instance.deleteRoomAttributes(keys, roomID, ZIMRoomAttributesDeleteConfig(isForce = config.isForce)))
+    }
+    public open fun beginRoomAttributesBatchOperationByJs(roomID: String, config: ZIMRoomAttributesBatchOperationConfigJSONObject): Unit {
+        return __instance.beginRoomAttributesBatchOperation(roomID, ZIMRoomAttributesBatchOperationConfig(isForce = config.isForce, isUpdateOwner = config.isUpdateOwner, isDeleteAfterOwnerLeft = config.isDeleteAfterOwnerLeft))
+    }
+    public open suspend fun endRoomAttributesBatchOperationByJs(roomID: String): Deferred<ZIMRoomAttributesBatchOperatedResult> {
+        return toDeferred(__instance.endRoomAttributesBatchOperation(roomID))
+    }
+    public open suspend fun queryRoomAllAttributesByJs(roomID: String): Deferred<ZIMRoomAttributesQueriedResult> {
+        return toDeferred(__instance.queryRoomAllAttributes(roomID))
+    }
+    public open suspend fun setRoomMembersAttributesByJs(attributes: UTSJSONObject, userIDs: UTSArray<String>, roomID: String, config: ZIMRoomMemberAttributesSetConfigJSONObject): Deferred<ZIMRoomMembersAttributesOperatedResult> {
+        return toDeferred(__instance.setRoomMembersAttributes(attributes, userIDs, roomID, ZIMRoomMemberAttributesSetConfig(isDeleteAfterOwnerLeft = config.isDeleteAfterOwnerLeft)))
+    }
+    public open suspend fun queryRoomMembersAttributesByJs(userIDs: UTSArray<String>, roomID: String): Deferred<ZIMRoomMembersAttributesQueriedResult> {
+        return toDeferred(__instance.queryRoomMembersAttributes(userIDs, roomID))
+    }
+    public open suspend fun queryRoomMemberAttributesListByJs(roomID: String, config: ZIMRoomMemberAttributesQueryConfigJSONObject): Deferred<ZIMRoomMemberAttributesListQueriedResult> {
+        return toDeferred(__instance.queryRoomMemberAttributesList(roomID, ZIMRoomMemberAttributesQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun createGroupByJs(groupInfo: ZIMGroupInfoJSONObject, userIDs: UTSArray<String>, config: ZIMGroupAdvancedConfigJSONObject?): Deferred<ZIMGroupCreatedResult> {
+        return toDeferred(__instance.createGroup(ZIMGroupInfo(groupID = groupInfo.groupID, groupName = groupInfo.groupName, groupAvatarUrl = groupInfo.groupAvatarUrl), userIDs, if (config != null) {
+            ZIMGroupAdvancedConfig(groupNotice = config!!.groupNotice, groupAttributes = config!!.groupAttributes, maxMemberCount = config!!.maxMemberCount, joinMode = config!!.joinMode, inviteMode = config!!.inviteMode, beInviteMode = config!!.beInviteMode)
+        } else {
+            null
+        }
+        ))
+    }
+    public open suspend fun joinGroupByJs(groupID: String): Deferred<ZIMGroupJoinedResult> {
+        return toDeferred(__instance.joinGroup(groupID))
+    }
+    public open suspend fun leaveGroupByJs(groupID: String): Deferred<ZIMGroupLeftResult> {
+        return toDeferred(__instance.leaveGroup(groupID))
+    }
+    public open suspend fun dismissGroupByJs(groupID: String): Deferred<ZIMGroupDismissedResult> {
+        return toDeferred(__instance.dismissGroup(groupID))
+    }
+    public open suspend fun queryGroupInfoByJs(groupID: String): Deferred<ZIMGroupInfoQueriedResult> {
+        return toDeferred(__instance.queryGroupInfo(groupID))
+    }
+    public open suspend fun queryGroupListByJs(): Deferred<ZIMGroupListQueriedResult> {
+        return toDeferred(__instance.queryGroupList())
+    }
+    public open suspend fun updateGroupNameByJs(groupName: String, groupID: String): Deferred<ZIMGroupNameUpdatedResult> {
+        return toDeferred(__instance.updateGroupName(groupName, groupID))
+    }
+    public open suspend fun updateGroupAvatarUrlByJs(groupAvatarUrl: String, groupID: String): Deferred<ZIMGroupAvatarUrlUpdatedResult> {
+        return toDeferred(__instance.updateGroupAvatarUrl(groupAvatarUrl, groupID))
+    }
+    public open suspend fun updateGroupNoticeByJs(groupNotice: String, groupID: String): Deferred<ZIMGroupNoticeUpdatedResult> {
+        return toDeferred(__instance.updateGroupNotice(groupNotice, groupID))
+    }
+    public open suspend fun updateGroupAliasByJs(groupAlias: String, groupID: String): Deferred<ZIMGroupAliasUpdatedResult> {
+        return toDeferred(__instance.updateGroupAlias(groupAlias, groupID))
+    }
+    public open suspend fun muteGroupByJs(isMute: Boolean, groupID: String, config: ZIMGroupMuteConfigJSONObject): Deferred<ZIMGroupMutedResult> {
+        return toDeferred(__instance.muteGroup(isMute, groupID, ZIMGroupMuteConfig(mode = config.mode, duration = config.duration, roles = config.roles)))
+    }
+    public open suspend fun setGroupAttributesByJs(groupAttributes: UTSJSONObject, groupID: String): Deferred<ZIMGroupAttributesOperatedResult> {
+        return toDeferred(__instance.setGroupAttributes(groupAttributes, groupID))
+    }
+    public open suspend fun deleteGroupAttributesByJs(keys: UTSArray<String>, groupID: String): Deferred<ZIMGroupAttributesOperatedResult> {
+        return toDeferred(__instance.deleteGroupAttributes(keys, groupID))
+    }
+    public open suspend fun queryGroupAttributesByJs(keys: UTSArray<String>, groupID: String): Deferred<ZIMGroupAttributesQueriedResult> {
+        return toDeferred(__instance.queryGroupAttributes(keys, groupID))
+    }
+    public open suspend fun queryGroupAllAttributesByJs(groupID: String): Deferred<ZIMGroupAttributesQueriedResult> {
+        return toDeferred(__instance.queryGroupAllAttributes(groupID))
+    }
+    public open suspend fun setGroupMemberRoleByJs(role: Number, forUserID: String, groupID: String): Deferred<ZIMGroupMemberRoleUpdatedResult> {
+        return toDeferred(__instance.setGroupMemberRole(role, forUserID, groupID))
+    }
+    public open suspend fun setGroupMemberNicknameByJs(nickname: String, forUserID: String, groupID: String): Deferred<ZIMGroupMemberNicknameUpdatedResult> {
+        return toDeferred(__instance.setGroupMemberNickname(nickname, forUserID, groupID))
+    }
+    public open suspend fun transferGroupOwnerByJs(toUserID: String, groupID: String): Deferred<ZIMGroupOwnerTransferredResult> {
+        return toDeferred(__instance.transferGroupOwner(toUserID, groupID))
+    }
+    public open suspend fun inviteUsersIntoGroupByJs(userIDs: UTSArray<String>, groupID: String): Deferred<ZIMGroupUsersInvitedResult> {
+        return toDeferred(__instance.inviteUsersIntoGroup(userIDs, groupID))
+    }
+    public open suspend fun kickGroupMembersByJs(userIDs: UTSArray<String>, groupID: String): Deferred<ZIMGroupMemberKickedResult> {
+        return toDeferred(__instance.kickGroupMembers(userIDs, groupID))
+    }
+    public open suspend fun queryGroupMemberCountByJs(groupID: String): Deferred<ZIMGroupMemberCountQueriedResult> {
+        return toDeferred(__instance.queryGroupMemberCount(groupID))
+    }
+    public open suspend fun queryGroupMemberInfoByJs(userID: String, groupID: String): Deferred<ZIMGroupMemberInfoQueriedResult> {
+        return toDeferred(__instance.queryGroupMemberInfo(userID, groupID))
+    }
+    public open suspend fun queryGroupMemberListByJs(groupID: String, config: ZIMGroupMemberQueryConfigJSONObject): Deferred<ZIMGroupMemberListQueriedResult> {
+        return toDeferred(__instance.queryGroupMemberList(groupID, ZIMGroupMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun muteGroupMembersByJs(isMute: Boolean, userIDs: UTSArray<String>, groupID: String, config: ZIMGroupMemberMuteConfigJSONObject): Deferred<ZIMGroupMembersMutedResult> {
+        return toDeferred(__instance.muteGroupMembers(isMute, userIDs, groupID, ZIMGroupMemberMuteConfig(duration = config.duration)))
+    }
+    public open suspend fun queryGroupMemberMutedListByJs(groupID: String, config: ZIMGroupMemberQueryConfigJSONObject): Deferred<ZIMGroupMemberMutedListQueriedResult> {
+        return toDeferred(__instance.queryGroupMemberMutedList(groupID, ZIMGroupMemberQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun updateGroupJoinModeByJs(mode: ZIMGroupJoinMode, groupID: String): Deferred<ZIMGroupJoinModeUpdatedResult> {
+        return toDeferred(__instance.updateGroupJoinMode(mode, groupID))
+    }
+    public open suspend fun updateGroupInviteModeByJs(mode: ZIMGroupInviteMode, groupID: String): Deferred<ZIMGroupInviteModeUpdatedResult> {
+        return toDeferred(__instance.updateGroupInviteMode(mode, groupID))
+    }
+    public open suspend fun updateGroupBeInviteModeByJs(mode: ZIMGroupBeInviteMode, groupID: String): Deferred<ZIMGroupBeInviteModeUpdatedResult> {
+        return toDeferred(__instance.updateGroupBeInviteMode(mode, groupID))
+    }
+    public open suspend fun sendGroupJoinApplicationByJs(groupID: String, config: ZIMGroupJoinApplicationSendConfigJSONObject): Deferred<ZIMGroupJoinApplicationSentResult> {
+        return toDeferred(__instance.sendGroupJoinApplication(groupID, ZIMGroupJoinApplicationSendConfig(wording = config.wording, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun acceptGroupJoinApplicationByJs(userID: String, groupID: String, config: ZIMGroupJoinApplicationAcceptConfigJSONObject): Deferred<ZIMGroupJoinApplicationAcceptedResult> {
+        return toDeferred(__instance.acceptGroupJoinApplication(userID, groupID, ZIMGroupJoinApplicationAcceptConfig(pushConfig = config.pushConfig)))
+    }
+    public open suspend fun rejectGroupJoinApplicationByJs(userID: String, groupID: String, config: ZIMGroupJoinApplicationRejectConfigJSONObject): Deferred<ZIMGroupJoinApplicationRejectedResult> {
+        return toDeferred(__instance.rejectGroupJoinApplication(userID, groupID, ZIMGroupJoinApplicationRejectConfig(pushConfig = config.pushConfig)))
+    }
+    public open suspend fun sendGroupInviteApplicationsByJs(userIDs: UTSArray<String>, groupID: String, config: ZIMGroupInviteApplicationSendConfigJSONObject): Deferred<ZIMGroupInviteApplicationsSentResult> {
+        return toDeferred(__instance.sendGroupInviteApplications(userIDs, groupID, ZIMGroupInviteApplicationSendConfig(wording = config.wording, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun acceptGroupInviteApplicationByJs(inviterUserID: String, groupID: String, config: ZIMGroupInviteApplicationAcceptConfigJSONObject): Deferred<ZIMGroupInviteApplicationAcceptedResult> {
+        return toDeferred(__instance.acceptGroupInviteApplication(inviterUserID, groupID, ZIMGroupInviteApplicationAcceptConfig(pushConfig = config.pushConfig)))
+    }
+    public open suspend fun rejectGroupInviteApplicationByJs(inviterUserID: String, groupID: String, config: ZIMGroupInviteApplicationRejectConfigJSONObject): Deferred<ZIMGroupInviteApplicationRejectedResult> {
+        return toDeferred(__instance.rejectGroupInviteApplication(inviterUserID, groupID, ZIMGroupInviteApplicationRejectConfig(pushConfig = config.pushConfig)))
+    }
+    public open suspend fun queryGroupApplicationListByJs(config: ZIMGroupApplicationListQueryConfigJSONObject): Deferred<ZIMGroupApplicationListQueriedResult> {
+        return toDeferred(__instance.queryGroupApplicationList(ZIMGroupApplicationListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun callInviteByJs(invitees: UTSArray<String>, config: ZIMCallInviteConfigJSONObject): Deferred<ZIMCallInvitationSentResult> {
+        return toDeferred(__instance.callInvite(invitees, ZIMCallInviteConfig(mode = config.mode, timeout = config.timeout, extendedData = config.extendedData, enableNotReceivedCheck = config.enableNotReceivedCheck, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun callCancelByJs(invitees: UTSArray<String>, callID: String, config: ZIMCallCancelConfigJSONObject): Deferred<ZIMCallCancelSentResult> {
+        return toDeferred(__instance.callCancel(invitees, callID, ZIMCallCancelConfig(extendedData = config.extendedData, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun callAcceptByJs(callID: String, config: ZIMCallAcceptConfigJSONObject): Deferred<ZIMCallAcceptanceSentResult> {
+        return toDeferred(__instance.callAccept(callID, ZIMCallAcceptConfig(extendedData = config.extendedData)))
+    }
+    public open suspend fun callRejectByJs(callID: String, config: ZIMCallRejectConfigJSONObject): Deferred<ZIMCallRejectionSentResult> {
+        return toDeferred(__instance.callReject(callID, ZIMCallRejectConfig(extendedData = config.extendedData)))
+    }
+    public open suspend fun callingInviteByJs(invitees: UTSArray<String>, callID: String, config: ZIMCallingInviteConfigJSONObject): Deferred<ZIMCallingInvitationSentResult> {
+        return toDeferred(__instance.callingInvite(invitees, callID, ZIMCallingInviteConfig(pushConfig = config.pushConfig)))
+    }
+    public open suspend fun callJoinByJs(callID: String, config: ZIMCallJoinConfigJSONObject): Deferred<ZIMCallJoinSentResult> {
+        return toDeferred(__instance.callJoin(callID, ZIMCallJoinConfig(extendedData = config.extendedData)))
+    }
+    public open suspend fun callQuitByJs(callID: String, config: ZIMCallQuitConfigJSONObject): Deferred<ZIMCallQuitSentResult> {
+        return toDeferred(__instance.callQuit(callID, ZIMCallQuitConfig(extendedData = config.extendedData, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun callEndByJs(callID: String, config: ZIMCallEndConfigJSONObject): Deferred<ZIMCallEndSentResult> {
+        return toDeferred(__instance.callEnd(callID, ZIMCallEndConfig(extendedData = config.extendedData, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun queryCallInvitationListByJs(config: ZIMCallInvitationQueryConfigJSONObject): Deferred<ZIMCallInvitationListQueriedResult> {
+        return toDeferred(__instance.queryCallInvitationList(ZIMCallInvitationQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun searchLocalConversationsByJs(config: ZIMConversationSearchConfigJSONObject): Deferred<ZIMConversationsSearchedResult> {
+        return toDeferred(__instance.searchLocalConversations(ZIMConversationSearchConfig(keywords = config.keywords, senderUserIDs = config.senderUserIDs, messageTypes = config.messageTypes, subMessageTypes = config.subMessageTypes, startTime = config.startTime, endTime = config.endTime, totalConversationCount = config.totalConversationCount, conversationMessageCount = config.conversationMessageCount, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun searchLocalMessagesByJs(conversationID: String, conversationType: ZIMConversationType, config: ZIMMessageSearchConfigJSONObject): Deferred<ZIMMessagesSearchedResult> {
+        return toDeferred(__instance.searchLocalMessages(conversationID, conversationType, ZIMMessageSearchConfig(keywords = config.keywords, senderUserIDs = config.senderUserIDs, messageTypes = config.messageTypes, subMessageTypes = config.subMessageTypes, startTime = config.startTime, endTime = config.endTime, order = config.order, count = config.count, nextMessage = config.nextMessage)))
+    }
+    public open suspend fun searchGlobalLocalMessagesByJs(config: ZIMMessageSearchConfigJSONObject): Deferred<ZIMMessagesGlobalSearchedResult> {
+        return toDeferred(__instance.searchGlobalLocalMessages(ZIMMessageSearchConfig(keywords = config.keywords, senderUserIDs = config.senderUserIDs, messageTypes = config.messageTypes, subMessageTypes = config.subMessageTypes, startTime = config.startTime, endTime = config.endTime, order = config.order, count = config.count, nextMessage = config.nextMessage)))
+    }
+    public open suspend fun searchLocalGroupsByJs(config: ZIMGroupSearchConfigJSONObject): Deferred<ZIMGroupsSearchedResult> {
+        return toDeferred(__instance.searchLocalGroups(ZIMGroupSearchConfig(keywords = config.keywords, isAlsoMatchGroupMemberUserName = config.isAlsoMatchGroupMemberUserName, isAlsoMatchGroupMemberNickname = config.isAlsoMatchGroupMemberNickname, count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun searchLocalGroupMembersByJs(groupID: String, config: ZIMGroupMemberSearchConfigJSONObject): Deferred<ZIMGroupMembersSearchedResult> {
+        return toDeferred(__instance.searchLocalGroupMembers(groupID, ZIMGroupMemberSearchConfig(keywords = config.keywords, isAlsoMatchGroupMemberNickname = config.isAlsoMatchGroupMemberNickname, count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun searchLocalFriendsByJs(config: ZIMFriendSearchConfigJSONObject): Deferred<ZIMFriendsSearchedResult> {
+        return toDeferred(__instance.searchLocalFriends(ZIMFriendSearchConfig(keywords = config.keywords, isAlsoMatchFriendAlias = config.isAlsoMatchFriendAlias, count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun addFriendByJs(userID: String, config: ZIMFriendAddConfigJSONObject): Deferred<ZIMFriendAddedResult> {
+        return toDeferred(__instance.addFriend(userID, ZIMFriendAddConfig(wording = config.wording, friendAlias = config.friendAlias, friendAttributes = config.friendAttributes)))
+    }
+    public open suspend fun deleteFriendsByJs(userIDs: UTSArray<String>, config: ZIMFriendDeleteConfigJSONObject): Deferred<ZIMFriendsDeletedResult> {
+        return toDeferred(__instance.deleteFriends(userIDs, ZIMFriendDeleteConfig(type = config.type)))
+    }
+    public open suspend fun checkFriendsRelationByJs(userIDs: UTSArray<String>, config: ZIMFriendRelationCheckConfigJSONObject): Deferred<ZIMFriendsRelationCheckedResult> {
+        return toDeferred(__instance.checkFriendsRelation(userIDs, ZIMFriendRelationCheckConfig(type = config.type)))
+    }
+    public open suspend fun updateFriendAliasByJs(friendAlias: String, userID: String): Deferred<ZIMFriendAliasUpdatedResult> {
+        return toDeferred(__instance.updateFriendAlias(friendAlias, userID))
+    }
+    public open suspend fun updateFriendAttributesByJs(friendAttributes: UTSJSONObject, userID: String): Deferred<ZIMFriendAttributesUpdatedResult> {
+        return toDeferred(__instance.updateFriendAttributes(friendAttributes, userID))
+    }
+    public open suspend fun queryFriendsInfoByJs(userIDs: UTSArray<String>): Deferred<ZIMFriendsInfoQueriedResult> {
+        return toDeferred(__instance.queryFriendsInfo(userIDs))
+    }
+    public open suspend fun queryFriendListByJs(config: ZIMFriendListQueryConfigJSONObject): Deferred<ZIMFriendListQueriedResult> {
+        return toDeferred(__instance.queryFriendList(ZIMFriendListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun sendFriendApplicationByJs(userID: String, config: ZIMFriendApplicationSendConfigJSONObject): Deferred<ZIMFriendApplicationSentResult> {
+        return toDeferred(__instance.sendFriendApplication(userID, ZIMFriendApplicationSendConfig(wording = config.wording, friendAlias = config.friendAlias, friendAttributes = config.friendAttributes, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun acceptFriendApplicationByJs(userID: String, config: ZIMFriendApplicationAcceptConfigJSONObject): Deferred<ZIMFriendApplicationAcceptedResult> {
+        return toDeferred(__instance.acceptFriendApplication(userID, ZIMFriendApplicationAcceptConfig(friendAlias = config.friendAlias, friendAttributes = config.friendAttributes, pushConfig = config.pushConfig)))
+    }
+    public open suspend fun rejectFriendApplicationByJs(userID: String, config: ZIMFriendApplicationRejectConfigJSONObject): Deferred<ZIMFriendApplicationRejectedResult> {
+        return toDeferred(__instance.rejectFriendApplication(userID, ZIMFriendApplicationRejectConfig(pushConfig = config.pushConfig)))
+    }
+    public open suspend fun queryFriendApplicationListByJs(config: ZIMFriendApplicationListQueryConfigJSONObject): Deferred<ZIMFriendApplicationListQueriedResult> {
+        return toDeferred(__instance.queryFriendApplicationList(ZIMFriendApplicationListQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open suspend fun addUsersToBlacklistByJs(userIDs: UTSArray<String>): Deferred<ZIMBlacklistUsersAddedResult> {
+        return toDeferred(__instance.addUsersToBlacklist(userIDs))
+    }
+    public open suspend fun removeUsersFromBlacklistByJs(userIDs: UTSArray<String>): Deferred<ZIMBlacklistUsersRemovedResult> {
+        return toDeferred(__instance.removeUsersFromBlacklist(userIDs))
+    }
+    public open suspend fun checkUserIsInBlacklistByJs(userID: String): Deferred<ZIMBlacklistCheckedResult> {
+        return toDeferred(__instance.checkUserIsInBlacklist(userID))
+    }
+    public open suspend fun queryBlacklistByJs(config: ZIMBlacklistQueryConfigJSONObject): Deferred<ZIMBlacklistQueriedResult> {
+        return toDeferred(__instance.queryBlacklist(ZIMBlacklistQueryConfig(count = config.count, nextFlag = config.nextFlag)))
+    }
+    public open fun onErrorByJs(callback: UTSCallback?): Unit {
+        return __instance.onError(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(error: ZIMError){
+                    callback(error)
+                }
+                callback.fnJS
+            }
+             as (error: ZIMError) -> Unit
+        }
+        )
+    }
+    public open fun onConnectionStateChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onConnectionStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConnectionStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConnectionStateChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onTokenWillExpireByJs(callback: UTSCallback?): Unit {
+        return __instance.onTokenWillExpire(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfTokenWillExpireResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfTokenWillExpireResult) -> Unit
+        }
+        )
+    }
+    public open fun onUserInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onUserInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfUserInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfUserInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onUserStatusUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onUserStatusUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfUserStatusUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfUserStatusUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onUserRuleUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onUserRuleUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfUserRuleUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfUserRuleUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onConversationsAllDeletedByJs(callback: UTSCallback?): Unit {
+        return __instance.onConversationsAllDeleted(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationsAllDeletedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationsAllDeletedResult) -> Unit
+        }
+        )
+    }
+    public open fun onConversationChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onConversationChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onConversationSyncStateChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onConversationSyncStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationSyncStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationSyncStateChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onConversationTotalUnreadMessageCountUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onConversationTotalUnreadMessageCountUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationTotalUnreadMessageCountUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onConversationMessageReceiptChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onConversationMessageReceiptChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageReceiptChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageReceiptChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageRevokeReceivedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageRevokeReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageRevokeReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageRevokeReceivedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageReceiptChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageReceiptChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageReceiptChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageReceiptChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageReactionsChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageReactionsChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageReactionsChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageReactionsChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageRepliedCountChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageRepliedCountChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageRepliedCountChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageRepliedCountChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageRepliedInfoChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageRepliedInfoChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageRepliedInfoChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageRepliedInfoChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessagePinStatusChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessagePinStatusChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessagePinStatusChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessagePinStatusChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageDeletedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageDeleted(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageDeletedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageDeletedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageEditedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageEdited(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageEditedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageEditedResult) -> Unit
+        }
+        )
+    }
+    public open fun onMessageSentStatusChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onMessageSentStatusChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfMessageSentStatusChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfMessageSentStatusChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onBroadcastMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return __instance.onBroadcastMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfBroadcastMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfBroadcastMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    public open fun onPeerMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return __instance.onPeerMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    public open fun onRoomMessageReceivedByJs(callback: UTSCallback?): Unit {
+        return __instance.onRoomMessageReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfConversationMessageReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfConversationMessageReceivedResult) -> Unit
+        }
+        )
+    }
+    public open fun onRoomStateChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onRoomStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomStateChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onRoomMemberJoinedByJs(callback: UTSCallback?): Unit {
+        return __instance.onRoomMemberJoined(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomMemberChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomMemberChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onRoomMemberLeftByJs(callback: UTSCallback?): Unit {
+        return __instance.onRoomMemberLeft(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomMemberChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomMemberChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onRoomAttributesUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onRoomAttributesUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onRoomAttributesBatchUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onRoomAttributesBatchUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onRoomMemberAttributesUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onRoomMemberAttributesUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfRoomMembersAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfRoomMembersAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupStateChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupStateChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupNameUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupNameUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupNameUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupNameUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupAvatarUrlUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupAvatarUrlUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupAvatarUrlUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupAvatarUrlUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupNoticeUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupNoticeUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupNoticeUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupNoticeUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupAliasUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupAliasUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupAliasUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupAliasUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupAttributesUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupAttributesUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupAttributesUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupAttributesUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupMutedInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupMutedInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupMutedInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupMutedInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupVerifyInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupVerifyInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupVerifyInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupVerifyInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupApplicationListChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupApplicationListChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupApplicationListChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupApplicationListChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupApplicationUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupApplicationUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupApplicationUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupApplicationUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupMemberStateChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupMemberStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupMemberStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupMemberStateChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onGroupMemberInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onGroupMemberInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfGroupMemberInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfGroupMemberInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onCallInvitationCreatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onCallInvitationCreated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationCreatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationCreatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onCallInvitationReceivedByJs(callback: UTSCallback?): Unit {
+        return __instance.onCallInvitationReceived(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationReceivedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationReceivedResult) -> Unit
+        }
+        )
+    }
+    public open fun onCallInvitationCancelledByJs(callback: UTSCallback?): Unit {
+        return __instance.onCallInvitationCancelled(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationCancelledResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationCancelledResult) -> Unit
+        }
+        )
+    }
+    public open fun onCallInvitationTimeoutByJs(callback: UTSCallback?): Unit {
+        return __instance.onCallInvitationTimeout(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationTimeoutResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationTimeoutResult) -> Unit
+        }
+        )
+    }
+    public open fun onCallInvitationEndedByJs(callback: UTSCallback?): Unit {
+        return __instance.onCallInvitationEnded(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallInvitationEndedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallInvitationEndedResult) -> Unit
+        }
+        )
+    }
+    public open fun onCallUserStateChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onCallUserStateChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfCallUserStateChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfCallUserStateChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onBlacklistChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onBlacklistChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfBlacklistChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfBlacklistChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onFriendListChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onFriendListChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendListChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendListChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onFriendInfoUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onFriendInfoUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendInfoUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendInfoUpdatedResult) -> Unit
+        }
+        )
+    }
+    public open fun onFriendApplicationListChangedByJs(callback: UTSCallback?): Unit {
+        return __instance.onFriendApplicationListChanged(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendApplicationListChangedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendApplicationListChangedResult) -> Unit
+        }
+        )
+    }
+    public open fun onFriendApplicationUpdatedByJs(callback: UTSCallback?): Unit {
+        return __instance.onFriendApplicationUpdated(if (callback == null) {
+            null
+        } else {
+            if (callback.fnJS != null) {
+                callback.fnJS
+            } else {
+                callback.fnJS = fun(data: ZIMEventOfFriendApplicationUpdatedResult){
+                    callback(data)
+                }
+                callback.fnJS
+            }
+             as (data: ZIMEventOfFriendApplicationUpdatedResult) -> Unit
+        }
+        )
     }
 }
