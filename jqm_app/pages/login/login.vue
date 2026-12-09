@@ -240,7 +240,7 @@
 	/* =========================================================
 	 * 二、接口
 	 * =======================================================*/
-	const BASE_URL = 'http://localhost:6600'
+	const BASE_URL = 'http://192.168.1.222:6600'
 
 	function request(options) {
 		return new Promise((resolve, reject) => {

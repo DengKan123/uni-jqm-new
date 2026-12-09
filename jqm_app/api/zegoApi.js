@@ -1,4 +1,4 @@
-const baseUrl = "http://localhost:6600";
+const baseUrl = "http://192.168.1.222:6600";
 // 1. 获取zego RTC token
 export function getZegoToken(userId, roomId) {
 	return new Promise((resolve, reject) => {
