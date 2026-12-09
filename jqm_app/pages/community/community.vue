@@ -18,6 +18,38 @@
 				<text>推荐</text>
 			</view>
 		</view>
+
+
+		<view v-if="loading" class="feed-state">
+			<text class="state-text">加载中…</text>
+		</view>
+		<view v-else-if="!list.length" class="feed-state">
+			<text class="state-text">还没有内容，去关注一些人吧</text>
+		</view>
+		<view v-else class="card-list">
+			<view class="card-col" v-for="(col, colIndex) in columns" :key="colIndex">
+				<view class="card" v-for="item in col" :key="item.id" @click="onCardClick(item)">
+					<view class="card-cover">
+						<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
+						<view class="badge" :class="'badge-' + item.type">
+							<view v-if="item.type === 'video'" class="badge-play"></view>
+							<text v-else class="badge-text">{{ item.type === 'ai' ? 'AI' : '图文' }}</text>
+						</view>
+					</view>
+					<view class="card-body">
+						<text class="card-title">{{ item.title }}</text>
+						<view class="card-footer">
+							<view class="author">
+								<image class="author-avatar" :src="item.author.avatar" mode="aspectFill"></image>
+								<text class="author-name">{{ item.author.name }}</text>
+							</view>
+							<view class="like" @click.stop="onLike(item)">
+								<text class="like-icon" :class="{ liked: item.liked }">{{ item.liked ? '♥' : '♡' }}</text>
+								<text class="like-num">{{ formatLikes(item.stats.likes) }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
 		<view class="card-list">
 			<view class="card-col" v-for="col in columns" :key="col[0].id">
 				<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
@@ -29,6 +61,20 @@
 </template>
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
+	import {
+		getFeed,
+		likePost
+	} from '@/api/community.js'
+	import {
+		formatCount
+	} from '@/common/format.js'
+
+	const ROUTES = {
+		video: '/pages/community/video-detail?id=',
+		article: '/pages/community/article-detail?id=',
+		ai: '/pages/community/ai-chat?id='
+	}
+
 	import communityCard from '@/pages/component/community-card.vue'
 	import {
 		useUserStore
@@ -42,51 +88,17 @@
 			return {
 				globalTab: 1,
 				activeTab: 1,
-				list: [{
-						id: 1,
-						cover: '/static/sq/1.png',
-						avatar: '/static/community/avatar1.jpg',
-						name: '晚风过境',
-						title: '我去，太可爱了吧～',
-						likes: 16,
-						liked: true,
-						badge: 'play'
-					},
-					{
-						id: 2,
-						cover: '/static/sq/2.png',
-						avatar: '/static/community/avatar2.jpg',
-						name: '阿听',
-						title: '这就是绝美之人吗，推荐给大家哈哈',
-						likes: 126,
-						liked: false,
-						badge: 'camera'
-					},
-					{
-						id: 3,
-						cover: '/static/sq/3.png',
-						avatar: '/static/community/avatar3.jpg',
-						name: '雾里调频',
-						title: '我去，太可爱了吧～',
-						likes: 11,
-						liked: true,
-						badge: 'ai'
-					},
-					{
-						id: 4,
-						cover: '/static/sq/4.png',
-						avatar: '/static/community/avatar4.jpg',
-						name: '沈叙',
-						title: '我去，太可爱了吧～',
-						likes: 19,
-						liked: true,
-						badge: 'play'
-					}
-				]
+				list: [],
+				loading: true
 			}
+		},
+		onLoad() {
+			this.fetchFeed()
 		},
 		onShow() {
 			this.globalTab = getApp().globalData.activeTab
+			// 从详情页返回时同步点赞 / 评论等最新状态
+			if (!this.loading) this.fetchFeed(true)
 		},
 		computed: {
 			columns() {
@@ -100,18 +112,59 @@
 			}
 		},
 		methods: {
+			fetchFeed(silent = false) {
+				const tab = this.activeTab
+				if (!silent) this.loading = true
+				getFeed({
+					tab: tab === 0 ? 'follow' : 'recommend'
+				}).then(res => {
+					if (tab !== this.activeTab) return
+					this.list = (res && res.list) || []
+				}).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '社区加载失败',
+						icon: 'none'
+					})
+				}).then(() => {
+					if (tab !== this.activeTab) return
+					this.loading = false
+				})
+			},
+			formatLikes(value) {
+				return formatCount(value)
+			},
 			switchTab(index) {
+				if (this.activeTab === index) return
 				this.activeTab = index
+				this.fetchFeed()
 			},
 			onSearch() {
 				console.log('点击搜索')
 			},
 			onCardClick(item) {
-				console.log('点击卡片', item)
+				const route = ROUTES[item.type]
+				if (!route) return
+				const id = item.type === 'ai' ? item.characterId : item.id
+				uni.navigateTo({
+					url: route + encodeURIComponent(id)
+				})
 			},
 			onLike(item) {
-				item.liked = !item.liked
-				item.likes += item.liked ? 1 : -1
+				const liked = !item.liked
+				item.liked = liked
+				item.stats.likes += liked ? 1 : -1
+				likePost({
+					id: item.id,
+					liked
+				}).then(res => {
+					if (res) {
+						item.liked = res.liked
+						item.stats = res.stats
+					}
+				}).catch(() => {
+					item.liked = !liked
+					item.stats.likes += liked ? -1 : 1
+				})
 			},
 			onTabChange(index) {
 				// 我的：已登录打开个人中心页，未登录先打开登录页
@@ -159,12 +212,12 @@
 		min-height: 100vh;
 		background-color: #f5f6f8;
 		box-sizing: border-box;
-		padding-bottom: 180rpx;
+		padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
 	}
 
 	.status-bar-placeholder {
 		width: 100%;
-		height: 60rpx;
+		height: calc(var(--status-bar-height, 0px) + 20rpx);
 	}
 
 	.header {
@@ -231,6 +284,18 @@
 		background: #111;
 	}
 
+	.feed-state {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 140rpx 0;
+	}
+
+	.state-text {
+		font-size: 26rpx;
+		color: #a0a0a0;
+	}
+
 	.card-list {
 		display: flex;
 		gap: 20rpx;
@@ -239,8 +304,126 @@
 
 	.card-col {
 		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 24rpx;
+	}
+
+	.card {
+		background: #fff;
+		border-radius: 28rpx;
+		overflow: hidden;
+		box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.06);
+	}
+
+	.card-cover {
+		position: relative;
+		width: 100%;
+		height: 360rpx;
+		background: #eceef2;
+	}
+
+	.cover-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.badge {
+		position: absolute;
+		top: 20rpx;
+		right: 20rpx;
+		min-width: 48rpx;
+		height: 48rpx;
+		padding: 0 12rpx;
+		border-radius: 14rpx;
+		background: rgba(0, 0, 0, 0.42);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.badge-play {
+		width: 0;
+		height: 0;
+		margin-left: 4rpx;
+		border-left: 16rpx solid #fff;
+		border-top: 10rpx solid transparent;
+		border-bottom: 10rpx solid transparent;
+	}
+
+	.badge-text {
+		font-size: 20rpx;
+		font-weight: 600;
+		color: #fff;
+		letter-spacing: 1rpx;
+	}
+
+	.badge-ai {
+		background: rgba(0, 0, 0, 0.62);
+	}
+
+	.card-body {
+		padding: 20rpx 22rpx 24rpx;
+	}
+
+	.card-title {
+		font-size: 28rpx;
+		color: #111;
+		line-height: 1.5;
+		display: block;
+		margin-bottom: 18rpx;
+	}
+
+	.card-footer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.author {
+		display: flex;
+		align-items: center;
+		gap: 10rpx;
+		min-width: 0;
+	}
+
+	.author-avatar {
+		flex-shrink: 0;
+		width: 36rpx;
+		height: 36rpx;
+		border-radius: 50%;
+		background: #f0f1f4;
+	}
+
+	.author-name {
+		font-size: 24rpx;
+		color: #666;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.like {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		gap: 8rpx;
+		margin-left: 12rpx;
+	}
+
+	.like-icon {
+		font-size: 30rpx;
+		line-height: 1;
+		color: #ccc;
+	}
+
+	.like-icon.liked {
+		color: #ff4d4f;
+	}
+
+	.like-num {
+		font-size: 24rpx;
+		color: #666;
 	}
 </style>

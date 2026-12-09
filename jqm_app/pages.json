@@ -18,6 +18,48 @@
 				"navigationBarTitleText": "",
 				"navigationStyle": "custom"
 			}
+		}, {
+			"path": "pages/community/video-detail",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#000000",
+				"disableScroll": true
+			}
+		}, {
+			"path": "pages/community/article-detail",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#ffffff"
+			}
+		}, {
+			"path": "pages/community/ai-chat",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050507",
+				"disableScroll": true
+			}
+		}, {
+			"path": "pages/community/ai-call",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050507",
+				"disableScroll": true
+			}
+		}, {
+			"path": "pages/community/ai-profile",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#0a0a0c"
+			}
 		},
 		{
 			"path": "pages/my/my",

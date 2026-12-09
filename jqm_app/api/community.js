@@ -1,0 +1,359 @@
+/**
+ * 社区接口层（视频 / 图文 / AI 角色）
+ *
+ * 页面只依赖这里导出的方法，不直接拼接口、不写死数据。
+ * 默认 USE_MOCK = false，走后端 /community/* 接口；
+ * 想只看 UI 时把 USE_MOCK 改成 true，数据来自 api/mock/community.mock.js。
+ * 上线前记得删除 api/mock 目录以及本文件对它的 import，避免把假数据打进包里。
+ *
+ * AI 对话 / 语音通话走即构方案：
+ * - 文本：后端调用 ZEGO AI Agent（LLM + TTS）生成回复，本文件 sendAiMessage 负责收发；
+ *         如果后端改用 ZIM 实时推送，页面可复用 common/zim.js 的 onZimMessage 接收。
+ * - 语音：后端用 ZEGO RTC + AI Agent 建立房间，startAiCall 返回 rtc 房间凭证。
+ *
+ * 统一响应格式：{ success, code: 200, message, data }（兼容 code=0）
+ * 鉴权：登录后把 token 写入 storage（uni.setStorageSync('token', token)），这里会自动带上。
+ * 本地联调：后端默认 community.demo-mode=true，未登录会用演示用户读写。
+ */
+import * as mock from './mock/community.mock.js'
+
+const USE_MOCK = false
+// App 真机调试时指向电脑局域网 IP
+const BASE_URL = 'http://192.168.1.222:6600'
+
+function request(options = {}) {
+	const token = uni.getStorageSync('token')
+	const header = Object.assign({
+		'Content-Type': 'application/json'
+	}, token ? {
+		Authorization: 'Bearer ' + token
+	} : {})
+	return new Promise((resolve, reject) => {
+		uni.request({
+			url: BASE_URL + options.url,
+			method: options.method || 'GET',
+			data: options.data || {},
+			header,
+			success: res => {
+				if (res.statusCode !== 200) {
+					const body = res.data || {}
+					reject(body.message ? new Error(body.message) : res)
+					return
+				}
+				const body = res.data || {}
+				// 后端 R 统一返回 code=200；mock 数据是直接返回，不带 code
+				if (body.code !== undefined && body.code !== 0 && body.code !== 200) {
+					reject(new Error(body.message || '请求失败'))
+					return
+				}
+				resolve(body.data !== undefined ? body.data : body)
+			},
+			fail: err => reject(new Error(err && err.errMsg ? err.errMsg : '网络请求失败'))
+		})
+	})
+}
+
+function call(realOptions, mockHandler) {
+	return USE_MOCK ? mockHandler() : request(realOptions)
+}
+
+/* ---------------- 列表 / 详情 ---------------- */
+
+/**
+ * 社区信息流
+ * GET /community/feed?tab=recommend|follow&type=all|video|article|ai&page=1&size=20
+ */
+export function getFeed(params = {}) {
+	return call({
+		url: '/community/feed',
+		data: params
+	}, () => mock.fetchFeed(params))
+}
+
+/**
+ * 作品详情
+ * GET /community/posts/:id
+ */
+export function getPostDetail(params = {}) {
+	return call({
+		url: '/community/posts/' + params.id
+	}, () => mock.fetchPostDetail(params))
+}
+
+/* ---------------- 作品互动 ---------------- */
+
+/**
+ * 点赞 / 取消点赞
+ * POST /community/posts/:id/like  { liked: true|false }
+ */
+export function likePost(params = {}) {
+	return call({
+		url: '/community/posts/' + params.id + '/like',
+		method: 'POST',
+		data: {
+			liked: params.liked
+		}
+	}, () => mock.setPostLike(params))
+}
+
+/**
+ * 收藏 / 取消收藏
+ * POST /community/posts/:id/collect  { collected: true|false }
+ */
+export function collectPost(params = {}) {
+	return call({
+		url: '/community/posts/' + params.id + '/collect',
+		method: 'POST',
+		data: {
+			collected: params.collected
+		}
+	}, () => mock.setPostCollect(params))
+}
+
+/**
+ * 关注 / 取消关注作者
+ * POST /community/follow  { targetId, following }
+ */
+export function followUser(params = {}) {
+	return call({
+		url: '/community/follow',
+		method: 'POST',
+		data: {
+			targetId: params.targetId,
+			following: params.following
+		}
+	}, () => mock.setFollow(params))
+}
+
+/**
+ * AI 角色点赞
+ * POST /community/ai/:id/like  { liked }
+ */
+export function likeAiCharacter(params = {}) {
+	return call({
+		url: '/community/ai/' + params.id + '/like',
+		method: 'POST',
+		data: {
+			liked: params.liked
+		}
+	}, () => mock.setAiLike(params))
+}
+
+/* ---------------- 评论 ---------------- */
+
+/**
+ * 评论列表
+ * GET /community/posts/:id/comments?page=1&size=20
+ */
+export function getComments(params = {}) {
+	return call({
+		url: '/community/posts/' + params.postId + '/comments',
+		data: {
+			page: params.page || 1,
+			size: params.size || 20
+		}
+	}, () => mock.fetchComments(params))
+}
+
+/**
+ * 发表评论
+ * POST /community/posts/:id/comments  { content }
+ */
+export function addComment(params = {}) {
+	return call({
+		url: '/community/posts/' + params.postId + '/comments',
+		method: 'POST',
+		data: {
+			content: params.content
+		}
+	}, () => mock.createComment(params))
+}
+
+/**
+ * 评论点赞
+ * POST /community/comments/:id/like  { liked }
+ */
+export function likeComment(params = {}) {
+	return call({
+		url: '/community/comments/' + params.commentId + '/like',
+		method: 'POST',
+		data: {
+			liked: params.liked
+		}
+	}, () => mock.setCommentLike(params))
+}
+
+/* ---------------- 弹幕 ---------------- */
+
+/**
+ * 弹幕列表
+ * GET /community/posts/:id/danmaku
+ */
+export function getDanmaku(params = {}) {
+	return call({
+		url: '/community/posts/' + params.postId + '/danmaku'
+	}, () => mock.fetchDanmaku(params))
+}
+
+/**
+ * 发送弹幕
+ * POST /community/posts/:id/danmaku  { content }
+ */
+export function sendDanmaku(params = {}) {
+	return call({
+		url: '/community/posts/' + params.postId + '/danmaku',
+		method: 'POST',
+		data: {
+			content: params.content
+		}
+	}, () => mock.createDanmaku(params))
+}
+
+/* ---------------- AI 角色 ---------------- */
+
+/**
+ * AI 角色资料
+ * GET /community/ai/:id
+ */
+export function getAiCharacter(params = {}) {
+	return call({
+		url: '/community/ai/' + params.id
+	}, () => mock.fetchAiCharacter(params))
+}
+
+/**
+ * AI 会话历史（即构 AI Agent 的历史消息由后端落库后返回）
+ * GET /community/ai/:id/messages
+ */
+export function getAiMessages(params = {}) {
+	return call({
+		url: '/community/ai/' + params.characterId + '/messages'
+	}, () => mock.fetchAiMessages(params))
+}
+
+/**
+ * 发送消息并等待 AI 回复
+ * POST /community/ai/:id/messages  { content }
+ * 返回：{ id, role: 'ai', text, audioUrl }
+ * 后端职责：把 content 交给即构 AI Agent，返回文本 + TTS 音频地址。
+ */
+export function sendAiMessage(params = {}) {
+	return call({
+		url: '/community/ai/' + params.characterId + '/messages',
+		method: 'POST',
+		data: {
+			content: params.content
+		}
+	}, () => mock.createAiMessage(params))
+}
+
+/**
+ * ZIM http 模式：用户消息已经通过 ZIM 发出，这里只触发后端生成并分段推送 AI 回复。
+ * POST /community/ai/:id/zim-reply  { content, zimUserId }
+ */
+export function triggerZimReply(params = {}) {
+	return request({
+		url: '/community/ai/' + params.characterId + '/zim-reply',
+		method: 'POST',
+		data: {
+			content: params.content,
+			zimUserId: params.zimUserId
+		}
+	})
+}
+
+/**
+ * 语音转文字
+ * POST /community/asr  （multipart，字段 file）
+ * 返回：{ text }
+ */
+export function recognizeVoice(params = {}) {
+	if (USE_MOCK) {
+		return mock.recognizeVoice(params)
+	}
+	return new Promise((resolve, reject) => {
+		if (!params.filePath) {
+			reject(new Error('没有获取到录音文件'))
+			return
+		}
+		const token = uni.getStorageSync('token')
+		uni.uploadFile({
+			url: BASE_URL + '/community/asr',
+			filePath: params.filePath,
+			name: 'file',
+			formData: {
+				duration: params.duration || 0
+			},
+			header: token ? {
+				Authorization: 'Bearer ' + token
+			} : {},
+			success: res => {
+				let body = {}
+				try {
+					body = JSON.parse(res.data || '{}')
+				} catch (e) {
+					body = {}
+				}
+				if (res.statusCode !== 200 ||
+					(body.code !== undefined && body.code !== 0 && body.code !== 200)) {
+					reject(new Error(body.message || '语音识别失败'))
+					return
+				}
+				const data = body.data !== undefined ? body.data : body
+				if (data && data.text) resolve(data)
+				else reject(new Error('没有识别到语音内容'))
+			},
+			fail: err => reject(new Error((err && err.errMsg) || '语音上传失败'))
+		})
+	})
+}
+
+/* ---------------- AI 语音通话 ---------------- */
+
+/**
+ * 发起 AI 通话
+ * POST /community/ai/:id/call
+ * 返回：{ callId, rtc: { appId, roomId, userId, token } | null }
+ * 真实场景由后端调用即构 RTC / AI Agent，前端拿到 rtc 参数后连接房间。
+ */
+export function startAiCall(params = {}) {
+	if (USE_MOCK) {
+		return mock.startAiCall(params)
+	}
+	return request({
+		url: '/community/ai/' + params.id + '/call',
+		method: 'POST',
+		data: {
+			roomId: params.roomId,
+			userStreamId: params.userStreamId
+		}
+	}).then(res => ({
+		callId: res.callId,
+		mock: res.mock === true,
+		rtc: res.roomId ? {
+			appId: Number(res.appId),
+			roomId: res.roomId,
+			userId: res.userId,
+			userStreamId: res.userStreamId,
+			token: res.token,
+			agentStreamId: res.agentStreamId,
+			agentUserId: res.agentUserId,
+			agentInstanceId: res.agentInstanceId
+		} : null
+	}))
+}
+
+/**
+ * 结束 AI 通话
+ * POST /community/ai/:id/call/stop  { callId, duration }
+ */
+export function endAiCall(params = {}) {
+	return call({
+		url: '/community/ai/' + params.id + '/call/stop',
+		method: 'POST',
+		data: {
+			callId: params.callId,
+			duration: params.duration
+		}
+	}, () => mock.endAiCall(params))
+}

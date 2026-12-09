@@ -46,7 +46,10 @@
             },
             /* ios打包配置 */
             "ios" : {
-                "dSYMs" : false
+                "dSYMs" : false,
+                "privacyDescription" : {
+                    "NSMicrophoneUsageDescription" : "用于语音转文字与 AI 语音通话"
+                }
             },
             /* SDK配置 */
             "sdkConfigs" : {

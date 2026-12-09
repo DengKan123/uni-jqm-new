@@ -2661,7 +2661,7 @@ function _sfc_render$1(_ctx, _cache, $props, $setup, $data, $options) {
   }, null, 8, ["viewMode", "streamID", "canvasType"]);
 }
 const ZegoRemoteView = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["render", _sfc_render$1], ["__file", "D:/jqm-uni-app/jqm_app/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue"]]);
-const baseUrl = "http://localhost:6600";
+const baseUrl = "http://192.168.1.222:6600";
 function getZegoToken(userId, roomId) {
   return new Promise((resolve, reject) => {
     uni.request({
@@ -2748,7 +2748,7 @@ const _sfc_main = {
       token: "",
       agentInstanceId: "",
       agentStreamId: "",
-      appID: 257451127,
+      appID: 1858989743,
       digital_human_id: "63c3aa64-1d80-4b04-a0be-1c65614eb7eb",
       config_id: "web",
       isRoomConnected: false,
