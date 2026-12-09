@@ -388,7 +388,10 @@ export class ZIM implements IZIM {
 
     static create(appConfig : ZIMAppConfig) : IZIM {
         if(this._instance == null) {
-            NZIM.setAdvancedConfig(key = 'zim_cross_platform', value = 'uni-app-x');
+            const appInfo = uni.getAppBaseInfo();
+            const value = (appInfo.isUniAppX ?? false) ? 'uni-app-x' : 'uni-app-u';
+            NZIM.setAdvancedConfig(key = 'zim_cross_platform', value = value);
+            NZIM.setAdvancedConfig(key = 'zim_cross_platform_uts', value = JSON.stringify(appInfo) ?? value);
             const config = new NZIMAppConfig();
             config.appID = appConfig.appID.toUInt32();
             config.appSign = appConfig.appSign;

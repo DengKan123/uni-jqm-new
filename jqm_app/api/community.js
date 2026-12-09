@@ -325,7 +325,8 @@ export function startAiCall(params = {}) {
 		method: 'POST',
 		data: {
 			roomId: params.roomId,
-			userStreamId: params.userStreamId
+			userStreamId: params.userStreamId,
+			zimUserId: params.zimUserId
 		}
 	}).then(res => ({
 		callId: res.callId,

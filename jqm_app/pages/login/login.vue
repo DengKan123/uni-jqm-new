@@ -270,9 +270,6 @@
 	import {
 		useUserStore
 	} from '../../store/user.js'
-	import {
-		request
-	} from '../../utils/request.js'
 
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 

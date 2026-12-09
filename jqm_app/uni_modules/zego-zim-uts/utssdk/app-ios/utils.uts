@@ -1,4 +1,4 @@
-import { Data } from 'Assignables';
+import { Data } from 'Foundation';
 import { CGFloat, CGSize } from 'CoreFoundation';
 
 import {
@@ -301,7 +301,8 @@ export const oZIMMessage = (info: ZIMMessage, isSend: boolean): NZIMMessage => {
             }
         }
     } else if (type == 100) {
-        const messageList = info.messageList!.map((v): NZIMMessage => {
+        const messageList = info.messageList!.map((v1): NZIMMessage => {
+            const v = v1 as ZIMMessage;
             if (v.type == 100) {
                 const msg = new NZIMCombineMessage(title = v.title ?? '', summary = v.summary ?? '', messageList = []);
                 if (v.combineID != null) {
@@ -412,6 +413,7 @@ const setZIMMessageValue = (obj: NZIMMessage, info: ZIMMessage, isSend: boolean)
         obj.setValue(info.messageID != null && info.messageID != '' ? parseInt(info.messageID!, 10).toInt64() : 0, forKey = 'messageID');
         obj.setValue(info.localMessageID != null && info.localMessageID != '' ? parseInt(info.localMessageID!, 10).toInt64() : 0, forKey = 'localMessageID');
         obj.setValue(info.messageSeq!.toInt64(), forKey = 'messageSeq');
+        obj.setValue(info.messageSeq!.toInt64(), forKey = 'conversationSeq');
         obj.setValue(info.orderKey!.toInt64(), forKey = 'orderKey');
         obj.setValue(info.timestamp!.toUInt64(), forKey = 'timestamp');
         obj.setValue(info.rootRepliedCount!.toUInt32(), forKey = 'rootRepliedCount');
@@ -577,7 +579,7 @@ export const oZIMMessageLiteInfo = (info: ZIMMessageLiteInfo): NZIMMessageLiteIn
         obj = new NZIMMultipleMessageLiteInfo();
         if (info.messageInfoList != null) {            
             (obj as NZIMMultipleMessageLiteInfo).messageInfoList = info.messageInfoList!.map(
-                (v): NZIMMessageLiteInfo => oZIMMultipleMessageLiteInfo(v),
+                (v): NZIMMessageLiteInfo => oZIMMultipleMessageLiteInfo(v as ZIMMessageLiteInfo),
             );
         }
     }

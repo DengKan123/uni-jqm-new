@@ -58,6 +58,9 @@
 	import {
 		formatDuration
 	} from '@/common/format.js'
+	import {
+		getZimUser
+	} from '@/common/zim.js'
 	// #ifdef APP-PLUS
 	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine'
 	// #endif
@@ -168,7 +171,8 @@
 			async beginCall() {
 				try {
 					const res = await startAiCall({
-						id: this.characterId
+						id: this.characterId,
+						zimUserId: getZimUser().userID
 					})
 					this.callId = (res && res.callId) || ''
 					if (this.ending) {

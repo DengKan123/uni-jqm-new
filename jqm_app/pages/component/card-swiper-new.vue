@@ -93,6 +93,10 @@
 			}
 		},
 		data() {
+			let jumpUrl = "/pages/web-human/web-human"
+			// #ifdef APP-PLUS
+			jumpUrl = "/pages/my-igital-human/my-igital-human"
+			// #endif
 			return {
 				allList: [],
 				pos: 0,
@@ -108,7 +112,7 @@
 				unitPx: 320,
 				speedThreshold: 0.35,
 				downThreshold: 120,
-				jumpUrl: "/pages/web-human/web-human",
+				jumpUrl,
 				isTabPage: false,
 				selectCardIndex: 0,
 				snapTimer: null,

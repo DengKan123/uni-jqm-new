@@ -94,8 +94,12 @@
 			handleCardClick(item) {
 				this.clearTimer()
 				if (this.showList.length <= 3) {
+					let url = '/pages/web-human/web-human'
+					// #ifdef APP-PLUS
+					url = '/pages/my-igital-human/my-igital-human'
+					// #endif
 					uni.navigateTo({
-						url: '/pages/web-human/web-human'
+						url
 					})
 				} else {
 					this.onStashAction()

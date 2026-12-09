@@ -1,9 +1,9 @@
 /**
  * 即构 ZIM（即时通讯）客户端封装
  *
- * 平台适配：
- * - App（iOS / Android / HarmonyOS）：官方 UTS 插件 uni_modules/zego-zim-uts
- * - H5：官方 Web SDK（libs/zim/zego-zim-web.js）
+ * 统一使用 HBuilderX / DCloud 插件市场的 UTS 插件：
+ *   uni_modules/zego-zim-uts
+ * 覆盖 App（Android / iOS / HarmonyOS）与 H5（插件内部走 zego-zim-web）。
  *
  * 页面只依赖本文件导出的方法，不直接接触 SDK。
  */
@@ -11,11 +11,7 @@ import {
 	getZimToken
 } from '@/api/zegoApi.js'
 
-// #ifdef H5
-import '@/libs/zim/zego-zim-web.js'
-// #endif
-
-// #ifdef APP-PLUS || APP-HARMONY
+// #ifdef APP-PLUS || APP-HARMONY || H5 || MP-WEIXIN
 import {
 	ZIM as UTS_ZIM
 } from '@/uni_modules/zego-zim-uts'
@@ -35,69 +31,7 @@ const TOKEN_OVERRIDE = ''
 
 /* ---------------- 平台适配层 ---------------- */
 
-// #ifdef H5
-const webAdapter = {
-	create(appID) {
-		return window.ZIM.create({
-			appID
-		})
-	},
-	login(instance, userID, userName, token) {
-		return instance.login(userID, {
-			userName,
-			token
-		})
-	},
-	bindEvents(instance, handlers) {
-		instance.on('connectionStateChanged', (z, r) => {
-			handlers.onState(r || {})
-		})
-		instance.on('messageReceived', (z, r) => {
-			const info = (r && r.receivedInfo) || {}
-			handlers.onMessage((r && r.messageList) || [], info.conversationID || '', info.conversationType)
-		})
-		instance.on('tokenWillExpire', () => {
-			handlers.onTokenExpire()
-		})
-	},
-	send(instance, text, conversationID, conversationType) {
-		return instance.sendMessage({
-			type: 1,
-			message: text
-		}, conversationID, conversationType, {
-			priority: 1
-		})
-	},
-	history(instance, conversationID, conversationType, count) {
-		return instance.queryHistoryMessage(conversationID, conversationType, {
-			count,
-			reverse: true,
-			mode: 0
-		})
-	},
-	async enterRoom(instance, roomID) {
-		try {
-			await instance.enterRoom({
-				roomID,
-				roomName: roomID
-			})
-		} catch (e) {
-			await instance.joinRoom(roomID)
-		}
-	},
-	leaveRoom(instance, roomID) {
-		return instance.leaveRoom(roomID)
-	},
-	renewToken(instance, token) {
-		return instance.renewToken(token)
-	},
-	destroy(instance) {
-		instance.destroy()
-	}
-}
-// #endif
-
-// #ifdef APP-PLUS || APP-HARMONY
+// #ifdef APP-PLUS || APP-HARMONY || H5 || MP-WEIXIN
 const utsAdapter = {
 	create(appID) {
 		return UTS_ZIM.create({
@@ -165,10 +99,7 @@ const utsAdapter = {
 
 function getAdapter() {
 	let adapter = null
-	// #ifdef H5
-	adapter = webAdapter
-	// #endif
-	// #ifdef APP-PLUS || APP-HARMONY
+	// #ifdef APP-PLUS || APP-HARMONY || H5 || MP-WEIXIN
 	adapter = utsAdapter
 	// #endif
 	return adapter
