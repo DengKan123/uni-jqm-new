@@ -267,6 +267,12 @@
 			})
 		})
 	}
+	import {
+		useUserStore
+	} from '../../store/user.js'
+	import {
+		request
+	} from '../../utils/request.js'
 
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -309,12 +315,9 @@
 					captcha: code
 				}
 			})
-			const token = data && data.currentUser && data.currentUser.token
-			if (!token) throw new Error('登录失败：未获取到token')
-			return {
-				token,
-				phone
-			}
+			const currentUser = data && data.currentUser
+			if (!currentUser || !currentUser.token) throw new Error('登录失败：未获取到token')
+			return currentUser
 		},
 		/** 第三方登录 */
 		async thirdPartyLogin(platform, code) {
@@ -582,13 +585,16 @@
 				}, 1000)
 			},
 			finish(res) {
-				if (res && res.token) uni.setStorageSync('token', res.token)
+				const userStore = useUserStore()
+				userStore.setUser(res)
 				this.loadingText = '正在安全登录…'
 				this.loading = true
 				setTimeout(() => {
 					this.loading = false
+					// 从「我的」入口发起的登录，成功后回到个人中心
+					const target = getApp().globalData.activeTab === 4 ? '/pages/my/my' : '/pages/index/index'
 					uni.reLaunch({
-						url: '/pages/index/index'
+						url: target
 					})
 				}, 500)
 			}

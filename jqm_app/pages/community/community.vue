@@ -19,6 +19,7 @@
 			</view>
 		</view>
 
+
 		<view v-if="loading" class="feed-state">
 			<text class="state-text">加载中…</text>
 		</view>
@@ -49,6 +50,10 @@
 						</view>
 					</view>
 				</view>
+		<view class="card-list">
+			<view class="card-col" v-for="col in columns" :key="col[0].id">
+				<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
+					@like="onLike(item)"></community-card>
 			</view>
 		</view>
 		<custom-tabbar :current="globalTab" @change="onTabChange"></custom-tabbar>
@@ -70,9 +75,14 @@
 		ai: '/pages/community/ai-chat?id='
 	}
 
+	import communityCard from '@/pages/component/community-card.vue'
+	import {
+		useUserStore
+	} from '@/store/user.js'
 	export default {
 		components: {
-			customTabbar
+			customTabbar,
+			communityCard
 		},
 		data() {
 			return {
@@ -157,11 +167,18 @@
 				})
 			},
 			onTabChange(index) {
-				// 我的：打开登录页，不切换当前 tab 高亮（登录成功后 reLaunch 回首页）
+				// 我的：已登录打开个人中心页，未登录先打开登录页
 				if (index === 4) {
-					uni.navigateTo({
-						url: '/pages/login/login'
-					})
+					getApp().globalData.activeTab = 4
+					if (useUserStore().isLogin) {
+						uni.reLaunch({
+							url: '/pages/my/my'
+						})
+					} else {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
 					return
 				}
 				// 中间 LIVE 按钮：打开直播连线页，返回后仍停留在社区

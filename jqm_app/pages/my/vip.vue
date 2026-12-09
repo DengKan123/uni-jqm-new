@@ -1,0 +1,854 @@
+<template>
+	<view class="page">
+		<view class="status-bar"></view>
+
+		<!-- 顶部导航 -->
+		<view class="nav">
+			<view class="back" @click="onBack">
+				<text class="back-ico">←</text>
+			</view>
+			<text class="nav-title">会员</text>
+			<view class="nav-placeholder"></view>
+		</view>
+
+		<view class="content">
+			<!-- VIP 横幅 -->
+			<view class="vip-banner">
+				<image class="vip-bg" src="/static/vip/background.png" mode="aspectFill" />
+				<view class="vip-banner-inner">
+					<text class="vip-txt">VIP</text>
+					<text class="vip-desc">{{ isVip ? '会员已开通，' + vipExpireDate + ' 到期' : '解锁专属，让每一次陪伴都更加精彩' }}</text>
+				</view>
+			</view>
+
+			<!-- 会员尊享权益 -->
+			<view class="section-title">
+				<view class="line"></view>
+				<text class="section-txt">会员尊享权益</text>
+				<view class="line"></view>
+			</view>
+
+			<view class="benefit-grid">
+				<view class="benefit" v-for="(b, i) in benefits" :key="i">
+					<view class="benefit-ico">
+						<image class="benefit-ico-img" :src="b.icon" mode="aspectFit" />
+					</view>
+					<text class="benefit-txt">{{ b.text }}</text>
+				</view>
+			</view>
+
+			<!-- 续费会员 -->
+			<view class="renew-toggle" @click="plansOpen = !plansOpen">
+				<text class="renew-txt">续费会员</text>
+				<text class="renew-arrow" :class="{ open: plansOpen }">⌄</text>
+			</view>
+
+			<!-- 套餐横向滚动 -->
+			<scroll-view v-show="plansOpen" class="plans-scroll" scroll-x :show-scrollbar="false">
+				<view class="plans-row">
+					<view class="plan" v-for="(p, i) in plans" :key="i" :class="{ active: planIndex === i }"
+						@click="planIndex = i">
+						<view class="plan-tag" :class="'tag-' + i">{{ p.tag }}</view>
+						<text class="plan-days">{{ p.days }}天</text>
+						<view class="plan-price">
+							<text class="yen">¥</text>
+							<text class="num">{{ p.price }}</text>
+						</view>
+					</view>
+				</view>
+			</scroll-view>
+
+			<!-- 立即订阅 -->
+			<view class="subscribe-btn" hover-class="subscribe-hover" @click="onSubscribe">
+				<text class="subscribe-txt">立即订阅</text>
+			</view>
+
+			<!-- 协议 -->
+			<view class="agreement">
+				<view class="agree-check">
+					<image class="agree-check-img" :src="toSrc(SVG_AGREE)" mode="aspectFit" />
+				</view>
+				<text class="agree-txt">开通会员代表接受</text>
+				<text class="agree-link" @click="onAgreement('会员服务协议')">《会员服务协议》</text>
+				<text class="agree-txt">与</text>
+				<text class="agree-link" @click="onAgreement('自动续费协议')">《自动续费协议》</text>
+			</view>
+		</view>
+	</view>
+
+	<!-- 选择支付方式弹窗 -->
+	<view class="pay-mask" :class="{ closing: payClosing }" v-if="payShow" @click="closePay"></view>
+	<view class="pay-popup" :class="{ closing: payClosing }" v-if="payShow">
+		<view class="pay-close" @click="closePay">
+			<text class="pay-close-ico">✕</text>
+		</view>
+		<view class="pay-amount-wrap">
+			<text class="pay-amount">¥{{ payAmount }}</text>
+			<text class="pay-days">{{ payDays }}天卡</text>
+		</view>
+		<view class="pay-list">
+			<view class="pay-item" v-for="p in visiblePayOptions" :key="p.key" @click="payChannel = p.key">
+				<view class="pay-item-left">
+					<image class="pay-icon" :src="p.icon" mode="aspectFit" />
+					<text class="pay-name">{{ p.name }}</text>
+				</view>
+				<view class="pay-check" :class="{ checked: payChannel === p.key }">
+					<text v-if="payChannel === p.key" class="pay-check-ico">✓</text>
+				</view>
+			</view>
+		</view>
+		<view class="pay-confirm" hover-class="pay-confirm-hover" @click="confirmPay">
+			<text class="pay-confirm-txt">确认支付</text>
+		</view>
+	</view>
+</template>
+
+<script>
+	import {
+		request
+	} from '@/utils/request.js'
+	import {
+		useUserStore
+	} from '@/store/user.js'
+
+	const toSrc = (svg) =>
+		'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+
+	const SVG_CROWN =
+		"<svg xmlns='http://www.w3.org/2000/svg' width='120' height='90' viewBox='0 0 120 90' fill='none' stroke='rgba(255,255,255,0.55)' stroke-width='3' stroke-linejoin='round'><path d='M15 70 L25 30 L45 52 L60 22 L75 52 L95 30 L105 70 Z'/><line x1='15' y1='70' x2='105' y2='70'/></svg>"
+
+	const SVG_AGREE =
+		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='#f5b940'/><path d='M7.5 12.5l3 3 6-6.5' fill='none' stroke='#fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+
+	export default {
+		data() {
+			return {
+				SVG_AGREE,
+				plansOpen: true,
+				planIndex: 0,
+				// 会员权益图标：/static/vip/v1-6.png，从上到下、从左到右
+				benefits: [{
+						icon: '/static/vip/v1.png',
+						text: '专属形象生成'
+					},
+					{
+						icon: '/static/vip/v2.png',
+						text: '解锁更多AI角色'
+					},
+					{
+						icon: '/static/vip/v3.png',
+						text: '每月获得额外盲盒机会'
+					},
+					{
+						icon: '/static/vip/v4.png',
+						text: '解锁会员专属限定表盘'
+					},
+					{
+						icon: '/static/vip/v5.png',
+						text: '获得专属会员身份标识'
+					},
+					{
+						icon: '/static/vip/v6.png',
+						text: '加快角色成长，获得更好陪伴'
+					}
+				],
+				plans: [{
+						tag: '轻松体验',
+						days: 7,
+						price: 1
+					},
+					{
+						tag: '热门选择',
+						days: 30,
+						price: 30
+					},
+					{
+						tag: '超值优惠',
+						days: 90,
+						price: 80
+					}
+				],
+				// 会员状态(后端 mall/mall_member/vip_status)
+				isVip: false,
+				vipExpireDate: '',
+				// 支付方式弹窗
+				payShow: false,
+				payClosing: false,
+				payChannel: 'wechat',
+				// 当前设备是否 iOS(非 iOS 不展示 Apple Pay)
+				isIos: false,
+				payOptions: [{
+						key: 'wechat',
+						name: '微信支付',
+						icon: '/static/pay/wechat_pay.png'
+					},
+					{
+						key: 'alipay',
+						name: '支付宝',
+						icon: '/static/pay/ali_pay.png'
+					},
+					{
+						key: 'apple',
+						name: 'Apple Pay',
+						icon: '/static/pay/apply_pay.png'
+					}
+				]
+			}
+		},
+		computed: {
+			payAmount() {
+				const plan = this.plans[this.planIndex] || {}
+				return Number(plan.price || 0).toFixed(2)
+			},
+			payDays() {
+				const plan = this.plans[this.planIndex] || {}
+				return plan.days || 0
+			},
+			// 展示的支付方式：非 iOS 设备剔除 Apple Pay
+			visiblePayOptions() {
+				return this.payOptions.filter(p => p.key !== 'apple' || this.isIos)
+			}
+		},
+		onShow() {
+			this.isIos = uni.getSystemInfoSync().platform === 'ios'
+			this.loadPlans()
+			this.loadVipStatus()
+		},
+		methods: {
+			toSrc,
+			// 会员套餐列表(失败时保留本地兜底数据)
+			async loadPlans() {
+				try {
+					const res = await request({
+						url: '/mall/mall_vip_plan/list',
+						method: 'GET'
+					})
+					if (Array.isArray(res) && res.length) {
+						this.plans = res.map(p => ({
+							id: p.id,
+							tag: p.tag || '',
+							days: p.days,
+							price: p.price
+						}))
+						this.planIndex = 0
+					}
+				} catch (e) {}
+			},
+			// 当前用户会员状态
+			async loadVipStatus() {
+				try {
+					const res = await request({
+						url: '/mall/mall_member/vip_status',
+						method: 'GET'
+					})
+					this.isVip = !!(res && res.isVip)
+					this.vipExpireDate = (res && res.expireDate) || ''
+				} catch (e) {}
+			},
+			onBack() {
+				uni.navigateBack()
+			},
+			onSubscribe() {
+				const plan = this.plans[this.planIndex]
+				if (this.isVip) {
+					uni.showToast({
+						title: `当前已是会员，${this.vipExpireDate} 到期`,
+						icon: 'none'
+					})
+					return
+				}
+				// 未登录先去登录
+				if (!useUserStore().isLogin) {
+					uni.navigateTo({
+						url: '/pages/login/login'
+					})
+					return
+				}
+				// 套餐为本地兜底数据(无真实ID)时不支持支付
+				if (!plan.id) {
+					uni.showToast({
+						title: '套餐未加载，请稍后再试',
+						icon: 'none'
+					})
+					return
+				}
+				// 打开选择支付方式弹窗
+				this.payShow = true
+			},
+			// 关闭弹窗：播放滑出动画后再隐藏
+			closePay() {
+				if (this.payClosing) return
+				this.payClosing = true
+				setTimeout(() => {
+					this.payShow = false
+					this.payClosing = false
+				}, 250)
+			},
+			async confirmPay() {
+				// 目前后端仅对接支付宝，其余渠道提示暂未开放
+				if (this.payChannel !== 'alipay') {
+					uni.showToast({
+						title: '该支付方式暂未开放',
+						icon: 'none'
+					})
+					return
+				}
+				this.closePay()
+				const plan = this.plans[this.planIndex]
+				// 订阅下单：返回支付宝收银台表单HTML
+				uni.showLoading({
+					title: '正在唤起支付'
+				})
+				try {
+					const res = await request({
+						url: '/mall/mall_vip_plan/subscribe',
+						data: {
+							planId: plan.id
+						}
+					})
+					this.launchAlipay(res && res.payBody)
+				} catch (e) {}
+				uni.hideLoading()
+			},
+			/**
+			 * H5 拉起支付宝：注入后端返回的收银台表单 HTML，自动提交跳转支付宝
+			 */
+			launchAlipay(payBody) {
+				// #ifdef H5
+				if (!payBody) {
+					uni.showToast({
+						title: '支付凭证为空',
+						icon: 'none'
+					})
+					return
+				}
+				const div = document.createElement('div')
+				div.innerHTML = payBody
+				document.body.appendChild(div)
+				const form = div.querySelector('form')
+				if (form) {
+					form.submit()
+				} else {
+					uni.showToast({
+						title: '支付凭证异常',
+						icon: 'none'
+					})
+				}
+				// #endif
+				// #ifndef H5
+				uni.showToast({
+					title: 'App端支付暂未开放',
+					icon: 'none'
+				})
+				// #endif
+			},
+			onAgreement(name) {
+				uni.showToast({
+					title: name + '（暂未开放）',
+					icon: 'none'
+				})
+			}
+		}
+	}
+</script>
+
+<style>
+	page {
+		background-color: #fffaf0;
+	}
+</style>
+
+<style scoped>
+	.page {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		background: linear-gradient(180deg, #ffedb3 0%, #fff8e6 34%, #fffaf0 100%);
+		color: #3a2c00;
+		font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
+			'Microsoft YaHei', sans-serif;
+	}
+
+	.status-bar {
+		height: var(--status-bar-height);
+		flex-shrink: 0;
+	}
+
+	/* 顶部导航 */
+	.nav {
+		flex-shrink: 0;
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 88rpx;
+		padding: 0 36rpx;
+	}
+
+	.back {
+		width: 64rpx;
+		height: 64rpx;
+		display: flex;
+		align-items: center;
+		justify-content: flex-start;
+	}
+
+	.back-ico {
+		font-size: 48rpx;
+		line-height: 1;
+		color: #3a2c00;
+	}
+
+	.nav-title {
+		position: absolute;
+		left: 0;
+		right: 0;
+		text-align: center;
+		font-size: 32rpx;
+		font-weight: 700;
+		color: #3a2c00;
+		pointer-events: none;
+	}
+
+	.nav-placeholder {
+		width: 64rpx;
+	}
+
+	.content {
+		padding: 16rpx 32rpx 0;
+	}
+
+	/* VIP 横幅 */
+	.vip-banner {
+		position: relative;
+		overflow: hidden;
+		border-radius: 32rpx;
+		box-shadow: 0 10rpx 24rpx rgba(245, 185, 64, 0.35);
+	}
+
+	.vip-bg {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.vip-banner-inner {
+		position: relative;
+		padding: 40rpx 44rpx 44rpx;
+	}
+
+	.vip-txt {
+		display: block;
+		font-size: 88rpx;
+		font-weight: 900;
+		font-style: italic;
+		letter-spacing: 4rpx;
+		color: #3a2c00;
+		line-height: 1.1;
+	}
+
+	.vip-desc {
+		display: block;
+		margin-top: 36rpx;
+		font-size: 26rpx;
+		color: #6b5414;
+	}
+
+	/* 分节标题 */
+	.section-title {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin: 44rpx 0 30rpx;
+	}
+
+	.section-title .line {
+		width: 56rpx;
+		height: 2rpx;
+		background-color: #d9c37f;
+		margin: 0 24rpx;
+	}
+
+	.section-txt {
+		font-size: 32rpx;
+		font-weight: 700;
+		color: #3a2c00;
+	}
+
+	/* 权益网格 */
+	.benefit-grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 20rpx;
+	}
+
+	.benefit {
+		width: 318rpx;
+		box-sizing: border-box;
+		background-color: #fffef8;
+		border-radius: 999rpx;
+		padding: 16rpx 24rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		box-shadow: 0 4rpx 12rpx rgba(217, 195, 127, 0.25);
+	}
+
+	.benefit-ico {
+		width: 64rpx;
+		height: 64rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.benefit-ico-img {
+		width: 64rpx;
+		height: 64rpx;
+	}
+
+	.benefit-txt {
+		margin-left: 16rpx;
+		font-size: 24rpx;
+		line-height: 1.4;
+		color: #4a3a10;
+	}
+
+	/* 续费会员 */
+	.renew-toggle {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin: 48rpx 0 28rpx;
+	}
+
+	.renew-txt {
+		font-size: 30rpx;
+		font-weight: 600;
+		color: #3a2c00;
+	}
+
+	.renew-arrow {
+		margin-left: 10rpx;
+		font-size: 28rpx;
+		color: #3a2c00;
+		transition: transform 0.2s;
+	}
+
+	.renew-arrow.open {
+		transform: rotate(180deg);
+	}
+
+	/* 套餐 */
+	.plans-scroll {
+		width: 100%;
+		white-space: nowrap;
+	}
+
+	.plans-row {
+		display: flex;
+		flex-direction: row;
+		gap: 20rpx;
+		padding: 8rpx 4rpx 16rpx;
+	}
+
+	.plan {
+		position: relative;
+		width: 216rpx;
+		flex-shrink: 0;
+		background-color: #ffffff;
+		border: 3rpx solid transparent;
+		border-radius: 24rpx;
+		padding: 56rpx 0 30rpx;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		box-shadow: 0 4rpx 14rpx rgba(217, 195, 127, 0.28);
+	}
+
+	.plan.active {
+		border-color: #f5b940;
+		background-color: #fff8e3;
+	}
+
+	.plan-tag {
+		position: absolute;
+		top: 0;
+		left: 0;
+		padding: 6rpx 18rpx;
+		border-radius: 24rpx 0 24rpx 0;
+		background: linear-gradient(120deg, #ffd75e, #f5a623);
+		font-size: 20rpx;
+		color: #3a2c00;
+		font-weight: 600;
+	}
+
+	.plan-days {
+		font-size: 30rpx;
+		color: #4a3a10;
+	}
+
+	.plan-price {
+		margin-top: 14rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: baseline;
+	}
+
+	.yen {
+		font-size: 28rpx;
+		font-weight: 700;
+		color: #3a2c00;
+	}
+
+	.num {
+		font-size: 48rpx;
+		font-weight: 800;
+		color: #3a2c00;
+		margin-left: 4rpx;
+	}
+
+	/* 立即订阅 */
+	.subscribe-btn {
+		margin-top: 40rpx;
+		height: 108rpx;
+		background-color: #131313;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.subscribe-hover {
+		opacity: 0.85;
+	}
+
+	.subscribe-txt {
+		font-size: 32rpx;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	/* 协议 */
+	.agreement {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: wrap;
+		margin: 30rpx 0 60rpx;
+	}
+
+	.agree-check {
+		margin-right: 8rpx;
+		display: flex;
+		align-items: center;
+	}
+
+	.agree-check-img {
+		width: 28rpx;
+		height: 28rpx;
+	}
+
+	.agree-txt {
+		font-size: 22rpx;
+		color: #8a7a4a;
+	}
+
+	.agree-link {
+		font-size: 22rpx;
+		color: #c98a12;
+	}
+
+	/* 选择支付方式弹窗 */
+	.pay-mask {
+		position: fixed;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		background-color: rgba(0, 0, 0, 0.4);
+		z-index: 998;
+		animation: payMaskIn 0.25s ease-out both;
+		touch-action: manipulation;
+	}
+
+	.pay-popup {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 999;
+		background-color: #ffffff;
+		border-radius: 32rpx 32rpx 0 0;
+		padding: 24rpx 44rpx calc(48rpx + env(safe-area-inset-bottom));
+		animation: payPopupIn 0.3s cubic-bezier(0.22, 0.8, 0.36, 1) both;
+	}
+
+	@keyframes payMaskIn {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
+	@keyframes payPopupIn {
+		from {
+			transform: translateY(100%);
+			opacity: 0.6;
+		}
+		to {
+			transform: translateY(0);
+			opacity: 1;
+		}
+	}
+
+	.pay-mask.closing {
+		animation: payMaskOut 0.25s ease-in both;
+	}
+
+	.pay-popup.closing {
+		animation: payPopupOut 0.25s ease-in both;
+	}
+
+	@keyframes payMaskOut {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes payPopupOut {
+		from {
+			transform: translateY(0);
+			opacity: 1;
+		}
+		to {
+			transform: translateY(100%);
+			opacity: 0.6;
+		}
+	}
+
+	.pay-close {
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: 50%;
+		background-color: #f2f2f4;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		touch-action: manipulation;
+	}
+
+	.pay-close-ico {
+		font-size: 26rpx;
+		color: #6f6f75;
+	}
+
+	.pay-amount-wrap {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 32rpx 0 40rpx;
+	}
+
+	.pay-amount {
+		font-size: 56rpx;
+		font-weight: 800;
+		color: #0b0b0c;
+	}
+
+	.pay-days {
+		margin-top: 8rpx;
+		font-size: 26rpx;
+		color: #9a9aa0;
+	}
+
+	.pay-list {
+		border-top: 1rpx solid #f2f2f4;
+		padding-top: 12rpx;
+		margin-bottom: 40rpx;
+	}
+
+	.pay-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		height: 104rpx;
+		/* 消除移动端浏览器点击 300ms 延迟 */
+		touch-action: manipulation;
+	}
+
+	.pay-item-left {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.pay-icon {
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: 50%;
+	}
+
+	.pay-name {
+		margin-left: 20rpx;
+		font-size: 30rpx;
+		color: #0b0b0c;
+	}
+
+	.pay-check {
+		width: 40rpx;
+		height: 40rpx;
+		border-radius: 50%;
+		border: 2rpx solid #d9d9de;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+	}
+
+	.pay-check.checked {
+		background-color: #0b0b0c;
+		border-color: #0b0b0c;
+	}
+
+	.pay-check-ico {
+		font-size: 24rpx;
+		color: #ffffff;
+	}
+
+	.pay-confirm {
+		margin-top: 0;
+		height: 108rpx;
+		background-color: #131313;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		touch-action: manipulation;
+	}
+
+	.pay-confirm-hover {
+		opacity: 0.85;
+	}
+
+	.pay-confirm-txt {
+		font-size: 32rpx;
+		font-weight: 600;
+		color: #ffffff;
+	}
+</style>
