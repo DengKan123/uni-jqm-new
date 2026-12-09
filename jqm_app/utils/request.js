@@ -6,7 +6,8 @@ import {
 	useUserStore
 } from '@/store/user.js'
 
-export const BASE_URL = 'http://localhost:6600'
+// 接口域名：从环境变量读取(.env.development / .env.production)，全局唯一配置点
+export const BASE_URL = process.env.VITE_API_BASE_URL || 'http://localhost:6600'
 
 export function request(options) {
 	const userStore = useUserStore()
