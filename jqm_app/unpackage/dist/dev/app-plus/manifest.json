@@ -8,7 +8,7 @@
   "name": "jqm_app",
   "version": {
     "name": "1.0.0",
-    "code": "100"
+    "code": 101
   },
   "description": "",
   "developer": {
@@ -84,6 +84,8 @@
           "<uses-feature android:name=\"android.hardware.camera.autofocus\"/>",
           "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
           "<uses-permission android:name=\"android.permission.CAMERA\"/>",
+          "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/>",
+          "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\"/>",
           "<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>",
           "<uses-permission android:name=\"android.permission.GET_ACCOUNTS\"/>",
           "<uses-permission android:name=\"android.permission.READ_PHONE_STATE\"/>",
@@ -98,7 +100,8 @@
       "apple": {
         "dSYMs": false,
         "privacyDescription": {
-          "NSMicrophoneUsageDescription": "用于语音转文字与 AI 语音通话"
+          "NSMicrophoneUsageDescription": "用于语音转文字与 AI 语音通话",
+          "NSLocationWhenInUseUsageDescription": "用于在发布动态时选择当前位置"
         }
       },
       "plugins": {

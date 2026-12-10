@@ -37,7 +37,7 @@
 				<image class="hangup-icon" src="/static/icon/phone.png" mode="aspectFit"></image>
 			</view>
 			<view class="ctrl" :class="{ off: !speaker }" hover-class="hover-dim" @click="toggleSpeaker">
-				<image class="speaker-icon" src="/static/community/Vector (5).png" mode="aspectFit"></image>
+				<image class="speaker-icon" src="/static/community/vector_5.png" mode="aspectFit"></image>
 			</view>
 		</view>
 

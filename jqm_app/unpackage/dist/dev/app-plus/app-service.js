@@ -31,7 +31,7 @@ if (uni.restoreGlobal) {
 }
 (function(vue) {
   "use strict";
-  const _imports_0$7 = "/static/icon/below-menu/live.png";
+  const _imports_0$8 = "/static/icon/below-menu/live.png";
   const _export_sfc = (sfc, props) => {
     const target = sfc.__vccOpts || sfc;
     for (const [key, val] of props) {
@@ -39,7 +39,7 @@ if (uni.restoreGlobal) {
     }
     return target;
   };
-  const _sfc_main$r = {
+  const _sfc_main$t = {
     name: "belowMenu",
     props: {
       current: {
@@ -58,7 +58,7 @@ if (uni.restoreGlobal) {
       }
     }
   };
-  function _sfc_render$q(_ctx, _cache, $props, $setup, $data, $options) {
+  function _sfc_render$s(_ctx, _cache, $props, $setup, $data, $options) {
     return vue.openBlock(), vue.createElementBlock("view", { class: "tab-wrap" }, [
       vue.createElementVNode("view", {
         class: "tab-item",
@@ -107,7 +107,7 @@ if (uni.restoreGlobal) {
         vue.createElementVNode("view", { class: "publish-icon" }, [
           vue.createElementVNode("image", {
             class: "publish-img",
-            src: _imports_0$7,
+            src: _imports_0$8,
             mode: "aspectFill"
           })
         ])
@@ -154,8 +154,8 @@ if (uni.restoreGlobal) {
       ])
     ]);
   }
-  const PagesComponentBelowMenu = /* @__PURE__ */ _export_sfc(_sfc_main$r, [["render", _sfc_render$q], ["__scopeId", "data-v-4eddcb6f"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/below-menu.vue"]]);
-  const _sfc_main$q = {
+  const PagesComponentBelowMenu = /* @__PURE__ */ _export_sfc(_sfc_main$t, [["render", _sfc_render$s], ["__scopeId", "data-v-4eddcb6f"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/below-menu.vue"]]);
+  const _sfc_main$s = {
     props: {
       imgList: {
         type: Array,
@@ -214,8 +214,10 @@ if (uni.restoreGlobal) {
       handleCardClick(item) {
         this.clearTimer();
         if (this.showList.length <= 3) {
+          let url = "/pages/web-human/web-human";
+          url = "/pages/my-igital-human/my-igital-human";
           uni.navigateTo({
-            url: "/pages/web-human/web-human"
+            url
           });
         } else {
           this.onStashAction();
@@ -281,7 +283,7 @@ if (uni.restoreGlobal) {
       }
     }
   };
-  function _sfc_render$p(_ctx, _cache, $props, $setup, $data, $options) {
+  function _sfc_render$r(_ctx, _cache, $props, $setup, $data, $options) {
     return vue.openBlock(), vue.createElementBlock("view", {
       class: "card-wrap",
       onClick: _cache[4] || (_cache[4] = (...args) => $options.handleWrapClick && $options.handleWrapClick(...args))
@@ -396,8 +398,8 @@ if (uni.restoreGlobal) {
       ])) : vue.createCommentVNode("v-if", true)
     ]);
   }
-  const PagesComponentCardSwiper = /* @__PURE__ */ _export_sfc(_sfc_main$q, [["render", _sfc_render$p], ["__scopeId", "data-v-21bd4446"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/card-swiper.vue"]]);
-  const _sfc_main$p = {
+  const PagesComponentCardSwiper = /* @__PURE__ */ _export_sfc(_sfc_main$s, [["render", _sfc_render$r], ["__scopeId", "data-v-21bd4446"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/card-swiper.vue"]]);
+  const _sfc_main$r = {
     props: {
       imgList: {
         type: Array,
@@ -417,6 +419,8 @@ if (uni.restoreGlobal) {
       }
     },
     data() {
+      let jumpUrl = "/pages/web-human/web-human";
+      jumpUrl = "/pages/my-igital-human/my-igital-human";
       return {
         allList: [],
         pos: 0,
@@ -432,7 +436,7 @@ if (uni.restoreGlobal) {
         unitPx: 320,
         speedThreshold: 0.35,
         downThreshold: 120,
-        jumpUrl: "/pages/web-human/web-human",
+        jumpUrl,
         isTabPage: false,
         selectCardIndex: 0,
         snapTimer: null,
@@ -720,7 +724,7 @@ if (uni.restoreGlobal) {
       }
     }
   };
-  function _sfc_render$o(_ctx, _cache, $props, $setup, $data, $options) {
+  function _sfc_render$q(_ctx, _cache, $props, $setup, $data, $options) {
     return vue.openBlock(), vue.createElementBlock(
       "view",
       {
@@ -922,7 +926,7 @@ if (uni.restoreGlobal) {
       /* CLASS */
     );
   }
-  const PagesComponentCardSwiperNew = /* @__PURE__ */ _export_sfc(_sfc_main$p, [["render", _sfc_render$o], ["__scopeId", "data-v-a1ff407c"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/card-swiper-new.vue"]]);
+  const PagesComponentCardSwiperNew = /* @__PURE__ */ _export_sfc(_sfc_main$r, [["render", _sfc_render$q], ["__scopeId", "data-v-a1ff407c"], ["__file", "D:/jqm-uni-app/jqm_app/pages/component/card-swiper-new.vue"]]);
   var isVue2 = false;
   function set(target, key, val) {
     if (Array.isArray(target)) {
@@ -2569,14 +2573,14 @@ This will fail in production if not fixed.`);
       }
     }
   });
-  const _imports_0$6 = "/static/top-nav-icon/menu.png";
-  const _imports_1$4 = "/static/top-nav-icon/rikalm.png";
-  const _imports_2 = "/static/top-nav-icon/info.png";
-  const _imports_3 = "/static/top-nav-icon/msg.png";
-  const _imports_4 = "/static/top-nav-icon/hand.png";
-  const _imports_5 = "/static/top-nav-icon/watch.png";
+  const _imports_0$7 = "/static/top-nav-icon/menu.png";
+  const _imports_1$5 = "/static/top-nav-icon/rikalm.png";
+  const _imports_2$1 = "/static/top-nav-icon/info.png";
+  const _imports_3$1 = "/static/top-nav-icon/msg.png";
+  const _imports_4$1 = "/static/top-nav-icon/hand.png";
+  const _imports_5$1 = "/static/top-nav-icon/watch.png";
   const _imports_6 = "/static/top-nav-icon/dl.png";
-  const _sfc_main$o = {
+  const _sfc_main$q = {
     components: {
       cardSwiper: PagesComponentCardSwiperNew,
       cardSwiperNew: PagesComponentCardSwiper,
@@ -2665,7 +2669,7 @@ This will fail in production if not fixed.`);
       }
     }
   };
-  function _sfc_render$n(_ctx, _cache, $props, $setup, $data, $options) {
+  function _sfc_render$p(_ctx, _cache, $props, $setup, $data, $options) {
     const _component_card_swiper = vue.resolveComponent("card-swiper");
     const _component_card_swiper_new = vue.resolveComponent("card-swiper-new");
     const _component_custom_tabbar = vue.resolveComponent("custom-tabbar");
@@ -2674,12 +2678,12 @@ This will fail in production if not fixed.`);
         vue.createElementVNode("view", { class: "header-left" }, [
           vue.createElementVNode("image", {
             class: "menu-img",
-            src: _imports_0$6,
+            src: _imports_0$7,
             mode: "aspectFit"
           }),
           vue.createElementVNode("image", {
             class: "logo-img",
-            src: _imports_1$4,
+            src: _imports_1$5,
             mode: "aspectFit"
           })
         ]),
@@ -2687,18 +2691,18 @@ This will fail in production if not fixed.`);
           vue.createElementVNode("view", { class: "bell-wrap" }, [
             vue.createElementVNode("image", {
               class: "bell-img",
-              src: _imports_2,
+              src: _imports_2$1,
               mode: "aspectFit"
             })
           ]),
           vue.createElementVNode("image", {
             class: "mail-img",
-            src: _imports_3,
+            src: _imports_3$1,
             mode: "aspectFit"
           }),
           vue.createElementVNode("image", {
             class: "avatar-img",
-            src: _imports_4,
+            src: _imports_4$1,
             mode: "aspectFill"
           })
         ])
@@ -2709,7 +2713,7 @@ This will fail in production if not fixed.`);
       }, [
         vue.createElementVNode("image", {
           class: "watch-icon",
-          src: _imports_5,
+          src: _imports_5$1,
           mode: "aspectFit"
         }),
         vue.createElementVNode("text", { class: "watch-text" }, "腕表已连接 | 90%"),
@@ -2732,9 +2736,9 @@ This will fail in production if not fixed.`);
       }, null, 8, ["current", "onChange"])
     ]);
   }
-  const PagesIndexIndex = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["render", _sfc_render$n], ["__scopeId", "data-v-1cf27b2a"], ["__file", "D:/jqm-uni-app/jqm_app/pages/index/index.vue"]]);
-  const _imports_0$5 = "/static/logo.png";
-  const _imports_1$3 = "/assets/img.5e05e91b.png";
+  const PagesIndexIndex = /* @__PURE__ */ _export_sfc(_sfc_main$q, [["render", _sfc_render$p], ["__scopeId", "data-v-1cf27b2a"], ["__file", "D:/jqm-uni-app/jqm_app/pages/index/index.vue"]]);
+  const _imports_0$6 = "/static/logo.png";
+  const _imports_1$4 = "/assets/img.5e05e91b.png";
   function detectSim() {
     return new Promise(async (resolve) => {
       resolve({
@@ -2843,7 +2847,7 @@ This will fail in production if not fixed.`);
   const SVG_SYNC = "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M18.5 9.5a6.5 6.5 0 0 0-12.4-1.9'/><path d='M5.5 14.5a6.5 6.5 0 0 0 12.4 1.9'/><path d='M18.6 4.4v3.4h-3.4M5.4 19.6v-3.4h3.4'/></svg>";
   const SVG_APPLE = "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='#ffffff'><path d='M16.3 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.6.8-3.3.8-.7 0-1.7-.8-2.8-.8-1.4 0-2.8.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.3-.9-2.3-3.1zM14.4 6.3c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2z'/></svg>";
   const toSrc$3 = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  const _sfc_main$n = {
+  const _sfc_main$p = {
     data() {
       return {
         step: "detect",
@@ -3095,13 +3099,13 @@ This will fail in production if not fixed.`);
       }
     }
   };
-  function _sfc_render$m(_ctx, _cache, $props, $setup, $data, $options) {
+  function _sfc_render$o(_ctx, _cache, $props, $setup, $data, $options) {
     return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
       vue.createElementVNode("view", { class: "status-bar" }),
       vue.createElementVNode("view", { class: "brand" }, [
         vue.createElementVNode("image", {
           class: "logo",
-          src: _imports_0$5,
+          src: _imports_0$6,
           mode: "aspectFit"
         }),
         vue.createElementVNode("text", { class: "slogan" }, "专属心灵栖息地")
@@ -3109,7 +3113,7 @@ This will fail in production if not fixed.`);
       vue.createElementVNode("view", { class: "panel" }, [
         vue.createElementVNode("image", {
           class: "panel-bg",
-          src: _imports_1$3,
+          src: _imports_1$4,
           mode: "scaleToFill"
         }),
         $data.step === "detect" ? (vue.openBlock(), vue.createElementBlock("view", {
@@ -3441,7 +3445,7 @@ This will fail in production if not fixed.`);
       ])) : vue.createCommentVNode("v-if", true)
     ]);
   }
-  const PagesLoginLogin = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["render", _sfc_render$m], ["__scopeId", "data-v-e4e4508d"], ["__file", "D:/jqm-uni-app/jqm_app/pages/login/login.vue"]]);
+  const PagesLoginLogin = /* @__PURE__ */ _export_sfc(_sfc_main$p, [["render", _sfc_render$o], ["__scopeId", "data-v-e4e4508d"], ["__file", "D:/jqm-uni-app/jqm_app/pages/login/login.vue"]]);
   function requireNativePlugin(name2) {
     return weex.requireModule(name2);
   }
@@ -3453,14 +3457,14 @@ This will fail in production if not fixed.`);
     }
   }
   const IMG = {
-    videoCover: "/static/community/Rectangle 34627072.png",
-    articleCover: "/static/community/Rectangle 34627072 (1).png",
-    aiCover: "/static/community/Rectangle 34627072 (2).png",
-    commentImage: "/static/community/Rectangle 34627085.png",
-    avatarWan: "/static/community/Ellipse 3.png",
-    avatarMiao: "/static/community/Ellipse 3431.png",
-    avatarYou: "/static/community/Ellipse 3432.png",
-    avatarZe: "/static/community/Ellipse 3430.png",
+    videoCover: "/static/community/cover_video.png",
+    articleCover: "/static/community/cover_article.png",
+    aiCover: "/static/community/cover_ai.png",
+    commentImage: "/static/community/comment_image.png",
+    avatarWan: "/static/community/avatar_xiaowan.png",
+    avatarMiao: "/static/community/avatar_miao.png",
+    avatarYou: "/static/community/avatar_xiaoyou.png",
+    avatarZe: "/static/community/avatar_aze.png",
     avatarMe: "/static/icon/avatar.png",
     cardPink: "/static/card/card2.png",
     cardGold: "/static/card/card4.png",
@@ -4011,6 +4015,72 @@ This will fail in production if not fixed.`);
       }
     });
   }
+  function searchCommunity(params = {}) {
+    return request$1({
+      url: "/community/search",
+      data: {
+        keyword: params.keyword || "",
+        page: params.page || 1,
+        size: params.size || 20
+      }
+    });
+  }
+  function getTopics(params = {}) {
+    return request$1({
+      url: "/community/topics",
+      data: {
+        keyword: params.keyword || "",
+        limit: params.limit || 30
+      }
+    });
+  }
+  function createTopic(params = {}) {
+    return request$1({
+      url: "/community/topics",
+      method: "POST",
+      data: {
+        name: params.name,
+        description: params.description || ""
+      }
+    });
+  }
+  function publishPost(params = {}) {
+    return request$1({
+      url: "/community/posts",
+      method: "POST",
+      data: params
+    });
+  }
+  function uploadCommunityFile(params = {}) {
+    const token = uni.getStorageSync("token");
+    return new Promise((resolve, reject) => {
+      uni.uploadFile({
+        url: BASE_URL$1 + "/community/upload",
+        filePath: params.filePath,
+        name: "file",
+        formData: {
+          type: params.type || "image"
+        },
+        header: token ? {
+          Authorization: "Bearer " + token
+        } : {},
+        success: (res) => {
+          let body = {};
+          try {
+            body = JSON.parse(res.data || "{}");
+          } catch (e) {
+            body = {};
+          }
+          if (res.statusCode !== 200 || body.code !== void 0 && body.code !== 0 && body.code !== 200) {
+            reject(new Error(body.message || "上传失败"));
+            return;
+          }
+          resolve(body.data !== void 0 ? body.data : body);
+        },
+        fail: (err) => reject(new Error(err && err.errMsg || "上传失败"))
+      });
+    });
+  }
   function formatCount(value) {
     const num = Number(value) || 0;
     if (num >= 1e4) {
@@ -4032,7 +4102,16 @@ This will fail in production if not fixed.`);
     article: "/pages/community/article-detail?id=",
     ai: "/pages/community/ai-chat?id="
   };
-  const _sfc_main$m = {
+  const THUMB_MAP = {
+    "/static/community/cover_video.png": "/static/community/thumb_cover_video.jpg",
+    "/static/community/cover_article.png": "/static/community/thumb_cover_article.jpg",
+    "/static/community/cover_ai.png": "/static/community/thumb_cover_ai.jpg",
+    "/static/card/card2.png": "/static/card/thumb_card2.jpg",
+    "/static/card/card4.png": "/static/card/thumb_card4.jpg",
+    "/static/card/card6.png": "/static/card/thumb_card6.jpg"
+  };
+  const FEED_CACHE_PREFIX = "community_feed_cache_v3_";
+  const _sfc_main$o = {
     components: {
       customTabbar: PagesComponentBelowMenu
     },
@@ -4041,16 +4120,30 @@ This will fail in production if not fixed.`);
         globalTab: 1,
         activeTab: 1,
         list: [],
-        loading: true
+        loading: true,
+        lastFetchAt: 0
       };
     },
     onLoad() {
+      const cached = this.readCache(this.activeTab);
+      if (cached.length) {
+        this.list = cached;
+        this.loading = false;
+        this.fetchFeed(true);
+        return;
+      }
       this.fetchFeed();
     },
     onShow() {
       this.globalTab = getApp().globalData.activeTab;
-      if (!this.loading)
+      if (uni.getStorageSync("community_need_refresh")) {
+        uni.removeStorageSync("community_need_refresh");
         this.fetchFeed(true);
+        return;
+      }
+      if (!this.loading && Date.now() - this.lastFetchAt > 2e3) {
+        this.fetchFeed(true);
+      }
     },
     computed: {
       columns() {
@@ -4066,8 +4159,34 @@ This will fail in production if not fixed.`);
       }
     },
     methods: {
+      cacheKey(tab) {
+        return FEED_CACHE_PREFIX + (tab === 0 ? "follow" : "recommend");
+      },
+      readCache(tab) {
+        try {
+          const data = uni.getStorageSync(this.cacheKey(tab));
+          if (data && Array.isArray(data.list) && data.list.length) {
+            return data.list;
+          }
+        } catch (e) {
+        }
+        return [];
+      },
+      saveCache(tab) {
+        try {
+          uni.setStorageSync(this.cacheKey(tab), {
+            list: this.list,
+            time: Date.now()
+          });
+        } catch (e) {
+        }
+      },
+      cardCover(item) {
+        return THUMB_MAP[item.cover] || item.cover;
+      },
       fetchFeed(silent = false) {
         const tab = this.activeTab;
+        this.lastFetchAt = Date.now();
         if (!silent)
           this.loading = true;
         getFeed({
@@ -4075,12 +4194,27 @@ This will fail in production if not fixed.`);
         }).then((res) => {
           if (tab !== this.activeTab)
             return;
-          this.list = res && res.list || [];
+          const incoming = res && res.list || [];
+          if (silent && this.list.length) {
+            const oldMap = new Map(this.list.map((item) => [item.id, item]));
+            this.list = incoming.map((item) => {
+              const old = oldMap.get(item.id);
+              if (!old)
+                return item;
+              Object.assign(old, item);
+              return old;
+            });
+          } else {
+            this.list = incoming;
+          }
+          this.saveCache(tab);
         }).catch((err) => {
-          uni.showToast({
-            title: err && err.message || "社区加载失败",
-            icon: "none"
-          });
+          if (!silent || !this.list.length) {
+            uni.showToast({
+              title: err && err.message || "社区加载失败",
+              icon: "none"
+            });
+          }
         }).then(() => {
           if (tab !== this.activeTab)
             return;
@@ -4094,10 +4228,26 @@ This will fail in production if not fixed.`);
         if (this.activeTab === index)
           return;
         this.activeTab = index;
+        const cached = this.readCache(index);
+        if (cached.length) {
+          this.list = cached;
+          this.loading = false;
+          this.fetchFeed(true);
+          return;
+        }
+        this.list = [];
+        this.loading = true;
         this.fetchFeed();
       },
       onSearch() {
-        formatAppLog("log", "at pages/community/community.vue:136", "点击搜索");
+        uni.navigateTo({
+          url: "/pages/community/search"
+        });
+      },
+      onPublish() {
+        uni.navigateTo({
+          url: "/pages/community/publish"
+        });
       },
       onCardClick(item) {
         const route = ROUTES[item.type];
@@ -4150,20 +4300,20 @@ This will fail in production if not fixed.`);
         if (index === 0) {
           uni.reLaunch({
             url: "/pages/index/index",
-            success: () => formatAppLog("log", "at pages/community/community.vue:190", "跳首页成功"),
-            fail: (err) => formatAppLog("error", "at pages/community/community.vue:191", "跳转首页失败：", err)
+            success: () => formatAppLog("log", "at pages/community/community.vue:279", "跳首页成功"),
+            fail: (err) => formatAppLog("error", "at pages/community/community.vue:280", "跳转首页失败：", err)
           });
         } else if (index === 1) {
           uni.pageScrollTo({
             scrollTop: 0
           });
         } else if (index === 3) {
-          formatAppLog("log", "at pages/community/community.vue:198", "商城，暂未开发");
+          formatAppLog("log", "at pages/community/community.vue:287", "商城，暂未开发");
         }
       }
     }
   };
-  function _sfc_render$l(_ctx, _cache, $props, $setup, $data, $options) {
+  function _sfc_render$n(_ctx, _cache, $props, $setup, $data, $options) {
     const _component_custom_tabbar = vue.resolveComponent("custom-tabbar");
     return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
       vue.createElementVNode("view", { class: "status-bar-placeholder" }),
@@ -4179,31 +4329,41 @@ This will fail in production if not fixed.`);
           vue.createElementVNode("text", { class: "search-placeholder" }, "搜索感兴趣的内容")
         ])
       ]),
-      vue.createElementVNode("view", { class: "tabs" }, [
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 0 }]),
-            onClick: _cache[1] || (_cache[1] = ($event) => $options.switchTab(0))
-          },
-          [
-            vue.createElementVNode("text", null, "关注")
-          ],
-          2
-          /* CLASS */
-        ),
-        vue.createElementVNode(
-          "view",
-          {
-            class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 1 }]),
-            onClick: _cache[2] || (_cache[2] = ($event) => $options.switchTab(1))
-          },
-          [
-            vue.createElementVNode("text", null, "推荐")
-          ],
-          2
-          /* CLASS */
-        )
+      vue.createElementVNode("view", { class: "tabs-row" }, [
+        vue.createElementVNode("view", { class: "tabs" }, [
+          vue.createElementVNode(
+            "view",
+            {
+              class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 0 }]),
+              onClick: _cache[1] || (_cache[1] = ($event) => $options.switchTab(0))
+            },
+            [
+              vue.createElementVNode("text", null, "关注")
+            ],
+            2
+            /* CLASS */
+          ),
+          vue.createElementVNode(
+            "view",
+            {
+              class: vue.normalizeClass(["tab-item", { active: $data.activeTab === 1 }]),
+              onClick: _cache[2] || (_cache[2] = ($event) => $options.switchTab(1))
+            },
+            [
+              vue.createElementVNode("text", null, "推荐")
+            ],
+            2
+            /* CLASS */
+          )
+        ]),
+        vue.createElementVNode("view", {
+          class: "publish-entry",
+          "hover-class": "hover-dim",
+          onClick: _cache[3] || (_cache[3] = (...args) => $options.onPublish && $options.onPublish(...args))
+        }, [
+          vue.createElementVNode("text", { class: "publish-plus" }, "+"),
+          vue.createElementVNode("text", { class: "publish-text" }, "发布动态")
+        ])
       ]),
       $data.loading ? (vue.openBlock(), vue.createElementBlock("view", {
         key: 0,
@@ -4239,7 +4399,7 @@ This will fail in production if not fixed.`);
                     vue.createElementVNode("view", { class: "card-cover" }, [
                       vue.createElementVNode("image", {
                         class: "cover-img",
-                        src: item.cover,
+                        src: $options.cardCover(item),
                         mode: "aspectFill"
                       }, null, 8, ["src"]),
                       vue.createElementVNode(
@@ -4329,7 +4489,1022 @@ This will fail in production if not fixed.`);
       }, null, 8, ["current", "onChange"])
     ]);
   }
-  const PagesCommunityCommunity = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["render", _sfc_render$l], ["__scopeId", "data-v-a6ef5318"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/community.vue"]]);
+  const PagesCommunityCommunity = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["render", _sfc_render$n], ["__scopeId", "data-v-a6ef5318"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/community.vue"]]);
+  const HISTORY_KEY = "community_search_history";
+  const _sfc_main$n = {
+    data() {
+      return {
+        keyword: "",
+        lastKeyword: "",
+        autoFocus: true,
+        searched: false,
+        loading: false,
+        history: [],
+        hotTopics: [],
+        result: {
+          list: [],
+          total: 0,
+          relatedKeywords: [],
+          risk: false,
+          riskMessage: ""
+        }
+      };
+    },
+    computed: {
+      columns() {
+        const left = [];
+        const right = [];
+        (this.result.list || []).forEach((item, index) => {
+          if (index % 2 === 0)
+            left.push(item);
+          else
+            right.push(item);
+        });
+        return [left, right];
+      }
+    },
+    onLoad(options = {}) {
+      this.history = uni.getStorageSync(HISTORY_KEY) || [];
+      if (options.keyword) {
+        this.keyword = decodeURIComponent(options.keyword);
+        this.$nextTick(() => this.runSearch());
+      }
+      getTopics({ limit: 12 }).then((list) => {
+        this.hotTopics = list || [];
+      }).catch(() => {
+      });
+    },
+    methods: {
+      formatLikes(value) {
+        return formatCount(value);
+      },
+      runSearch(word) {
+        const text = String(word || this.keyword || "").trim();
+        if (!text)
+          return;
+        this.keyword = text;
+        this.lastKeyword = text;
+        this.searched = true;
+        this.loading = true;
+        this.saveHistory(text);
+        searchCommunity({
+          keyword: text,
+          page: 1,
+          size: 30
+        }).then((res) => {
+          this.result = Object.assign({
+            list: [],
+            total: 0,
+            relatedKeywords: [],
+            risk: false,
+            riskMessage: ""
+          }, res || {});
+        }).catch((err) => {
+          this.result = {
+            list: [],
+            total: 0,
+            relatedKeywords: [],
+            risk: false,
+            riskMessage: ""
+          };
+          uni.showToast({
+            title: err && err.message || "搜索失败",
+            icon: "none"
+          });
+        }).then(() => {
+          this.loading = false;
+        });
+      },
+      saveHistory(word) {
+        const list = [word].concat((this.history || []).filter((item) => item !== word)).slice(0, 8);
+        this.history = list;
+        uni.setStorageSync(HISTORY_KEY, list);
+      },
+      clearHistory() {
+        this.history = [];
+        uni.removeStorageSync(HISTORY_KEY);
+      },
+      clearKeyword() {
+        this.keyword = "";
+        this.searched = false;
+      },
+      openPost(item) {
+        const routes = {
+          video: "/pages/community/video-detail?id=",
+          article: "/pages/community/article-detail?id=",
+          ai: "/pages/community/ai-chat?id="
+        };
+        const route = routes[item.type];
+        if (!route)
+          return;
+        const id = item.type === "ai" ? item.characterId : item.id;
+        uni.navigateTo({
+          url: route + encodeURIComponent(id)
+        });
+      },
+      goBack() {
+        const pages = getCurrentPages();
+        if (pages && pages.length > 1) {
+          uni.navigateBack({
+            delta: 1
+          });
+          return;
+        }
+        uni.reLaunch({
+          url: "/pages/community/community"
+        });
+      }
+    }
+  };
+  function _sfc_render$m(_ctx, _cache, $props, $setup, $data, $options) {
+    return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
+      vue.createElementVNode("view", { class: "status-bar-placeholder" }),
+      vue.createElementVNode("view", { class: "nav" }, [
+        vue.createElementVNode("view", {
+          class: "back",
+          "hover-class": "hover-dim",
+          onClick: _cache[0] || (_cache[0] = (...args) => $options.goBack && $options.goBack(...args))
+        }, [
+          vue.createElementVNode("view", { class: "back-arrow" })
+        ]),
+        vue.createElementVNode("view", { class: "search-box" }, [
+          vue.createElementVNode("text", { class: "search-icon" }, "⌕"),
+          vue.withDirectives(vue.createElementVNode("input", {
+            class: "search-input",
+            "onUpdate:modelValue": _cache[1] || (_cache[1] = ($event) => $data.keyword = $event),
+            focus: $data.autoFocus,
+            "confirm-type": "search",
+            placeholder: "搜索感兴趣的内容",
+            "placeholder-class": "search-ph",
+            onConfirm: _cache[2] || (_cache[2] = ($event) => $options.runSearch())
+          }, null, 40, ["focus"]), [
+            [vue.vModelText, $data.keyword]
+          ]),
+          $data.keyword ? (vue.openBlock(), vue.createElementBlock("text", {
+            key: 0,
+            class: "clear",
+            onClick: _cache[3] || (_cache[3] = (...args) => $options.clearKeyword && $options.clearKeyword(...args))
+          }, "×")) : vue.createCommentVNode("v-if", true)
+        ]),
+        vue.createElementVNode("text", {
+          class: "cancel",
+          onClick: _cache[4] || (_cache[4] = (...args) => $options.goBack && $options.goBack(...args))
+        }, "取消")
+      ]),
+      !$data.searched ? (vue.openBlock(), vue.createElementBlock("view", {
+        key: 0,
+        class: "start-panel"
+      }, [
+        $data.history.length ? (vue.openBlock(), vue.createElementBlock("view", {
+          key: 0,
+          class: "block"
+        }, [
+          vue.createElementVNode("view", { class: "block-head" }, [
+            vue.createElementVNode("text", { class: "block-title" }, "最近搜索"),
+            vue.createElementVNode("text", {
+              class: "block-action",
+              onClick: _cache[5] || (_cache[5] = (...args) => $options.clearHistory && $options.clearHistory(...args))
+            }, "清空")
+          ]),
+          vue.createElementVNode("view", { class: "chips" }, [
+            (vue.openBlock(true), vue.createElementBlock(
+              vue.Fragment,
+              null,
+              vue.renderList($data.history, (item) => {
+                return vue.openBlock(), vue.createElementBlock("view", {
+                  key: item,
+                  class: "chip",
+                  onClick: ($event) => $options.runSearch(item)
+                }, [
+                  vue.createElementVNode(
+                    "text",
+                    { class: "chip-text" },
+                    vue.toDisplayString(item),
+                    1
+                    /* TEXT */
+                  )
+                ], 8, ["onClick"]);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            ))
+          ])
+        ])) : vue.createCommentVNode("v-if", true),
+        vue.createElementVNode("view", { class: "block" }, [
+          vue.createElementVNode("view", { class: "block-head" }, [
+            vue.createElementVNode("text", { class: "block-title" }, "热门话题")
+          ]),
+          vue.createElementVNode("view", { class: "chips" }, [
+            (vue.openBlock(true), vue.createElementBlock(
+              vue.Fragment,
+              null,
+              vue.renderList($data.hotTopics, (item) => {
+                return vue.openBlock(), vue.createElementBlock("view", {
+                  key: item.id,
+                  class: "chip hot",
+                  onClick: ($event) => $options.runSearch(item.name)
+                }, [
+                  vue.createElementVNode(
+                    "text",
+                    { class: "chip-text" },
+                    "# " + vue.toDisplayString(item.name),
+                    1
+                    /* TEXT */
+                  )
+                ], 8, ["onClick"]);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            ))
+          ])
+        ])
+      ])) : (vue.openBlock(), vue.createElementBlock("view", {
+        key: 1,
+        class: "result-panel"
+      }, [
+        $data.loading ? (vue.openBlock(), vue.createElementBlock("view", {
+          key: 0,
+          class: "state"
+        }, [
+          vue.createElementVNode("text", { class: "state-text" }, "搜索中…")
+        ])) : $data.result.risk ? (vue.openBlock(), vue.createElementBlock("view", {
+          key: 1,
+          class: "risk-card"
+        }, [
+          vue.createElementVNode("text", { class: "risk-icon" }, "!"),
+          vue.createElementVNode("view", { class: "risk-body" }, [
+            vue.createElementVNode("text", { class: "risk-title" }, "该搜索词存在风险"),
+            vue.createElementVNode(
+              "text",
+              { class: "risk-text" },
+              vue.toDisplayString($data.result.riskMessage || "该搜索词可能涉及违规或限制内容，请更换关键词后再试"),
+              1
+              /* TEXT */
+            )
+          ])
+        ])) : (vue.openBlock(), vue.createElementBlock(
+          vue.Fragment,
+          { key: 2 },
+          [
+            $data.result.list && $data.result.list.length ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 0,
+              class: "result-head"
+            }, [
+              vue.createElementVNode(
+                "text",
+                { class: "result-count" },
+                "为你找到 " + vue.toDisplayString($data.result.total) + " 条内容",
+                1
+                /* TEXT */
+              )
+            ])) : vue.createCommentVNode("v-if", true),
+            $data.result.list && $data.result.list.length ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 1,
+              class: "card-list"
+            }, [
+              (vue.openBlock(true), vue.createElementBlock(
+                vue.Fragment,
+                null,
+                vue.renderList($options.columns, (col, colIndex) => {
+                  return vue.openBlock(), vue.createElementBlock("view", {
+                    class: "card-col",
+                    key: colIndex
+                  }, [
+                    (vue.openBlock(true), vue.createElementBlock(
+                      vue.Fragment,
+                      null,
+                      vue.renderList(col, (item) => {
+                        return vue.openBlock(), vue.createElementBlock("view", {
+                          class: "card",
+                          key: item.id,
+                          onClick: ($event) => $options.openPost(item)
+                        }, [
+                          vue.createElementVNode("view", { class: "card-cover" }, [
+                            vue.createElementVNode("image", {
+                              class: "cover-img",
+                              src: item.cover,
+                              mode: "aspectFill"
+                            }, null, 8, ["src"]),
+                            vue.createElementVNode(
+                              "view",
+                              {
+                                class: vue.normalizeClass(["badge", "badge-" + item.type])
+                              },
+                              [
+                                vue.createElementVNode(
+                                  "text",
+                                  { class: "badge-text" },
+                                  vue.toDisplayString(item.type === "video" ? "视频" : item.type === "ai" ? "AI" : "图文"),
+                                  1
+                                  /* TEXT */
+                                )
+                              ],
+                              2
+                              /* CLASS */
+                            )
+                          ]),
+                          vue.createElementVNode("view", { class: "card-body" }, [
+                            vue.createElementVNode(
+                              "text",
+                              { class: "card-title" },
+                              vue.toDisplayString(item.title),
+                              1
+                              /* TEXT */
+                            ),
+                            vue.createElementVNode("view", { class: "card-footer" }, [
+                              vue.createElementVNode("view", { class: "author" }, [
+                                vue.createElementVNode("image", {
+                                  class: "author-avatar",
+                                  src: item.author.avatar,
+                                  mode: "aspectFill"
+                                }, null, 8, ["src"]),
+                                vue.createElementVNode(
+                                  "text",
+                                  { class: "author-name" },
+                                  vue.toDisplayString(item.author.name),
+                                  1
+                                  /* TEXT */
+                                )
+                              ]),
+                              vue.createElementVNode(
+                                "text",
+                                { class: "like-num" },
+                                "♥ " + vue.toDisplayString($options.formatLikes(item.stats.likes)),
+                                1
+                                /* TEXT */
+                              )
+                            ])
+                          ])
+                        ], 8, ["onClick"]);
+                      }),
+                      128
+                      /* KEYED_FRAGMENT */
+                    ))
+                  ]);
+                }),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ])) : (vue.openBlock(), vue.createElementBlock("view", {
+              key: 2,
+              class: "empty"
+            }, [
+              vue.createElementVNode(
+                "text",
+                { class: "empty-title" },
+                "没有找到「" + vue.toDisplayString($data.lastKeyword) + "」相关内容",
+                1
+                /* TEXT */
+              ),
+              vue.createElementVNode("text", { class: "empty-tip" }, "换个关键词试试，或看看这些相关内容"),
+              vue.createElementVNode("view", { class: "chips center" }, [
+                (vue.openBlock(true), vue.createElementBlock(
+                  vue.Fragment,
+                  null,
+                  vue.renderList($data.result.relatedKeywords, (item) => {
+                    return vue.openBlock(), vue.createElementBlock("view", {
+                      key: item,
+                      class: "chip",
+                      onClick: ($event) => $options.runSearch(item)
+                    }, [
+                      vue.createElementVNode(
+                        "text",
+                        { class: "chip-text" },
+                        "# " + vue.toDisplayString(item),
+                        1
+                        /* TEXT */
+                      )
+                    ], 8, ["onClick"]);
+                  }),
+                  128
+                  /* KEYED_FRAGMENT */
+                ))
+              ])
+            ]))
+          ],
+          64
+          /* STABLE_FRAGMENT */
+        ))
+      ]))
+    ]);
+  }
+  const PagesCommunitySearch = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["render", _sfc_render$m], ["__scopeId", "data-v-2fba6a82"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/search.vue"]]);
+  const _sfc_main$m = {
+    data() {
+      return {
+        title: "",
+        content: "",
+        mediaType: "image",
+        images: [],
+        video: null,
+        topics: [],
+        selectedTopics: [],
+        topicPickerVisible: false,
+        topicKeyword: "",
+        location: "",
+        publishing: false,
+        topicSearchTimer: null
+      };
+    },
+    watch: {
+      topicKeyword(value) {
+        if (this.topicSearchTimer)
+          clearTimeout(this.topicSearchTimer);
+        const keyword = String(value || "").trim();
+        if (!keyword)
+          return;
+        this.topicSearchTimer = setTimeout(() => {
+          getTopics({ keyword, limit: 30 }).catch(() => {
+          });
+        }, 500);
+      }
+    },
+    computed: {
+      canAddMedia() {
+        if (this.mediaType === "video")
+          return !this.video;
+        return this.images.length < 9;
+      },
+      filteredTopics() {
+        const keyword = (this.topicKeyword || "").trim();
+        if (!keyword)
+          return this.topics.slice(0, 10);
+        return this.topics.filter((item) => item.name.includes(keyword));
+      }
+    },
+    onLoad() {
+      this.loadTopics();
+    },
+    onUnload() {
+      if (this.topicSearchTimer)
+        clearTimeout(this.topicSearchTimer);
+    },
+    methods: {
+      loadTopics() {
+        getTopics({ limit: 50 }).then((list) => {
+          this.topics = list || [];
+          if (!this.selectedTopics.length && this.topics.length) {
+            const preferred = this.topics.find((item) => item.name === "最近时刻") || this.topics[0];
+            this.selectedTopics = [preferred];
+          }
+        }).catch(() => {
+        });
+      },
+      chooseMedia() {
+        uni.showActionSheet({
+          itemList: ["选择图片", "选择视频"],
+          success: (res) => {
+            if (res.tapIndex === 0)
+              this.chooseImages();
+            else
+              this.chooseVideo();
+          }
+        });
+      },
+      chooseImages() {
+        const go = () => {
+          uni.chooseImage({
+            count: Math.max(1, 9 - this.images.length),
+            sizeType: ["compressed"],
+            sourceType: ["album", "camera"],
+            success: (res) => {
+              const paths = res.tempFilePaths || [];
+              this.images = this.images.concat(paths.map((path) => ({
+                path
+              }))).slice(0, 9);
+              this.mediaType = "image";
+            }
+          });
+        };
+        if (this.video) {
+          uni.showModal({
+            title: "切换为图片",
+            content: "图片和视频只能发布一种，切换后会移除已选视频。",
+            success: (res) => {
+              if (res.confirm) {
+                this.video = null;
+                go();
+              }
+            }
+          });
+          return;
+        }
+        go();
+      },
+      chooseVideo() {
+        const go = () => {
+          uni.chooseVideo({
+            sourceType: ["album", "camera"],
+            compressed: true,
+            maxDuration: 60,
+            success: (res) => {
+              this.video = {
+                path: res.tempFilePath,
+                thumb: res.thumbTempFilePath || ""
+              };
+              this.mediaType = "video";
+            }
+          });
+        };
+        if (this.images.length) {
+          uni.showModal({
+            title: "切换为视频",
+            content: "图片和视频只能发布一种，切换后会移除已选图片。",
+            success: (res) => {
+              if (res.confirm) {
+                this.images = [];
+                go();
+              }
+            }
+          });
+          return;
+        }
+        go();
+      },
+      removeImage(index) {
+        this.images.splice(index, 1);
+      },
+      removeVideo() {
+        this.video = null;
+      },
+      openTopicPicker() {
+        this.topicKeyword = "";
+        this.topicPickerVisible = true;
+        this.loadTopics();
+      },
+      closeTopicPicker() {
+        this.topicPickerVisible = false;
+      },
+      filterTopics() {
+      },
+      selectTopic(item) {
+        this.toggleTopic(item);
+      },
+      isSelected(item) {
+        return this.selectedTopics.some((topic) => topic.id === item.id);
+      },
+      toggleTopic(item) {
+        if (this.isSelected(item)) {
+          this.removeTopic(item);
+          return;
+        }
+        if (this.selectedTopics.length >= 5) {
+          uni.showToast({
+            title: "最多添加 5 个话题",
+            icon: "none"
+          });
+          return;
+        }
+        this.selectedTopics.push(item);
+      },
+      removeTopic(item) {
+        this.selectedTopics = this.selectedTopics.filter((topic) => topic.id !== item.id);
+      },
+      createFromSearch() {
+        const name2 = (this.topicKeyword || "").trim().replace(/^#+/, "");
+        if (!name2)
+          return;
+        createTopic({
+          name: name2
+        }).then((topic) => {
+          const exists = this.topics.find((item) => item.id === topic.id);
+          if (!exists)
+            this.topics.unshift(topic);
+          if (!this.isSelected(topic)) {
+            if (this.selectedTopics.length >= 5) {
+              uni.showToast({
+                title: "最多添加 5 个话题",
+                icon: "none"
+              });
+              return;
+            }
+            this.selectedTopics.push(topic);
+          }
+          this.topicKeyword = "";
+          uni.showToast({
+            title: "话题已添加",
+            icon: "none"
+          });
+        }).catch((err) => {
+          uni.showToast({
+            title: err && err.message || "创建话题失败",
+            icon: "none"
+          });
+        });
+      },
+      chooseLocation() {
+        uni.chooseLocation({
+          success: (res) => {
+            this.location = res.name || res.address || "";
+          },
+          fail: () => {
+            uni.showToast({
+              title: "当前环境无法打开地图，请稍后再试",
+              icon: "none"
+            });
+          }
+        });
+      },
+      validate() {
+        if (!this.title.trim())
+          return "请填写标题";
+        if (!this.content.trim())
+          return "请填写正文";
+        if (this.mediaType === "video" && !this.video)
+          return "请选择视频";
+        if (this.mediaType === "image" && !this.images.length)
+          return "请至少选择一张图片";
+        return "";
+      },
+      async submit() {
+        if (this.publishing)
+          return;
+        const error = this.validate();
+        if (error) {
+          uni.showToast({
+            title: error,
+            icon: "none"
+          });
+          return;
+        }
+        this.publishing = true;
+        uni.showLoading({
+          title: "上传中…",
+          mask: true
+        });
+        try {
+          let mediaUrls = [];
+          let videoUrl = "";
+          let coverUrl = "";
+          if (this.mediaType === "video") {
+            const videoRes = await uploadCommunityFile({
+              filePath: this.video.path,
+              type: "video"
+            });
+            videoUrl = videoRes.url;
+            if (this.video.thumb) {
+              const coverRes = await uploadCommunityFile({
+                filePath: this.video.thumb,
+                type: "image"
+              });
+              coverUrl = coverRes.url;
+            } else {
+              coverUrl = videoUrl;
+            }
+          } else {
+            for (const item of this.images) {
+              const res = await uploadCommunityFile({
+                filePath: item.path,
+                type: "image"
+              });
+              mediaUrls.push(res.url);
+            }
+            coverUrl = mediaUrls[0] || "";
+          }
+          uni.showLoading({
+            title: "发布中…",
+            mask: true
+          });
+          await publishPost({
+            title: this.title.trim(),
+            content: this.content.trim(),
+            mediaType: this.mediaType,
+            mediaUrls,
+            videoUrl,
+            coverUrl,
+            topicId: this.selectedTopics.length ? this.selectedTopics[0].id : null,
+            topicName: this.selectedTopics.length ? this.selectedTopics[0].name : "",
+            topicIds: this.selectedTopics.map((item) => item.id),
+            topicNames: this.selectedTopics.map((item) => item.name),
+            location: this.location
+          });
+          uni.hideLoading();
+          uni.setStorageSync("community_need_refresh", "1");
+          uni.showToast({
+            title: "发布成功",
+            icon: "success"
+          });
+          setTimeout(() => {
+            uni.navigateBack({
+              delta: 1
+            });
+          }, 700);
+        } catch (e) {
+          uni.hideLoading();
+          uni.showToast({
+            title: e && e.message || "发布失败",
+            icon: "none"
+          });
+        } finally {
+          this.publishing = false;
+        }
+      },
+      goBack() {
+        uni.navigateBack({
+          delta: 1
+        });
+      }
+    }
+  };
+  function _sfc_render$l(_ctx, _cache, $props, $setup, $data, $options) {
+    return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
+      vue.createElementVNode("view", { class: "status-bar-placeholder" }),
+      vue.createElementVNode("view", { class: "nav" }, [
+        vue.createElementVNode("view", {
+          class: "back",
+          "hover-class": "hover-dim",
+          onClick: _cache[0] || (_cache[0] = (...args) => $options.goBack && $options.goBack(...args))
+        }, [
+          vue.createElementVNode("view", { class: "back-arrow" })
+        ]),
+        vue.createElementVNode("text", { class: "nav-title" }, "发布"),
+        vue.createElementVNode("view", { class: "nav-space" })
+      ]),
+      vue.createElementVNode("scroll-view", {
+        class: "scroll",
+        "scroll-y": ""
+      }, [
+        vue.createElementVNode("view", { class: "editor-card" }, [
+          vue.withDirectives(vue.createElementVNode(
+            "input",
+            {
+              class: "title-input",
+              "onUpdate:modelValue": _cache[1] || (_cache[1] = ($event) => $data.title = $event),
+              maxlength: "80",
+              placeholder: "添加一个标题吧！",
+              "placeholder-class": "title-ph"
+            },
+            null,
+            512
+            /* NEED_PATCH */
+          ), [
+            [vue.vModelText, $data.title]
+          ]),
+          vue.createElementVNode("view", { class: "line" }),
+          vue.withDirectives(vue.createElementVNode(
+            "textarea",
+            {
+              class: "content-input",
+              "onUpdate:modelValue": _cache[2] || (_cache[2] = ($event) => $data.content = $event),
+              maxlength: "5000",
+              placeholder: "分享自己的故事吧～",
+              "placeholder-class": "content-ph",
+              "auto-height": false
+            },
+            null,
+            512
+            /* NEED_PATCH */
+          ), [
+            [vue.vModelText, $data.content]
+          ]),
+          vue.createElementVNode("view", { class: "media-grid" }, [
+            $data.mediaType === "image" ? (vue.openBlock(true), vue.createElementBlock(
+              vue.Fragment,
+              { key: 0 },
+              vue.renderList($data.images, (item, index) => {
+                return vue.openBlock(), vue.createElementBlock("view", {
+                  key: item.path,
+                  class: "media-item"
+                }, [
+                  vue.createElementVNode("image", {
+                    class: "media-img",
+                    src: item.path,
+                    mode: "aspectFill"
+                  }, null, 8, ["src"]),
+                  vue.createElementVNode("view", {
+                    class: "remove",
+                    onClick: vue.withModifiers(($event) => $options.removeImage(index), ["stop"])
+                  }, "×", 8, ["onClick"])
+                ]);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )) : vue.createCommentVNode("v-if", true),
+            $data.mediaType === "video" && $data.video ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 1,
+              class: "media-item video-item"
+            }, [
+              vue.createElementVNode("video", {
+                class: "media-img",
+                src: $data.video.path,
+                controls: false,
+                "object-fit": "cover"
+              }, null, 8, ["src"]),
+              vue.createElementVNode("view", { class: "video-tip" }, "视频"),
+              vue.createElementVNode("view", {
+                class: "remove",
+                onClick: _cache[3] || (_cache[3] = vue.withModifiers((...args) => $options.removeVideo && $options.removeVideo(...args), ["stop"]))
+              }, "×")
+            ])) : vue.createCommentVNode("v-if", true),
+            $options.canAddMedia ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 2,
+              class: "add-media",
+              "hover-class": "hover-dim",
+              onClick: _cache[4] || (_cache[4] = (...args) => $options.chooseMedia && $options.chooseMedia(...args))
+            }, [
+              vue.createElementVNode("view", { class: "camera" }, [
+                vue.createElementVNode("view", { class: "camera-top" }),
+                vue.createElementVNode("view", { class: "camera-body" })
+              ]),
+              vue.createElementVNode(
+                "text",
+                { class: "add-text" },
+                vue.toDisplayString($data.mediaType === "video" ? "添加视频" : "添加图片"),
+                1
+                /* TEXT */
+              )
+            ])) : vue.createCommentVNode("v-if", true)
+          ])
+        ]),
+        vue.createElementVNode("view", { class: "option-row" }, [
+          vue.createElementVNode("view", { class: "selected-topics" }, [
+            (vue.openBlock(true), vue.createElementBlock(
+              vue.Fragment,
+              null,
+              vue.renderList($data.selectedTopics, (item) => {
+                return vue.openBlock(), vue.createElementBlock("view", {
+                  key: item.id,
+                  class: "topic-pill"
+                }, [
+                  vue.createElementVNode("text", { class: "topic-hash" }, "#"),
+                  vue.createElementVNode(
+                    "text",
+                    { class: "topic-text" },
+                    vue.toDisplayString(item.name),
+                    1
+                    /* TEXT */
+                  ),
+                  vue.createElementVNode("text", {
+                    class: "topic-remove",
+                    onClick: vue.withModifiers(($event) => $options.removeTopic(item), ["stop"])
+                  }, "×", 8, ["onClick"])
+                ]);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )),
+            vue.createElementVNode("view", {
+              class: "topic-add",
+              "hover-class": "hover-dim",
+              onClick: _cache[5] || (_cache[5] = (...args) => $options.openTopicPicker && $options.openTopicPicker(...args))
+            }, "＋")
+          ])
+        ]),
+        vue.createElementVNode("view", {
+          class: "location-row",
+          "hover-class": "hover-dim",
+          onClick: _cache[6] || (_cache[6] = (...args) => $options.chooseLocation && $options.chooseLocation(...args))
+        }, [
+          vue.createElementVNode("view", { class: "pin" }, [
+            vue.createElementVNode("view", { class: "pin-dot" })
+          ]),
+          vue.createElementVNode(
+            "text",
+            { class: "location-text" },
+            vue.toDisplayString($data.location || "添加一个位置"),
+            1
+            /* TEXT */
+          ),
+          vue.createElementVNode("text", { class: "location-arrow" }, "›")
+        ]),
+        vue.createElementVNode(
+          "view",
+          {
+            class: vue.normalizeClass(["publish-btn", { disabled: $data.publishing }]),
+            "hover-class": "publish-hover",
+            onClick: _cache[7] || (_cache[7] = (...args) => $options.submit && $options.submit(...args))
+          },
+          [
+            vue.createElementVNode(
+              "text",
+              { class: "publish-text" },
+              vue.toDisplayString($data.publishing ? "发布中…" : "发布动态"),
+              1
+              /* TEXT */
+            )
+          ],
+          2
+          /* CLASS */
+        )
+      ]),
+      $data.topicPickerVisible ? (vue.openBlock(), vue.createElementBlock("view", {
+        key: 0,
+        class: "modal-mask",
+        onClick: _cache[14] || (_cache[14] = (...args) => $options.closeTopicPicker && $options.closeTopicPicker(...args))
+      }, [
+        vue.createElementVNode("view", {
+          class: "topic-modal",
+          onClick: _cache[13] || (_cache[13] = vue.withModifiers(() => {
+          }, ["stop"]))
+        }, [
+          vue.createElementVNode("view", { class: "modal-head" }, [
+            vue.createElementVNode("text", { class: "modal-title" }, "添加话题"),
+            vue.createElementVNode("text", {
+              class: "modal-close",
+              onClick: _cache[8] || (_cache[8] = (...args) => $options.closeTopicPicker && $options.closeTopicPicker(...args))
+            }, "×")
+          ]),
+          vue.withDirectives(vue.createElementVNode(
+            "input",
+            {
+              class: "topic-search",
+              "onUpdate:modelValue": _cache[9] || (_cache[9] = ($event) => $data.topicKeyword = $event),
+              placeholder: "搜索或创建话题",
+              "placeholder-class": "topic-ph",
+              onConfirm: _cache[10] || (_cache[10] = (...args) => $options.filterTopics && $options.filterTopics(...args))
+            },
+            null,
+            544
+            /* NEED_HYDRATION, NEED_PATCH */
+          ), [
+            [vue.vModelText, $data.topicKeyword]
+          ]),
+          vue.createElementVNode("scroll-view", {
+            class: "topic-list",
+            "scroll-y": ""
+          }, [
+            (vue.openBlock(true), vue.createElementBlock(
+              vue.Fragment,
+              null,
+              vue.renderList($options.filteredTopics, (item) => {
+                return vue.openBlock(), vue.createElementBlock("view", {
+                  key: item.id,
+                  class: vue.normalizeClass(["topic-row", { selected: $options.isSelected(item) }]),
+                  onClick: ($event) => $options.toggleTopic(item)
+                }, [
+                  vue.createElementVNode("text", { class: "topic-row-hash" }, "#"),
+                  vue.createElementVNode(
+                    "text",
+                    { class: "topic-row-name" },
+                    vue.toDisplayString(item.name),
+                    1
+                    /* TEXT */
+                  ),
+                  item.official ? (vue.openBlock(), vue.createElementBlock("text", {
+                    key: 0,
+                    class: "official"
+                  }, "官方")) : vue.createCommentVNode("v-if", true),
+                  item.heat > 0 ? (vue.openBlock(), vue.createElementBlock(
+                    "text",
+                    {
+                      key: 1,
+                      class: "topic-heat"
+                    },
+                    "🔥 " + vue.toDisplayString(item.heat),
+                    1
+                    /* TEXT */
+                  )) : vue.createCommentVNode("v-if", true),
+                  vue.createElementVNode(
+                    "text",
+                    { class: "topic-check" },
+                    vue.toDisplayString($options.isSelected(item) ? "✓" : ""),
+                    1
+                    /* TEXT */
+                  )
+                ], 10, ["onClick"]);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )),
+            !$options.filteredTopics.length ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 0,
+              class: "topic-empty"
+            }, [
+              vue.createElementVNode("text", { class: "topic-empty-text" }, "没有找到话题"),
+              $data.topicKeyword.trim() ? (vue.openBlock(), vue.createElementBlock("view", {
+                key: 0,
+                class: "create-here",
+                "hover-class": "hover-dim",
+                onClick: _cache[11] || (_cache[11] = (...args) => $options.createFromSearch && $options.createFromSearch(...args))
+              }, [
+                vue.createElementVNode(
+                  "text",
+                  { class: "create-here-text" },
+                  "创建话题「" + vue.toDisplayString($data.topicKeyword.trim()) + "」",
+                  1
+                  /* TEXT */
+                )
+              ])) : vue.createCommentVNode("v-if", true)
+            ])) : vue.createCommentVNode("v-if", true)
+          ]),
+          vue.createElementVNode("view", {
+            class: "topic-done",
+            "hover-class": "hover-dim",
+            onClick: _cache[12] || (_cache[12] = (...args) => $options.closeTopicPicker && $options.closeTopicPicker(...args))
+          }, [
+            vue.createElementVNode(
+              "text",
+              { class: "topic-done-text" },
+              "完成" + vue.toDisplayString($data.selectedTopics.length ? "（" + $data.selectedTopics.length + "）" : ""),
+              1
+              /* TEXT */
+            )
+          ])
+        ])
+      ])) : vue.createCommentVNode("v-if", true)
+    ]);
+  }
+  const PagesCommunityPublish = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["render", _sfc_render$l], ["__scopeId", "data-v-354f064d"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/publish.vue"]]);
   const _sfc_main$l = {
     name: "community-danmaku",
     props: {
@@ -4755,7 +5930,7 @@ This will fail in production if not fixed.`);
     ]);
   }
   const commentSheet = /* @__PURE__ */ _export_sfc(_sfc_main$j, [["render", _sfc_render$i], ["__scopeId", "data-v-d81af95e"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/components/comment-sheet.vue"]]);
-  const _imports_0$4 = "/static/community/Frame (8).png";
+  const _imports_0$5 = "/static/community/frame_8.png";
   const _sfc_main$i = {
     components: {
       danmakuLayer,
@@ -4783,7 +5958,7 @@ This will fail in production if not fixed.`);
         return this.post ? formatCount(this.post.stats.comments) : "0";
       },
       collectIcon() {
-        return this.post && this.post.collected ? "/static/community/Vector (4).png" : "/static/community/Vector (2).png";
+        return this.post && this.post.collected ? "/static/community/vector_4.png" : "/static/community/vector_2.png";
       },
       followText() {
         if (!this.post)
@@ -5174,7 +6349,7 @@ This will fail in production if not fixed.`);
               }, [
                 vue.createElementVNode("image", {
                   class: "metric-icon",
-                  src: _imports_0$4,
+                  src: _imports_0$5,
                   mode: "aspectFit"
                 }),
                 vue.createElementVNode(
@@ -5365,8 +6540,13 @@ This will fail in production if not fixed.`);
       commentsTitle() {
         return this.comments.length ? this.comments.length + "条评论" : "评论";
       },
+      extraMedia() {
+        if (!this.post || !this.post.media || this.post.media.length < 2)
+          return [];
+        return this.post.media.slice(1);
+      },
       collectIcon() {
-        return this.post && this.post.collected ? "/static/community/Vector (4).png" : "/static/community/star-outline-dark.png";
+        return this.post && this.post.collected ? "/static/community/vector_4.png" : "/static/community/star-outline-dark.png";
       }
     },
     onLoad(options = {}) {
@@ -5626,9 +6806,18 @@ This will fail in production if not fixed.`);
       previewCover() {
         if (!this.post || !this.post.cover)
           return;
+        const urls = this.post.media && this.post.media.length ? this.post.media : [this.post.cover];
         uni.previewImage({
-          urls: [this.post.cover],
+          urls,
           current: this.post.cover
+        });
+      },
+      previewMedia(index) {
+        if (!this.post || !this.post.media)
+          return;
+        uni.previewImage({
+          urls: this.post.media,
+          current: this.post.media[index] || this.post.media[0]
         });
       },
       onAuthorTap() {
@@ -5811,8 +7000,28 @@ This will fail in production if not fixed.`);
             1
             /* TEXT */
           ),
-          $data.post.tags && $data.post.tags.length ? (vue.openBlock(), vue.createElementBlock("view", {
+          $options.extraMedia.length ? (vue.openBlock(), vue.createElementBlock("view", {
             key: 0,
+            class: "media-list"
+          }, [
+            (vue.openBlock(true), vue.createElementBlock(
+              vue.Fragment,
+              null,
+              vue.renderList($options.extraMedia, (img, index) => {
+                return vue.openBlock(), vue.createElementBlock("image", {
+                  key: img,
+                  class: "media-image",
+                  src: img,
+                  mode: "widthFix",
+                  onClick: ($event) => $options.previewMedia(index + 1)
+                }, null, 8, ["src", "onClick"]);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            ))
+          ])) : vue.createCommentVNode("v-if", true),
+          $data.post.tags && $data.post.tags.length ? (vue.openBlock(), vue.createElementBlock("view", {
+            key: 1,
             class: "tags"
           }, [
             (vue.openBlock(true), vue.createElementBlock(
@@ -6341,8 +7550,8 @@ This will fail in production if not fixed.`);
     return Promise.resolve(adapter.leaveRoom(zim, roomID)).catch(() => {
     });
   }
-  const _imports_1$2 = "/static/community/Vector (5).png";
-  const _imports_0$3 = "/static/icon/phone.png";
+  const _imports_1$3 = "/static/community/vector_5.png";
+  const _imports_0$4 = "/static/icon/phone.png";
   const _sfc_main$g = {
     data() {
       return {
@@ -6989,7 +8198,7 @@ This will fail in production if not fixed.`);
       }, [
         vue.createElementVNode("image", {
           class: "voice-icon",
-          src: _imports_1$2,
+          src: _imports_1$3,
           mode: "aspectFit"
         })
       ])) : vue.createCommentVNode("v-if", true),
@@ -7038,7 +8247,7 @@ This will fail in production if not fixed.`);
           }, [
             vue.createElementVNode("image", {
               class: "call-icon",
-              src: _imports_0$3,
+              src: _imports_0$4,
               mode: "aspectFit"
             })
           ]),
@@ -10189,7 +11398,7 @@ This will fail in production if not fixed.`);
         }, [
           vue.createElementVNode("image", {
             class: "hangup-icon",
-            src: _imports_0$3,
+            src: _imports_0$4,
             mode: "aspectFit"
           })
         ]),
@@ -10203,7 +11412,7 @@ This will fail in production if not fixed.`);
           [
             vue.createElementVNode("image", {
               class: "speaker-icon",
-              src: _imports_1$2,
+              src: _imports_1$3,
               mode: "aspectFit"
             })
           ],
@@ -10221,13 +11430,67 @@ This will fail in production if not fixed.`);
     ]);
   }
   const PagesCommunityAiCall = /* @__PURE__ */ _export_sfc(_sfc_main$f, [["render", _sfc_render$e], ["__scopeId", "data-v-47c4bdeb"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/ai-call.vue"]]);
+  const _imports_0$3 = "/static/community/profile_star_divider.png";
+  const _imports_1$2 = "/static/community/icon_author.png";
+  const _imports_2 = "/static/community/icon_voice.png";
+  const _imports_3 = "/static/community/icon_setting.png";
+  const _imports_4 = "/static/community/icon_quote.png";
+  const _imports_5 = "/static/community/profile_setting_header.png";
+  const DEFAULT_THEME = "#667F9F";
   const _sfc_main$e = {
     data() {
       return {
         characterId: "",
         character: null,
-        loading: true
+        loading: true,
+        settingVisible: false,
+        themeColor: DEFAULT_THEME,
+        canvasSize: 32
       };
+    },
+    computed: {
+      displayName() {
+        const name2 = this.character && this.character.name || "";
+        return name2.replace(/[（(].*$/, "").trim() || name2;
+      },
+      creatorName() {
+        return this.character && this.character.creator && this.character.creator.name || "官方";
+      },
+      settingText() {
+        if (!this.character)
+          return "";
+        return this.character.setting || this.character.intro || "";
+      },
+      panelStyle() {
+        const color = this.themeColor;
+        return {
+          background: `linear-gradient(180deg, ${this.hexToRgba(color, 0)} 0rpx, ${this.hexToRgba(color, 0.55)} 60rpx, ${this.hexToRgba(color, 0.92)} 140rpx, ${this.hexToRgba(color, 1)} 200rpx, ${this.hexToRgba(color, 1)} 100%)`
+        };
+      },
+      coverShadeStyle() {
+        const color = this.themeColor;
+        return {
+          background: `linear-gradient(180deg, rgba(4, 8, 14, 0.28) 0%, rgba(4, 8, 14, 0) 42%, ${this.hexToRgba(color, 0.96)} 100%)`
+        };
+      },
+      modalStyle() {
+        const color = this.themeColor;
+        return {
+          background: `linear-gradient(180deg, ${this.hexToRgba(color, 0.72)} 0%, rgba(12, 20, 34, 0.96) 38%, rgba(10, 16, 28, 0.99) 100%)`
+        };
+      },
+      modalTintStyle() {
+        const color = this.themeColor;
+        return {
+          background: `linear-gradient(180deg, ${this.hexToRgba(color, 0.3)} 0%, ${this.hexToRgba(color, 0.12)} 70%, rgba(14, 21, 34, 0) 100%)`
+        };
+      },
+      modalFadeStyle() {
+        this.themeColor;
+        return {
+          background: `linear-gradient(180deg, rgba(12, 20, 34, 0) 0%, rgba(12, 20, 34, 0.92) 100%)`
+        };
+      }
     },
     onLoad(options = {}) {
       this.characterId = String(options.id || options.characterId || "");
@@ -10239,20 +11502,230 @@ This will fail in production if not fixed.`);
         this.loading = false;
         return;
       }
-      getAiCharacter({
-        id: this.characterId
-      }).then((res) => {
-        this.character = res;
-      }).catch((err) => {
-        uni.showToast({
-          title: err && err.message || "角色加载失败",
-          icon: "none"
-        });
-      }).then(() => {
-        this.loading = false;
-      });
+      this.loadCharacter();
     },
     methods: {
+      loadCharacter() {
+        getAiCharacter({
+          id: this.characterId
+        }).then((res) => {
+          this.character = res;
+          this.themeColor = DEFAULT_THEME;
+          this.$nextTick(() => {
+            this.extractThemeColor(res && res.cover);
+          });
+        }).catch((err) => {
+          uni.showToast({
+            title: err && err.message || "角色加载失败",
+            icon: "none"
+          });
+        }).then(() => {
+          this.loading = false;
+        });
+      },
+      extractThemeColor(src) {
+        if (!src)
+          return;
+        uni.getImageInfo({
+          src,
+          success: (info) => {
+            this.drawThemeCanvas(info.path || src);
+          },
+          fail: () => {
+          }
+        });
+      },
+      drawThemeCanvas(path) {
+        const size = this.canvasSize;
+        const ctx = uni.createCanvasContext("themeCanvas", this);
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(path, 0, 0, size, size);
+        ctx.draw(false, () => {
+          setTimeout(() => {
+            uni.canvasGetImageData({
+              canvasId: "themeCanvas",
+              x: 0,
+              y: 0,
+              width: size,
+              height: size,
+              success: (res) => {
+                const color = this.pickThemeColor(res.data);
+                if (color)
+                  this.themeColor = color;
+              },
+              fail: () => {
+              }
+            }, this);
+          }, 60);
+        });
+      },
+      pickThemeColor(data) {
+        if (!data || !data.length)
+          return "";
+        const size = this.canvasSize;
+        const analyze = (borderOnly) => {
+          const buckets = /* @__PURE__ */ new Map();
+          let fallbackR = 0;
+          let fallbackG = 0;
+          let fallbackB = 0;
+          let fallbackCount = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const index = i / 4;
+            const x = index % size;
+            const y = Math.floor(index / size);
+            if (borderOnly && !(x < 6 || x >= size - 6 || y < 6 || y >= size - 6)) {
+              continue;
+            }
+            const alpha = data[i + 3];
+            if (alpha < 200)
+              continue;
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            if (luminance < 50 || luminance > 240)
+              continue;
+            fallbackR += r;
+            fallbackG += g;
+            fallbackB += b;
+            fallbackCount += 1;
+            const key = (r >> 4) + "," + (g >> 4) + "," + (b >> 4);
+            let bucket = buckets.get(key);
+            if (!bucket) {
+              bucket = {
+                r: 0,
+                g: 0,
+                b: 0,
+                count: 0
+              };
+              buckets.set(key, bucket);
+            }
+            bucket.r += r;
+            bucket.g += g;
+            bucket.b += b;
+            bucket.count += 1;
+          }
+          let best = null;
+          let bestScore = 0;
+          buckets.forEach((bucket) => {
+            const r = bucket.r / bucket.count;
+            const g = bucket.g / bucket.count;
+            const b = bucket.b / bucket.count;
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            const saturation2 = max === 0 ? 0 : (max - min) / max;
+            const score = bucket.count * (1 + saturation2 * 1.8);
+            if (score > bestScore) {
+              bestScore = score;
+              best = {
+                r,
+                g,
+                b
+              };
+            }
+          });
+          if (!best && fallbackCount > 0) {
+            best = {
+              r: fallbackR / fallbackCount,
+              g: fallbackG / fallbackCount,
+              b: fallbackB / fallbackCount
+            };
+          }
+          return best;
+        };
+        let color = analyze(true);
+        if (!color)
+          color = analyze(false);
+        if (!color)
+          return "";
+        const hsl = this.rgbToHsl(color.r, color.g, color.b);
+        const saturation = Math.min(0.48, Math.max(0.14, hsl[1] * 1.12));
+        const lightness = Math.min(0.62, Math.max(0.3, hsl[2] + 0.08));
+        return this.hslToHex(hsl[0], saturation, lightness);
+      },
+      rgbToHsl(r, g, b) {
+        r /= 255;
+        g /= 255;
+        b /= 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        let h = 0;
+        let s = 0;
+        const l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r:
+              h = (g - b) / d + (g < b ? 6 : 0);
+              break;
+            case g:
+              h = (b - r) / d + 2;
+              break;
+            default:
+              h = (r - g) / d + 4;
+              break;
+          }
+          h /= 6;
+        }
+        return [h, s, l];
+      },
+      hslToHex(h, s, l) {
+        const hue2rgb = (p, q, t) => {
+          if (t < 0)
+            t += 1;
+          if (t > 1)
+            t -= 1;
+          if (t < 1 / 6)
+            return p + (q - p) * 6 * t;
+          if (t < 1 / 2)
+            return q;
+          if (t < 2 / 3)
+            return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+        let r;
+        let g;
+        let b;
+        if (s === 0) {
+          r = g = b = l;
+        } else {
+          const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+          const p = 2 * l - q;
+          r = hue2rgb(p, q, h + 1 / 3);
+          g = hue2rgb(p, q, h);
+          b = hue2rgb(p, q, h - 1 / 3);
+        }
+        const toHex = (value) => {
+          const hex = Math.round(value * 255).toString(16);
+          return hex.length === 1 ? "0" + hex : hex;
+        };
+        return "#" + toHex(r) + toHex(g) + toHex(b);
+      },
+      hexToRgba(hex, alpha) {
+        let value = String(hex || "").replace("#", "");
+        if (value.length === 3) {
+          value = value.split("").map((item) => item + item).join("");
+        }
+        if (!/^[0-9A-Fa-f]{6}$/.test(value)) {
+          value = DEFAULT_THEME.replace("#", "");
+        }
+        const number = parseInt(value, 16);
+        return `rgba(${number >> 16 & 255}, ${number >> 8 & 255}, ${number & 255}, ${alpha})`;
+      },
+      openSetting() {
+        if (!this.settingText) {
+          uni.showToast({
+            title: "暂无角色设定",
+            icon: "none"
+          });
+          return;
+        }
+        this.settingVisible = true;
+      },
+      closeSetting() {
+        this.settingVisible = false;
+      },
       onCreatorTap() {
         uni.showToast({
           title: "作者主页开发中",
@@ -10285,155 +11758,255 @@ This will fail in production if not fixed.`);
     }
   };
   function _sfc_render$d(_ctx, _cache, $props, $setup, $data, $options) {
-    return vue.openBlock(), vue.createElementBlock("view", { class: "page" }, [
-      $data.character ? (vue.openBlock(), vue.createElementBlock("view", {
-        key: 0,
-        class: "cover-wrap"
-      }, [
-        vue.createElementVNode("image", {
-          class: "cover",
-          src: $data.character.cover,
-          mode: "aspectFill"
-        }, null, 8, ["src"]),
-        vue.createElementVNode("view", { class: "cover-shade" }),
-        vue.createElementVNode("view", { class: "cover-top-shade" }),
+    return vue.openBlock(), vue.createElementBlock(
+      "view",
+      {
+        class: "page",
+        style: vue.normalizeStyle({ backgroundColor: $data.themeColor })
+      },
+      [
         vue.createElementVNode(
-          "text",
-          { class: "cover-mark" },
-          vue.toDisplayString($data.character.watermark || "内容由 AI 生成"),
-          1
-          /* TEXT */
-        )
-      ])) : vue.createCommentVNode("v-if", true),
-      vue.createElementVNode("view", { class: "nav" }, [
-        vue.createElementVNode("view", {
-          class: "back",
-          "hover-class": "hover-dim",
-          onClick: _cache[0] || (_cache[0] = (...args) => $options.goBack && $options.goBack(...args))
-        }, [
-          vue.createElementVNode("view", { class: "back-arrow" })
-        ]),
-        vue.createElementVNode("view", {
-          class: "more",
-          "hover-class": "hover-dim",
-          onClick: _cache[1] || (_cache[1] = (...args) => $options.onMore && $options.onMore(...args))
-        }, [
-          vue.createElementVNode("view", { class: "dot" }),
-          vue.createElementVNode("view", { class: "dot" }),
-          vue.createElementVNode("view", { class: "dot" })
-        ])
-      ]),
-      $data.character ? (vue.openBlock(), vue.createElementBlock(
-        vue.Fragment,
-        { key: 1 },
-        [
-          vue.createElementVNode("view", { class: "creator" }, [
-            vue.createElementVNode("text", { class: "creator-label" }, "原创作者："),
-            vue.createElementVNode("image", {
-              class: "creator-avatar",
-              src: $data.character.creator.avatar,
-              mode: "aspectFill",
-              onClick: _cache[2] || (_cache[2] = (...args) => $options.onCreatorTap && $options.onCreatorTap(...args))
-            }, null, 8, ["src"]),
+          "view",
+          {
+            class: "cover-wrap",
+            style: vue.normalizeStyle({ backgroundColor: $data.themeColor })
+          },
+          [
+            $data.character ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 0,
+              class: "cover-mask"
+            }, [
+              vue.createElementVNode("image", {
+                class: "cover",
+                src: $data.character.cover,
+                mode: "top"
+              }, null, 8, ["src"])
+            ])) : vue.createCommentVNode("v-if", true),
             vue.createElementVNode(
-              "text",
-              { class: "creator-name" },
-              vue.toDisplayString($data.character.creator.name),
-              1
-              /* TEXT */
-            ),
-            vue.createElementVNode("text", { class: "creator-arrow" }, "›")
+              "view",
+              {
+                class: "cover-shade",
+                style: vue.normalizeStyle($options.coverShadeStyle)
+              },
+              null,
+              4
+              /* STYLE */
+            )
+          ],
+          4
+          /* STYLE */
+        ),
+        vue.createElementVNode("view", { class: "nav" }, [
+          vue.createElementVNode("view", {
+            class: "nav-left",
+            "hover-class": "hover-dim",
+            onClick: _cache[0] || (_cache[0] = (...args) => $options.goBack && $options.goBack(...args))
+          }, [
+            vue.createElementVNode("view", { class: "back-arrow" }),
+            vue.createElementVNode("text", { class: "nav-title" }, "角色介绍")
           ]),
-          vue.createElementVNode("view", { class: "sections" }, [
-            vue.createElementVNode("view", { class: "section" }, [
-              vue.createElementVNode("text", { class: "section-label" }, "角色名"),
-              vue.createElementVNode(
-                "text",
-                { class: "section-name" },
-                vue.toDisplayString($data.character.name),
-                1
-                /* TEXT */
-              )
-            ]),
-            vue.createElementVNode("view", { class: "section" }, [
-              vue.createElementVNode("text", { class: "section-label" }, "简介"),
-              vue.createElementVNode(
-                "text",
-                { class: "section-value" },
-                vue.toDisplayString($data.character.intro),
-                1
-                /* TEXT */
-              )
-            ]),
-            vue.createElementVNode("view", { class: "section" }, [
-              vue.createElementVNode("text", { class: "section-label" }, "角色音色"),
-              vue.createElementVNode(
-                "text",
-                { class: "section-value" },
-                vue.toDisplayString($data.character.voice),
-                1
-                /* TEXT */
-              )
-            ]),
-            vue.createElementVNode("view", { class: "section" }, [
-              vue.createElementVNode("text", { class: "section-label" }, "设定"),
-              vue.createElementVNode(
-                "text",
-                { class: "section-value" },
-                vue.toDisplayString($data.character.setting),
-                1
-                /* TEXT */
-              )
-            ]),
-            vue.createElementVNode("view", { class: "section" }, [
-              vue.createElementVNode("text", { class: "section-label" }, "开场白"),
-              vue.createElementVNode(
-                "text",
-                { class: "section-value" },
-                vue.toDisplayString($data.character.opening),
-                1
-                /* TEXT */
-              )
-            ]),
-            vue.createElementVNode("view", { class: "tags" }, [
-              (vue.openBlock(true), vue.createElementBlock(
-                vue.Fragment,
-                null,
-                vue.renderList($data.character.tags, (tag) => {
-                  return vue.openBlock(), vue.createElementBlock("view", {
-                    key: tag,
-                    class: "tag"
-                  }, [
-                    vue.createElementVNode(
-                      "text",
-                      { class: "tag-text" },
-                      vue.toDisplayString(tag),
-                      1
-                      /* TEXT */
-                    )
-                  ]);
-                }),
-                128
-                /* KEYED_FRAGMENT */
-              ))
-            ])
+          vue.createElementVNode("view", {
+            class: "more",
+            "hover-class": "hover-dim",
+            onClick: _cache[1] || (_cache[1] = (...args) => $options.onMore && $options.onMore(...args))
+          }, [
+            vue.createElementVNode("view", { class: "dot" }),
+            vue.createElementVNode("view", { class: "dot" }),
+            vue.createElementVNode("view", { class: "dot" })
           ])
-        ],
-        64
-        /* STABLE_FRAGMENT */
-      )) : (vue.openBlock(), vue.createElementBlock("view", {
-        key: 2,
-        class: "loading"
-      }, [
+        ]),
+        $data.character ? (vue.openBlock(), vue.createElementBlock(
+          "view",
+          {
+            key: 0,
+            class: "content",
+            style: vue.normalizeStyle($options.panelStyle)
+          },
+          [
+            vue.createElementVNode("view", { class: "hero" }, [
+              vue.createElementVNode("view", { class: "hero-line" }),
+              vue.createElementVNode(
+                "text",
+                { class: "hero-name" },
+                vue.toDisplayString($options.displayName),
+                1
+                /* TEXT */
+              ),
+              vue.createElementVNode("view", { class: "hero-line" })
+            ]),
+            vue.createElementVNode("image", {
+              class: "hero-star",
+              src: _imports_0$3,
+              mode: "scaleToFill"
+            }),
+            vue.createElementVNode("view", { class: "info-list" }, [
+              vue.createElementVNode("view", { class: "info-row" }, [
+                vue.createElementVNode("image", {
+                  class: "info-icon",
+                  src: _imports_1$2,
+                  mode: "aspectFit"
+                }),
+                vue.createElementVNode("text", { class: "info-label" }, "原创作者"),
+                vue.createElementVNode("view", { class: "info-divider" }),
+                vue.createElementVNode(
+                  "text",
+                  {
+                    class: "info-value creator",
+                    onClick: _cache[2] || (_cache[2] = (...args) => $options.onCreatorTap && $options.onCreatorTap(...args))
+                  },
+                  vue.toDisplayString($options.creatorName),
+                  1
+                  /* TEXT */
+                )
+              ]),
+              vue.createElementVNode("view", { class: "info-row" }, [
+                vue.createElementVNode("image", {
+                  class: "info-icon",
+                  src: _imports_2,
+                  mode: "aspectFit"
+                }),
+                vue.createElementVNode("text", { class: "info-label" }, "角色音色"),
+                vue.createElementVNode("view", { class: "info-divider" }),
+                vue.createElementVNode(
+                  "text",
+                  { class: "info-value" },
+                  vue.toDisplayString($data.character.voice || "暂无音色说明"),
+                  1
+                  /* TEXT */
+                )
+              ]),
+              vue.createElementVNode("view", { class: "info-row" }, [
+                vue.createElementVNode("image", {
+                  class: "info-icon",
+                  src: _imports_3,
+                  mode: "aspectFit"
+                }),
+                vue.createElementVNode("text", { class: "info-label" }, "设定"),
+                vue.createElementVNode("view", { class: "info-divider" }),
+                vue.createElementVNode(
+                  "text",
+                  { class: "info-value clamp-4" },
+                  vue.toDisplayString($options.settingText),
+                  1
+                  /* TEXT */
+                )
+              ]),
+              vue.createElementVNode("view", { class: "info-row" }, [
+                vue.createElementVNode("image", {
+                  class: "info-icon",
+                  src: _imports_4,
+                  mode: "aspectFit"
+                }),
+                vue.createElementVNode("text", { class: "info-label" }, "开场白"),
+                vue.createElementVNode("view", { class: "info-divider" }),
+                vue.createElementVNode(
+                  "text",
+                  { class: "info-value clamp-4" },
+                  vue.toDisplayString($data.character.opening || "暂无开场白"),
+                  1
+                  /* TEXT */
+                )
+              ])
+            ]),
+            $options.settingText ? (vue.openBlock(), vue.createElementBlock("view", {
+              key: 0,
+              class: "view-setting",
+              "hover-class": "hover-dim",
+              onClick: _cache[3] || (_cache[3] = (...args) => $options.openSetting && $options.openSetting(...args))
+            }, [
+              vue.createElementVNode("text", { class: "view-setting-text" }, "查看设定"),
+              vue.createElementVNode("text", { class: "view-setting-arrow" }, "›")
+            ])) : vue.createCommentVNode("v-if", true)
+          ],
+          4
+          /* STYLE */
+        )) : (vue.openBlock(), vue.createElementBlock("view", {
+          key: 1,
+          class: "loading"
+        }, [
+          vue.createElementVNode(
+            "text",
+            { class: "loading-text" },
+            vue.toDisplayString($data.loading ? "加载中…" : "角色不存在"),
+            1
+            /* TEXT */
+          )
+        ])),
         vue.createElementVNode(
-          "text",
-          { class: "loading-text" },
-          vue.toDisplayString($data.loading ? "加载中…" : "角色不存在"),
-          1
-          /* TEXT */
-        )
-      ]))
-    ]);
+          "canvas",
+          {
+            "canvas-id": "themeCanvas",
+            class: "theme-canvas",
+            style: vue.normalizeStyle({ width: $data.canvasSize + "px", height: $data.canvasSize + "px" })
+          },
+          null,
+          4
+          /* STYLE */
+        ),
+        $data.settingVisible ? (vue.openBlock(), vue.createElementBlock("view", {
+          key: 2,
+          class: "modal-mask",
+          onClick: _cache[6] || (_cache[6] = (...args) => $options.closeSetting && $options.closeSetting(...args))
+        }, [
+          vue.createElementVNode(
+            "view",
+            {
+              class: "modal",
+              style: vue.normalizeStyle($options.modalStyle),
+              onClick: _cache[5] || (_cache[5] = vue.withModifiers(() => {
+              }, ["stop"]))
+            },
+            [
+              vue.createElementVNode("image", {
+                class: "modal-header",
+                src: _imports_5,
+                mode: "scaleToFill"
+              }),
+              vue.createElementVNode(
+                "view",
+                {
+                  class: "modal-header-tint",
+                  style: vue.normalizeStyle($options.modalTintStyle)
+                },
+                null,
+                4
+                /* STYLE */
+              ),
+              vue.createElementVNode(
+                "view",
+                {
+                  class: "modal-header-fade",
+                  style: vue.normalizeStyle($options.modalFadeStyle)
+                },
+                null,
+                4
+                /* STYLE */
+              ),
+              vue.createElementVNode("view", {
+                class: "modal-close",
+                "hover-class": "hover-dim",
+                onClick: _cache[4] || (_cache[4] = (...args) => $options.closeSetting && $options.closeSetting(...args))
+              }, [
+                vue.createElementVNode("text", { class: "modal-close-text" }, "×")
+              ]),
+              vue.createElementVNode("view", { class: "modal-body" }, [
+                vue.createElementVNode(
+                  "text",
+                  { class: "modal-text" },
+                  vue.toDisplayString($options.settingText),
+                  1
+                  /* TEXT */
+                )
+              ])
+            ],
+            4
+            /* STYLE */
+          )
+        ])) : vue.createCommentVNode("v-if", true)
+      ],
+      4
+      /* STYLE */
+    );
   }
   const PagesCommunityAiProfile = /* @__PURE__ */ _export_sfc(_sfc_main$e, [["render", _sfc_render$d], ["__scopeId", "data-v-4ad13057"], ["__file", "D:/jqm-uni-app/jqm_app/pages/community/ai-profile.vue"]]);
   const _sfc_main$d = {
@@ -10698,7 +12271,7 @@ This will fail in production if not fixed.`);
       vue.createElementVNode("view", { class: "nav" }, [
         vue.createElementVNode("image", {
           class: "nav-icon",
-          src: _imports_0$6,
+          src: _imports_0$7,
           mode: "aspectFit",
           onClick: _cache[0] || (_cache[0] = (...args) => $options.onMenu && $options.onMenu(...args))
         }),
@@ -11927,12 +13500,12 @@ This will fail in production if not fixed.`);
         vue.createElementVNode("view", { class: "header-left" }, [
           vue.createElementVNode("image", {
             class: "menu-img",
-            src: _imports_0$6,
+            src: _imports_0$7,
             mode: "aspectFit"
           }),
           vue.createElementVNode("image", {
             class: "logo-img",
-            src: _imports_1$4,
+            src: _imports_1$5,
             mode: "aspectFit"
           })
         ]),
@@ -11940,19 +13513,19 @@ This will fail in production if not fixed.`);
           vue.createElementVNode("view", { class: "bell-wrap" }, [
             vue.createElementVNode("image", {
               class: "bell-img",
-              src: _imports_2,
+              src: _imports_2$1,
               mode: "aspectFit"
             }),
             vue.createElementVNode("view", { class: "red-dot" })
           ]),
           vue.createElementVNode("image", {
             class: "mail-img",
-            src: _imports_3,
+            src: _imports_3$1,
             mode: "aspectFit"
           }),
           vue.createElementVNode("image", {
             class: "avatar-img",
-            src: _imports_4,
+            src: _imports_4$1,
             mode: "aspectFill"
           })
         ])
@@ -11963,7 +13536,7 @@ This will fail in production if not fixed.`);
       }, [
         vue.createElementVNode("image", {
           class: "watch-icon",
-          src: _imports_5,
+          src: _imports_5$1,
           mode: "aspectFit"
         }),
         vue.createElementVNode("text", { class: "watch-text" }, "��������� | 90%"),
@@ -13790,8 +15363,8 @@ This will fail in production if not fixed.`);
     ]);
   }
   const PagesLiveLive = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["render", _sfc_render$4], ["__scopeId", "data-v-4934862e"], ["__file", "D:/jqm-uni-app/jqm_app/pages/live/live.vue"]]);
-  const _imports_0$1 = "/static/live/Group 1410112206.png";
-  const _imports_1$1 = "/static/live/Group 1410112330.png";
+  const _imports_0$1 = "/static/live/live_group_1410112206.png";
+  const _imports_1$1 = "/static/live/live_group_1410112330.png";
   const SEED_MESSAGES$1 = [
     {
       id: "seed_1",
@@ -13829,27 +15402,27 @@ This will fail in production if not fixed.`);
         cats: [
           {
             name: "星盘",
-            icon: "/static/live/image 248.png"
+            icon: "/static/live/live_image_248.png"
           },
           {
             name: "星座",
-            icon: "/static/live/image 248 (1).png"
+            icon: "/static/live/live_image_248_1.png"
           },
           {
             name: "生辰",
-            icon: "/static/live/image 248 (2).png"
+            icon: "/static/live/live_image_248_2.png"
           },
           {
             name: "合盘",
-            icon: "/static/live/image 248 (3).png"
+            icon: "/static/live/live_image_248_3.png"
           },
           {
             name: "紫微",
-            icon: "/static/live/image 248 (4).png"
+            icon: "/static/live/live_image_248_4.png"
           },
           {
             name: "智能",
-            icon: "/static/live/image 248 (5).png"
+            icon: "/static/live/live_image_248_5.png"
           }
         ],
         messages: SEED_MESSAGES$1.slice()
@@ -14260,17 +15833,17 @@ This will fail in production if not fixed.`);
           {
             key: "alipay",
             name: "支付宝",
-            icon: "/static/live/Frame (6).png"
+            icon: "/static/live/live_frame_6.png"
           },
           {
             key: "wechat",
             name: "微信",
-            icon: "/static/live/Vector (1).png"
+            icon: "/static/live/live_vector_1.png"
           },
           {
             key: "unionpay",
             name: "云闪付",
-            icon: "/static/live/Frame (7).png"
+            icon: "/static/live/live_frame_7.png"
           }
         ],
         textRules: TEXT_RULES,
@@ -14944,7 +16517,7 @@ This will fail in production if not fixed.`);
     ]);
   }
   const PagesLiveChat = /* @__PURE__ */ _export_sfc(_sfc_main$2, [["render", _sfc_render$1], ["__scopeId", "data-v-28036216"], ["__file", "D:/jqm-uni-app/jqm_app/pages/live/chat.vue"]]);
-  const _imports_1 = "/static/live/Rectangle 34627053.png";
+  const _imports_1 = "/static/live/live_rectangle_34627053.png";
   const _sfc_main$1 = {
     data() {
       return {
@@ -15118,6 +16691,8 @@ This will fail in production if not fixed.`);
   __definePage("pages/index/index", PagesIndexIndex);
   __definePage("pages/login/login", PagesLoginLogin);
   __definePage("pages/community/community", PagesCommunityCommunity);
+  __definePage("pages/community/search", PagesCommunitySearch);
+  __definePage("pages/community/publish", PagesCommunityPublish);
   __definePage("pages/community/video-detail", PagesCommunityVideoDetail);
   __definePage("pages/community/article-detail", PagesCommunityArticleDetail);
   __definePage("pages/community/ai-chat", PagesCommunityAiChat);
@@ -15153,6 +16728,17 @@ This will fail in production if not fixed.`);
     }
   };
   const App = /* @__PURE__ */ _export_sfc(_sfc_main, [["__file", "D:/jqm-uni-app/jqm_app/App.vue"]]);
+  if (typeof JSON !== "undefined" && typeof JSON.parseObject !== "function") {
+    JSON.parseObject = function(value) {
+      if (typeof value !== "string")
+        return value;
+      try {
+        return JSON.parse(value);
+      } catch (e) {
+        return null;
+      }
+    };
+  }
   function createApp() {
     const app = vue.createVueApp(App);
     app.use(createPinia());

@@ -14,6 +14,9 @@
     "utssdk/interface.uts": {
       "md5": "a7adde26cb5da3ec64a37fbb926d9ae4"
     },
+    "package-lock.json": {
+      "md5": "651a1b8e0908c789b07a1af34280025a"
+    },
     "package.json": {
       "md5": "30fccc2ef5a3f42bde41287166b26777"
     },
@@ -32,11 +35,11 @@
     "utssdk/app-android/libs/armeabi-v7a/libZIM.so": {
       "md5": "35f1661d049fae80a0b94c89273c55b0"
     },
-    "utssdk/app-android/libs/x86_64/libZIM.so": {
-      "md5": "30d2457ecf16879afe6ae3072d035f14"
-    },
     "utssdk/app-android/libs/x86/libZIM.so": {
       "md5": "34d81031cf61ec1399233cd17774e1ef"
+    },
+    "utssdk/app-android/libs/x86_64/libZIM.so": {
+      "md5": "30d2457ecf16879afe6ae3072d035f14"
     }
   }
 }

@@ -98,10 +98,32 @@
 		font-size: 0.8125rem;
 		color: rgba(255, 255, 255, 0.7);
 }
+.tabs-row[data-v-a6ef5318] {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 0.9375rem 0.625rem;
+}
 .tabs[data-v-a6ef5318] {
 		display: flex;
 		gap: 1.25rem;
-		padding: 0 0.9375rem 0.625rem;
+}
+.publish-entry[data-v-a6ef5318] {
+		display: flex;
+		align-items: center;
+		padding: 0.3125rem 0.625rem;
+		border-radius: 31.21875rem;
+		background: #111;
+}
+.publish-plus[data-v-a6ef5318] {
+		font-size: 0.8125rem;
+		line-height: 0.8125rem;
+		color: #fff;
+		margin-right: 0.25rem;
+}
+.publish-text[data-v-a6ef5318] {
+		font-size: 0.6875rem;
+		color: #fff;
 }
 .tab-item[data-v-a6ef5318] {
 		font-size: 1rem;

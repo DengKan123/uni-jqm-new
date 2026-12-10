@@ -1,4 +1,4 @@
-import { resolveComponent, openBlock, createBlock, createElementBlock, createElementVNode, toDisplayString, Fragment, renderList, normalizeClass, createCommentVNode } from "vue";
+import { resolveComponent, openBlock, createBlock, createElementBlock, createElementVNode, normalizeStyle, createCommentVNode, Fragment, renderList, toDisplayString, normalizeClass } from "vue";
 function requireNativePlugin(name) {
   return weex.requireModule(name);
 }
@@ -2734,7 +2734,9 @@ function stopAgent(instanceId) {
     });
   });
 }
-const _style_0 = { "container": { "": { "flex": 1, "backgroundColor": "#000000" } }, "video-layer": { "": { "flex": 1, "backgroundColor": "#000000", "alignItems": "stretch" } }, "video-full": { "": { "flex": 1 } }, "video-placeholder": { "": { "flex": 1, "justifyContent": "center", "alignItems": "center" } }, "placeholder-text": { "": { "color": "#FFFFFF", "fontSize": "28rpx" } }, "top-bar": { "": { "position": "absolute", "top": 0, "left": 0, "width": "750rpx", "paddingTop": "70rpx", "alignItems": "center" } }, "name-box": { "": { "backgroundColor": "rgba(0,0,0,0.28)", "borderRadius": "28rpx", "paddingTop": "14rpx", "paddingRight": "40rpx", "paddingBottom": "14rpx", "paddingLeft": "40rpx", "alignItems": "center" } }, "name-title": { "": { "color": "#FFFFFF", "fontSize": "34rpx", "fontWeight": "bold" } }, "name-sub": { "": { "color": "#FFFFFF", "fontSize": "22rpx", "marginTop": "4rpx" } }, "setting-btn": { "": { "position": "absolute", "top": "80rpx", "right": "30rpx", "width": "60rpx", "height": "60rpx", "justifyContent": "center", "alignItems": "center" } }, "setting-icon": { "": { "color": "#333333", "fontSize": "44rpx" } }, "chat-list": { "": { "position": "absolute", "left": "24rpx", "width": "702rpx", "top": 50, "bottom": "250rpx", "justifyContent": "flex-end", "overflow": "hidden" } }, "msg-row": { "": { "flexDirection": "row", "marginBottom": "16rpx" } }, "msg-row-user": { "": { "justifyContent": "flex-end" } }, "msg-row-agent": { "": { "justifyContent": "flex-start" } }, "bubble": { "": { "width": "560rpx", "paddingTop": "18rpx", "paddingRight": "26rpx", "paddingBottom": "18rpx", "paddingLeft": "26rpx", "borderRadius": "22rpx" } }, "bubble-user": { "": { "backgroundColor": "#2B7FFF" } }, "bubble-agent": { "": { "backgroundColor": "#FFFFFF" } }, "bubble-text": { "": { "fontSize": "28rpx", "lineHeight": "42rpx" } }, "bubble-text-user": { "": { "color": "#FFFFFF" } }, "bubble-text-agent": { "": { "color": "#222222" } }, "bottom-bar": { "": { "position": "absolute", "bottom": 0, "left": 0, "width": "750rpx", "flexDirection": "row", "justifyContent": "space-around", "paddingTop": "20rpx", "paddingBottom": "50rpx" } }, "ctrl": { "": { "alignItems": "center" } }, "ctrl-circle": { "": { "width": "112rpx", "height": "112rpx", "borderRadius": "56rpx", "justifyContent": "center", "alignItems": "center" } }, "ctrl-circle-active": { "": { "backgroundColor": "#8A8A8A" } }, "ctrl-circle-idle": { "": { "backgroundColor": "rgba(0,0,0,0.28)" } }, "ctrl-circle-hangup": { "": { "backgroundColor": "#FF3B30" } }, "ctrl-icon": { "": { "fontSize": "50rpx" } }, "ctrl-label": { "": { "color": "#FFFFFF", "fontSize": "22rpx", "marginTop": "12rpx" } }, "start-mask": { "": { "position": "absolute", "top": 0, "left": 0, "width": "750rpx", "bottom": 0, "justifyContent": "center", "alignItems": "center", "backgroundColor": "rgba(0,0,0,0.35)" } }, "start-btn": { "": { "backgroundColor": "#007AFF", "paddingTop": "26rpx", "paddingRight": "70rpx", "paddingBottom": "26rpx", "paddingLeft": "70rpx", "borderRadius": "50rpx" } }, "start-btn-text": { "": { "color": "#FFFFFF", "fontSize": "32rpx" } } };
+const _imports_0 = "/static/community/vector_5.png";
+const _imports_1 = "/static/icon/phone.png";
+const _style_0 = { "container": { "": { "flex": 1, "backgroundColor": "#08080b" } }, "bg-portrait": { "": { "position": "absolute", "left": 0, "top": 0, "width": "750rpx", "height": 100 } }, "video-layer": { "": { "position": "absolute", "left": 0, "top": 0, "width": "750rpx", "height": 100, "backgroundColor": "rgba(0,0,0,0)" } }, "video-full": { "": { "flex": 1 } }, "bg-shade": { "": { "position": "absolute", "left": 0, "top": 0, "width": "750rpx", "height": 100, "backgroundColor": "rgba(5,5,8,0.26)" } }, "top-bar": { "": { "position": "absolute", "top": 0, "left": 0, "width": "750rpx", "height": "230rpx", "paddingTop": "70rpx", "zIndex": 10 } }, "back-btn": { "": { "position": "absolute", "left": "24rpx", "top": "88rpx", "width": "64rpx", "height": "64rpx", "justifyContent": "center", "alignItems": "center" } }, "back-chevron": { "": { "width": "22rpx", "height": "22rpx", "borderLeftWidth": "3rpx", "borderLeftStyle": "solid", "borderLeftColor": "#FFFFFF", "borderTopWidth": "3rpx", "borderTopStyle": "solid", "borderTopColor": "#FFFFFF", "transform": "rotate(-45deg)" } }, "watermark": { "": { "position": "absolute", "left": "30rpx", "top": "152rpx", "color": "rgba(255,255,255,0.62)", "fontSize": "20rpx" } }, "history-btn": { "": { "position": "absolute", "right": "24rpx", "top": "88rpx", "alignItems": "center" } }, "history-circle": { "": { "width": "56rpx", "height": "56rpx", "borderRadius": "28rpx", "borderWidth": "1rpx", "borderStyle": "solid", "borderColor": "rgba(255,255,255,0.45)", "justifyContent": "center", "alignItems": "center" } }, "history-glyph": { "": { "color": "#FFFFFF", "fontSize": "30rpx" } }, "history-label": { "": { "color": "rgba(255,255,255,0.88)", "fontSize": "18rpx", "marginTop": "4rpx" } }, "persona-card": { "": { "position": "absolute", "left": "30rpx", "top": 50, "width": "638rpx", "paddingTop": "22rpx", "paddingRight": "26rpx", "paddingBottom": "22rpx", "paddingLeft": "26rpx", "borderRadius": "26rpx", "backgroundColor": "rgba(28,28,32,0.56)", "borderWidth": "1rpx", "borderStyle": "solid", "borderColor": "rgba(255,255,255,0.16)", "zIndex": 10 } }, "persona-row": { "": { "marginBottom": "6rpx" } }, "persona-line": { "": { "color": "rgba(255,255,255,0.92)", "fontSize": "22rpx", "lineHeight": "34rpx" } }, "time-divider": { "": { "position": "absolute", "left": 0, "top": 68, "width": "750rpx", "flexDirection": "row", "justifyContent": "center", "zIndex": 10 } }, "time-text": { "": { "color": "rgba(255,255,255,0.68)", "fontSize": "20rpx" } }, "chat-list": { "": { "position": "absolute", "left": "30rpx", "top": 71, "width": "690rpx", "bottom": "230rpx", "justifyContent": "flex-end", "overflow": "hidden", "zIndex": 10 } }, "msg-row": { "": { "flexDirection": "row", "alignItems": "flex-end", "marginBottom": "16rpx" } }, "msg-row-user": { "": { "justifyContent": "flex-end" } }, "msg-row-agent": { "": { "justifyContent": "flex-start" } }, "bubble": { "": { "paddingTop": "18rpx", "paddingRight": "24rpx", "paddingBottom": "18rpx", "paddingLeft": "24rpx", "borderRadius": "24rpx" } }, "bubble-agent": { "": { "width": "540rpx", "backgroundColor": "rgba(30,30,35,0.58)", "borderWidth": "1rpx", "borderStyle": "solid", "borderColor": "rgba(255,255,255,0.16)" } }, "bubble-user": { "": { "width": "540rpx", "backgroundColor": "rgba(245,245,245,0.92)" } }, "bubble-text": { "": { "fontSize": "25rpx", "lineHeight": "40rpx" } }, "bubble-text-agent": { "": { "color": "#FFFFFF" } }, "bubble-text-user": { "": { "color": "#111111" } }, "speaker-btn": { "": { "width": "56rpx", "height": "56rpx", "justifyContent": "center", "alignItems": "center", "marginLeft": "10rpx" } }, "speaker-icon": { "": { "width": "38rpx", "height": "38rpx", "opacity": 0.9 } }, "input-bar": { "": { "position": "absolute", "left": "24rpx", "bottom": "60rpx", "width": "702rpx", "height": "104rpx", "flexDirection": "row", "alignItems": "center", "paddingLeft": "10rpx", "paddingRight": "10rpx", "borderRadius": "52rpx", "backgroundColor": "rgba(24,24,28,0.46)", "borderWidth": "1rpx", "borderStyle": "solid", "borderColor": "rgba(255,255,255,0.26)", "zIndex": 10 } }, "phone-btn": { "": { "width": "76rpx", "height": "76rpx", "borderRadius": "38rpx", "backgroundColor": "rgba(255,255,255,0.08)", "justifyContent": "center", "alignItems": "center" } }, "phone-active": { "": { "backgroundColor": "rgba(255,80,80,0.72)" } }, "phone-icon": { "": { "width": "38rpx", "height": "38rpx" } }, "phone-icon-active": { "": { "transform": "rotate(135deg)" } }, "talk-pill": { "": { "flex": 1, "height": "76rpx", "marginLeft": "10rpx", "marginRight": "10rpx", "borderRadius": "38rpx", "backgroundColor": "rgba(255,255,255,0.07)", "justifyContent": "center", "alignItems": "center" } }, "talk-text": { "": { "color": "#FFFFFF", "fontSize": "25rpx" } }, "right-icons": { "": { "flexDirection": "row", "alignItems": "center" } }, "round-icon": { "": { "width": "62rpx", "height": "62rpx", "borderRadius": "31rpx", "backgroundColor": "rgba(255,255,255,0.12)", "justifyContent": "center", "alignItems": "center", "marginLeft": "8rpx" } }, "round-glyph": { "": { "color": "#FFFFFF", "fontSize": "30rpx" } }, "hover-dim": { "": { "opacity": 0.65 } }, "talk-hover": { "": { "opacity": 0.75 } } };
 const _sfc_main = {
   components: {
     ZegoRemoteView
@@ -2757,22 +2759,109 @@ const _sfc_main = {
       playing: false,
       playTimer: null,
       micOn: true,
+      talking: false,
       musicOn: false,
+      speakerOn: true,
       scrollToView: "",
-      // 对话气泡：由语音字幕/后端推送驱动，暂为空
-      messages: [],
+      connecting: false,
+      stopping: false,
+      screenWidth: 375,
+      screenHeight: 812,
+      bgPortrait: "/static/role/role2.png",
+      timeLabel: "今天 09:49",
+      persona: [{
+        label: "身份",
+        value: "喜欢穿搭和探店的自由博主小晚"
+      }, {
+        label: "人设",
+        value: "又甜又酷，审美在线，经常到处逛店找好单品，乐于分享穿搭心得，随性自在，说话轻松时髦"
+      }],
+      // 对话气泡：由语音字幕/后端推送驱动；先展示角色开场白
+      messages: [{
+        role: "agent",
+        text: "哟，我是小晚。别客气，想聊穿搭、探店或者随便唠点有意思的，尽管说！"
+      }],
       debugLog: [],
       lastSoundLog: 0,
       videoTip: "点击“开始数字人通话”"
     };
   },
+  computed: {
+    fullStyle() {
+      return {
+        width: this.screenWidth + "px",
+        height: this.screenHeight + "px"
+      };
+    },
+    personaStyle() {
+      return {
+        top: Math.round(this.screenHeight * 0.5) + "px"
+      };
+    },
+    timeStyle() {
+      return {
+        top: Math.round(this.screenHeight * 0.68) + "px"
+      };
+    },
+    chatStyle() {
+      return {
+        top: Math.round(this.screenHeight * 0.71) + "px",
+        bottom: "110px"
+      };
+    },
+    showPersona() {
+      return this.messages.length <= 1;
+    },
+    talkLabel() {
+      if (this.connecting)
+        return "正在接通…";
+      if (!this.isRoomConnected)
+        return "点击开始通话";
+      if (this.talking)
+        return "松开发送";
+      return "按住说话";
+    }
+  },
+  onLoad() {
+    const info = uni.getSystemInfoSync();
+    this.screenWidth = info.screenWidth || info.windowWidth || 375;
+    this.screenHeight = info.screenHeight || info.windowHeight || 812;
+    const d = /* @__PURE__ */ new Date();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    this.timeLabel = "今天 " + hh + ":" + mm;
+  },
   onUnload() {
     this.stopCall();
+  },
+  onHide() {
+    this.talking = false;
+    try {
+      if (this.engine && typeof this.engine.muteMicrophone === "function") {
+        const p = this.engine.muteMicrophone(true);
+        if (p && typeof p.catch === "function")
+          p.catch(() => {
+          });
+      }
+    } catch (e) {
+    }
+  },
+  onShow() {
+    if (!this.engine || !this.isRoomConnected)
+      return;
+    setTimeout(() => {
+      if (!this.playing && this.agentStreamId) {
+        this.doPlay(this.agentStreamId);
+      }
+      if (!this.hasPublished) {
+        this.republish();
+      }
+    }, 800);
   },
   methods: {
     // ================= 日志 =================
     log(...args) {
-      formatAppLog("log", "at pages/my-igital-human/my-igital-human.nvue:117", ...args);
+      formatAppLog("log", "at pages/my-igital-human/my-igital-human.nvue:197", ...args);
       const line = args.map((a) => typeof a === "object" ? JSON.stringify(a) : a).join(" ");
       this.debugLog.push(line);
       if (this.debugLog.length > 40)
@@ -2784,6 +2873,100 @@ const _sfc_main = {
         icon: "none",
         duration
       });
+    },
+    async onBack() {
+      if (this.isRoomConnected || this.agentInstanceId) {
+        await this.stopCall();
+      }
+      const pages = getCurrentPages();
+      if (pages && pages.length > 1) {
+        uni.navigateBack({ delta: 1 });
+        return;
+      }
+      uni.reLaunch({
+        url: "/pages/index/index"
+      });
+    },
+    onHistory() {
+      if (!this.messages.length) {
+        this.toast("暂无历史对话");
+        return;
+      }
+      const content = this.messages.map((item) => {
+        return (item.role === "user" ? "我：" : "小晚：") + item.text;
+      }).join("\n\n");
+      uni.showModal({
+        title: "历史对话",
+        content,
+        showCancel: false,
+        confirmText: "知道了"
+      });
+    },
+    onTalk() {
+      if (this.connecting)
+        return;
+      if (!this.isRoomConnected) {
+        this.startCall();
+        return;
+      }
+    },
+    onTalkStart() {
+      if (!this.isRoomConnected || this.connecting)
+        return;
+      this.talking = true;
+      this.micOn = true;
+      try {
+        if (this.engine && typeof this.engine.muteMicrophone === "function") {
+          const p = this.engine.muteMicrophone(false);
+          if (p && typeof p.catch === "function")
+            p.catch(() => {
+            });
+        }
+      } catch (e) {
+      }
+    },
+    onTalkEnd() {
+      if (!this.isRoomConnected || !this.talking)
+        return;
+      this.talking = false;
+      this.micOn = false;
+      try {
+        if (this.engine && typeof this.engine.muteMicrophone === "function") {
+          const p = this.engine.muteMicrophone(true);
+          if (p && typeof p.catch === "function")
+            p.catch(() => {
+            });
+        }
+      } catch (e) {
+      }
+    },
+    onPhone() {
+      if (this.connecting)
+        return;
+      if (this.isRoomConnected) {
+        this.hangup();
+        return;
+      }
+      this.startCall();
+    },
+    onSpeaker() {
+      this.speakerOn = !this.speakerOn;
+      try {
+        if (this.engine && typeof this.engine.muteSpeaker === "function") {
+          const p = this.engine.muteSpeaker(!this.speakerOn);
+          if (p && typeof p.catch === "function")
+            p.catch(() => {
+            });
+        }
+      } catch (e) {
+      }
+      this.toast(this.speakerOn ? "声音已开启" : "声音已静音");
+    },
+    onKeyboard() {
+      this.toast(this.isRoomConnected ? "数字人通话中，直接说话即可" : "点击开始通话后即可语音聊天");
+    },
+    onMore() {
+      this.toast("更多功能开发中");
     },
     // ================= 对话气泡 =================
     pushMessage(role, text) {
@@ -2843,7 +3026,10 @@ const _sfc_main = {
         if (state === 2 || state === "PLAYING") {
           this.playing = true;
         } else if (errorCode) {
+          this.playing = false;
           this.toast(`拉流异常，错误码${errorCode}`);
+        } else if (state === 0) {
+          this.playing = false;
         }
       });
       this.engine.on("publisherStateUpdate", (streamID, state, errorCode, extendedData) => {
@@ -2856,8 +3042,11 @@ const _sfc_main = {
         } else if (state === 0 || state === "NO_PUBLISH") {
           this.isPublishing = false;
         }
-        if (errorCode)
+        if (errorCode) {
+          this.isPublishing = false;
+          this.hasPublished = false;
           this.log("❌ 推流错误码:", errorCode);
+        }
       });
       this.engine.on("roomStreamUpdate", (roomID, updateType, streamList) => {
         this.log("📡 roomStreamUpdate:", updateType, JSON.stringify(streamList));
@@ -2882,6 +3071,9 @@ const _sfc_main = {
     },
     // ================= 开始通话 =================
     async startCall() {
+      if (this.connecting)
+        return;
+      this.connecting = true;
       try {
         if (this.isRoomConnected)
           return this.toast("已经在通话中");
@@ -2923,7 +3115,9 @@ const _sfc_main = {
           if (ec && typeof ec.catch === "function")
             ec.catch(() => {
             });
-          const mp = this.engine.muteMicrophone(false);
+          this.micOn = false;
+          this.talking = false;
+          const mp = this.engine.muteMicrophone(true);
           if (mp && typeof mp.catch === "function")
             mp.catch(() => {
             });
@@ -2935,7 +3129,7 @@ const _sfc_main = {
             () => {
             }
           );
-          this.log("🎤 麦克风已开启，电平监测已启动");
+          this.log("🎤 默认静音，按住说话时开启");
         } catch (e) {
           this.log("⚠️ 开启麦克风/电平监测异常:", e && e.message ? e.message : JSON.stringify(e));
         }
@@ -2968,9 +3162,29 @@ const _sfc_main = {
         this.log("❌ 启动通话异常:", msg);
         this.videoTip = "启动失败";
         this.toast("启动失败:" + msg, 4e3);
+      } finally {
+        this.connecting = false;
       }
     },
     // ================= 拉流播放 =================
+    async republish() {
+      if (!this.engine || this.hasPublished)
+        return;
+      try {
+        this.log("🔁 重新推流:", this.userStreamId);
+        await this.engine.startPublishingStream(this.userStreamId);
+        this.hasPublished = true;
+        this.isPublishing = true;
+        if (typeof this.engine.muteMicrophone === "function") {
+          const p = this.engine.muteMicrophone(!this.talking);
+          if (p && typeof p.catch === "function")
+            p.catch(() => {
+            });
+        }
+      } catch (e) {
+        this.log("❌ 重新推流失败:", e && e.message ? e.message : JSON.stringify(e));
+      }
+    },
     async doPlay(streamID) {
       if (!streamID || this.playing || !this.engine)
         return;
@@ -3021,6 +3235,11 @@ const _sfc_main = {
     },
     // ================= 结束通话 =================
     async stopCall() {
+      if (!this.engine && !this.agentInstanceId && !this.isRoomConnected)
+        return;
+      if (this.stopping)
+        return;
+      this.stopping = true;
       if (this.playTimer) {
         clearTimeout(this.playTimer);
         this.playTimer = null;
@@ -3061,6 +3280,10 @@ const _sfc_main = {
       }
       this.engine = null;
       this.isRoomConnected = false;
+      this.connecting = false;
+      this.speakerOn = true;
+      this.talking = false;
+      this.micOn = true;
       this.agentStreamId = "";
       this.agentInstanceId = "";
       this.videoTip = "点击“开始数字人通话”";
@@ -3068,157 +3291,241 @@ const _sfc_main = {
         title: "通话结束",
         icon: "none"
       });
+      this.stopping = false;
     }
   }
 };
 function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
   const _component_zego_remote_view = resolveComponent("zego-remote-view");
   return openBlock(), createElementBlock("view", { class: "container" }, [
-    createElementVNode("view", { class: "video-layer" }, [
-      $data.agentStreamId ? (openBlock(), createBlock(_component_zego_remote_view, {
-        key: 0,
-        streamID: $data.agentStreamId,
-        class: "video-full"
-      }, null, 8, ["streamID"])) : (openBlock(), createElementBlock("view", {
-        key: 1,
-        class: "video-placeholder"
+    createElementVNode(
+      "view",
+      {
+        class: "video-layer",
+        style: normalizeStyle($options.fullStyle)
+      },
+      [
+        $data.agentStreamId ? (openBlock(), createBlock(_component_zego_remote_view, {
+          key: 0,
+          streamID: $data.agentStreamId,
+          class: "video-full",
+          style: normalizeStyle($options.fullStyle)
+        }, null, 8, ["streamID", "style"])) : createCommentVNode("v-if", true)
+      ],
+      4
+      /* STYLE */
+    ),
+    !$data.playing || !$data.agentStreamId ? (openBlock(), createElementBlock("u-image", {
+      key: 0,
+      class: "bg-portrait",
+      src: $data.bgPortrait,
+      style: normalizeStyle($options.fullStyle),
+      mode: "aspectFill"
+    }, null, 12, ["src"])) : createCommentVNode("v-if", true),
+    createElementVNode(
+      "view",
+      {
+        class: "bg-shade",
+        style: normalizeStyle($options.fullStyle)
+      },
+      null,
+      4
+      /* STYLE */
+    ),
+    createElementVNode("view", { class: "top-bar" }, [
+      createElementVNode("view", {
+        class: "back-btn",
+        hoverClass: "hover-dim",
+        onClick: _cache[0] || (_cache[0] = (...args) => $options.onBack && $options.onBack(...args))
       }, [
+        createElementVNode("view", { class: "back-chevron" })
+      ]),
+      createElementVNode("u-text", { class: "watermark" }, "内容由 AI 生成"),
+      createElementVNode("view", {
+        class: "history-btn",
+        hoverClass: "hover-dim",
+        onClick: _cache[1] || (_cache[1] = (...args) => $options.onHistory && $options.onHistory(...args))
+      }, [
+        createElementVNode("view", { class: "history-circle" }, [
+          createElementVNode("u-text", { class: "history-glyph" }, "↺")
+        ]),
+        createElementVNode("u-text", { class: "history-label" }, "历史")
+      ])
+    ]),
+    $options.showPersona ? (openBlock(), createElementBlock(
+      "view",
+      {
+        key: 1,
+        class: "persona-card",
+        style: normalizeStyle($options.personaStyle)
+      },
+      [
+        (openBlock(true), createElementBlock(
+          Fragment,
+          null,
+          renderList($data.persona, (item, i) => {
+            return openBlock(), createElementBlock("view", {
+              key: i,
+              class: "persona-row"
+            }, [
+              createElementVNode(
+                "u-text",
+                { class: "persona-line" },
+                toDisplayString(item.label) + "：" + toDisplayString(item.value),
+                1
+                /* TEXT */
+              )
+            ]);
+          }),
+          128
+          /* KEYED_FRAGMENT */
+        ))
+      ],
+      4
+      /* STYLE */
+    )) : createCommentVNode("v-if", true),
+    createElementVNode(
+      "view",
+      {
+        class: "time-divider",
+        style: normalizeStyle($options.timeStyle)
+      },
+      [
         createElementVNode(
           "u-text",
-          { class: "placeholder-text" },
-          toDisplayString($data.videoTip),
+          { class: "time-text" },
+          toDisplayString($data.timeLabel),
           1
           /* TEXT */
         )
-      ]))
-    ]),
-    createElementVNode("view", { class: "top-bar" }, [
-      createElementVNode("view", { class: "name-box" }, [
-        createElementVNode("u-text", { class: "name-title" }, "小吉"),
-        createElementVNode("u-text", { class: "name-sub" }, "说话/点击按钮打断我")
-      ]),
-      createElementVNode("view", {
-        class: "setting-btn",
-        onClick: _cache[0] || (_cache[0] = (...args) => $options.onSetting && $options.onSetting(...args))
-      }, [
-        createElementVNode("u-text", { class: "setting-icon" }, "⚙")
-      ])
-    ]),
-    createElementVNode("view", { class: "chat-list" }, [
-      (openBlock(true), createElementBlock(
-        Fragment,
-        null,
-        renderList($data.messages, (m, i) => {
-          return openBlock(), createElementBlock(
-            "view",
+      ],
+      4
+      /* STYLE */
+    ),
+    createElementVNode(
+      "view",
+      {
+        class: "chat-list",
+        style: normalizeStyle($options.chatStyle)
+      },
+      [
+        (openBlock(true), createElementBlock(
+          Fragment,
+          null,
+          renderList($data.messages, (m, i) => {
+            return openBlock(), createElementBlock(
+              "view",
+              {
+                key: i,
+                class: normalizeClass(["msg-row", m.role === "user" ? "msg-row-user" : "msg-row-agent"])
+              },
+              [
+                createElementVNode(
+                  "view",
+                  {
+                    class: normalizeClass(["bubble", m.role === "user" ? "bubble-user" : "bubble-agent"])
+                  },
+                  [
+                    createElementVNode(
+                      "u-text",
+                      {
+                        class: normalizeClass(["bubble-text", m.role === "user" ? "bubble-text-user" : "bubble-text-agent"])
+                      },
+                      toDisplayString(m.text),
+                      3
+                      /* TEXT, CLASS */
+                    )
+                  ],
+                  2
+                  /* CLASS */
+                ),
+                m.role !== "user" ? (openBlock(), createElementBlock("view", {
+                  key: 0,
+                  class: "speaker-btn",
+                  hoverClass: "hover-dim",
+                  onClick: _cache[2] || (_cache[2] = (...args) => $options.onSpeaker && $options.onSpeaker(...args))
+                }, [
+                  createElementVNode("u-image", {
+                    class: "speaker-icon",
+                    src: _imports_0,
+                    mode: "aspectFit"
+                  })
+                ])) : createCommentVNode("v-if", true)
+              ],
+              2
+              /* CLASS */
+            );
+          }),
+          128
+          /* KEYED_FRAGMENT */
+        ))
+      ],
+      4
+      /* STYLE */
+    ),
+    createElementVNode("view", { class: "input-bar" }, [
+      createElementVNode(
+        "view",
+        {
+          class: normalizeClass(["phone-btn", { "phone-active": $data.isRoomConnected }]),
+          hoverClass: "hover-dim",
+          onClick: _cache[3] || (_cache[3] = (...args) => $options.onPhone && $options.onPhone(...args))
+        },
+        [
+          createElementVNode(
+            "u-image",
             {
-              key: i,
-              class: normalizeClass(["msg-row", m.role === "user" ? "msg-row-user" : "msg-row-agent"])
+              class: normalizeClass(["phone-icon", { "phone-icon-active": $data.isRoomConnected }]),
+              src: _imports_1,
+              mode: "aspectFit"
             },
-            [
-              createElementVNode(
-                "view",
-                {
-                  class: normalizeClass(["bubble", m.role === "user" ? "bubble-user" : "bubble-agent"])
-                },
-                [
-                  createElementVNode(
-                    "u-text",
-                    {
-                      class: normalizeClass(["bubble-text", m.role === "user" ? "bubble-text-user" : "bubble-text-agent"])
-                    },
-                    toDisplayString(m.text),
-                    3
-                    /* TEXT, CLASS */
-                  )
-                ],
-                2
-                /* CLASS */
-              )
-            ],
+            null,
             2
             /* CLASS */
-          );
-        }),
-        128
-        /* KEYED_FRAGMENT */
-      ))
-    ]),
-    createElementVNode("view", { class: "bottom-bar" }, [
-      createElementVNode("view", {
-        class: "ctrl",
-        onClick: _cache[1] || (_cache[1] = (...args) => $options.toggleMic && $options.toggleMic(...args))
-      }, [
-        createElementVNode(
-          "view",
-          {
-            class: normalizeClass(["ctrl-circle", $data.micOn ? "ctrl-circle-active" : "ctrl-circle-idle"])
-          },
-          [
-            createElementVNode("u-text", { class: "ctrl-icon" }, "🎤")
-          ],
-          2
-          /* CLASS */
-        ),
-        createElementVNode(
-          "u-text",
-          { class: "ctrl-label" },
-          toDisplayString($data.micOn ? "麦克风已开" : "麦克风已关"),
-          1
-          /* TEXT */
-        )
-      ]),
-      createElementVNode("view", {
-        class: "ctrl",
-        onClick: _cache[2] || (_cache[2] = (...args) => $options.toggleMusic && $options.toggleMusic(...args))
-      }, [
-        createElementVNode(
-          "view",
-          {
-            class: normalizeClass(["ctrl-circle", $data.musicOn ? "ctrl-circle-active" : "ctrl-circle-idle"])
-          },
-          [
-            createElementVNode("u-text", { class: "ctrl-icon" }, "🎵")
-          ],
-          2
-          /* CLASS */
-        ),
-        createElementVNode(
-          "u-text",
-          { class: "ctrl-label" },
-          toDisplayString($data.musicOn ? "音乐已开" : "音乐已关"),
-          1
-          /* TEXT */
-        )
-      ]),
-      createElementVNode("view", {
-        class: "ctrl",
-        onClick: _cache[3] || (_cache[3] = (...args) => $options.interrupt && $options.interrupt(...args))
-      }, [
-        createElementVNode("view", { class: "ctrl-circle ctrl-circle-idle" }, [
-          createElementVNode("u-text", { class: "ctrl-icon" }, "⏸")
+          )
+        ],
+        2
+        /* CLASS */
+      ),
+      createElementVNode(
+        "view",
+        {
+          class: "talk-pill",
+          hoverClass: "talk-hover",
+          onClick: _cache[4] || (_cache[4] = (...args) => $options.onTalk && $options.onTalk(...args)),
+          onTouchstart: _cache[5] || (_cache[5] = (...args) => $options.onTalkStart && $options.onTalkStart(...args)),
+          onTouchend: _cache[6] || (_cache[6] = (...args) => $options.onTalkEnd && $options.onTalkEnd(...args)),
+          onTouchcancel: _cache[7] || (_cache[7] = (...args) => $options.onTalkEnd && $options.onTalkEnd(...args))
+        },
+        [
+          createElementVNode(
+            "u-text",
+            { class: "talk-text" },
+            toDisplayString($options.talkLabel),
+            1
+            /* TEXT */
+          )
+        ],
+        32
+        /* NEED_HYDRATION */
+      ),
+      createElementVNode("view", { class: "right-icons" }, [
+        createElementVNode("view", {
+          class: "round-icon",
+          hoverClass: "hover-dim",
+          onClick: _cache[8] || (_cache[8] = (...args) => $options.onKeyboard && $options.onKeyboard(...args))
+        }, [
+          createElementVNode("u-text", { class: "round-glyph" }, "⌨")
         ]),
-        createElementVNode("u-text", { class: "ctrl-label" }, "打断")
-      ]),
-      createElementVNode("view", {
-        class: "ctrl",
-        onClick: _cache[4] || (_cache[4] = (...args) => $options.hangup && $options.hangup(...args))
-      }, [
-        createElementVNode("view", { class: "ctrl-circle ctrl-circle-hangup" }, [
-          createElementVNode("u-text", { class: "ctrl-icon" }, "📞")
-        ]),
-        createElementVNode("u-text", { class: "ctrl-label" }, "挂断")
+        createElementVNode("view", {
+          class: "round-icon",
+          hoverClass: "hover-dim",
+          onClick: _cache[9] || (_cache[9] = (...args) => $options.onMore && $options.onMore(...args))
+        }, [
+          createElementVNode("u-text", { class: "round-glyph" }, "＋")
+        ])
       ])
-    ]),
-    !$data.isRoomConnected ? (openBlock(), createElementBlock("view", {
-      key: 0,
-      class: "start-mask",
-      onClick: _cache[5] || (_cache[5] = (...args) => $options.startCall && $options.startCall(...args))
-    }, [
-      createElementVNode("view", { class: "start-btn" }, [
-        createElementVNode("u-text", { class: "start-btn-text" }, "开始数字人通话")
-      ])
-    ])) : createCommentVNode("v-if", true)
+    ])
   ]);
 }
 const myIgitalHuman = /* @__PURE__ */ _export_sfc(_sfc_main, [["render", _sfc_render], ["styles", [_style_0]], ["__file", "D:/jqm-uni-app/jqm_app/pages/my-igital-human/my-igital-human.nvue"]]);

@@ -272,6 +272,15 @@
 .article[data-v-d12fcd43] {
 		padding: 0.9375rem 0.9375rem 0;
 }
+.media-list[data-v-d12fcd43] {
+		margin-top: 0.75rem;
+}
+.media-image[data-v-d12fcd43] {
+		width: 100%;
+		margin-bottom: 0.5rem;
+		border-radius: 0.5625rem;
+		background: #f0f1f4;
+}
 .title[data-v-d12fcd43] {
 		display: block;
 		font-size: 1.125rem;

@@ -19,6 +19,18 @@
 				"navigationStyle": "custom"
 			}
 		}, {
+			"path": "pages/community/search",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		}, {
+			"path": "pages/community/publish",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		}, {
 			"path": "pages/community/video-detail",
 			"style": {
 				"navigationBarTitleText": "",

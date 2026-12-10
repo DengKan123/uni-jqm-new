@@ -24,7 +24,7 @@
 			<view class="avatar-box">
 				<image class="avatar-img" src="/static/sq/2.png" mode="aspectFill" />
 			</view>
-			<image class="avatar-frame" src="/static/live/Rectangle 34627053.png" mode="aspectFill" />
+			<image class="avatar-frame" src="/static/live/live_rectangle_34627053.png" mode="aspectFill" />
 		</view>
 
 		<text class="name">偷听旋律</text>

@@ -8,14 +8,14 @@
  */
 
 const IMG = {
-	videoCover: '/static/community/Rectangle 34627072.png',
-	articleCover: '/static/community/Rectangle 34627072 (1).png',
-	aiCover: '/static/community/Rectangle 34627072 (2).png',
-	commentImage: '/static/community/Rectangle 34627085.png',
-	avatarWan: '/static/community/Ellipse 3.png',
-	avatarMiao: '/static/community/Ellipse 3431.png',
-	avatarYou: '/static/community/Ellipse 3432.png',
-	avatarZe: '/static/community/Ellipse 3430.png',
+	videoCover: '/static/community/cover_video.png',
+	articleCover: '/static/community/cover_article.png',
+	aiCover: '/static/community/cover_ai.png',
+	commentImage: '/static/community/comment_image.png',
+	avatarWan: '/static/community/avatar_xiaowan.png',
+	avatarMiao: '/static/community/avatar_miao.png',
+	avatarYou: '/static/community/avatar_xiaoyou.png',
+	avatarZe: '/static/community/avatar_aze.png',
 	avatarMe: '/static/icon/avatar.png',
 	cardPink: '/static/card/card2.png',
 	cardGold: '/static/card/card4.png',
