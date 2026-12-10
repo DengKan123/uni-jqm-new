@@ -8,7 +8,11 @@
 				<text class="back-ico">←</text>
 			</view>
 			<text class="nav-title">会员</text>
-			<view class="nav-placeholder"></view>
+			<view class="nav-more" @click="onPurchaseRecords">
+				<view class="dot"></view>
+				<view class="dot"></view>
+				<view class="dot"></view>
+			</view>
 		</view>
 
 		<view class="content">
@@ -45,7 +49,7 @@
 
 			<!-- 套餐横向滚动 -->
 			<scroll-view v-show="plansOpen" class="plans-scroll" scroll-x :show-scrollbar="false">
-				<view class="plans-row">
+				<view class="plans-row" v-if="plans.length">
 					<view class="plan" v-for="(p, i) in plans" :key="i" :class="{ active: planIndex === i }"
 						@click="planIndex = i">
 						<view class="plan-tag" :class="'tag-' + i">{{ p.tag }}</view>
@@ -55,6 +59,9 @@
 							<text class="num">{{ p.price }}</text>
 						</view>
 					</view>
+				</view>
+				<view class="plans-empty" v-else>
+					<text class="plans-empty-txt">暂无可用套餐</text>
 				</view>
 			</scroll-view>
 
@@ -152,22 +159,8 @@
 						text: '加快角色成长，获得更好陪伴'
 					}
 				],
-				plans: [{
-						tag: '轻松体验',
-						days: 7,
-						price: 1
-					},
-					{
-						tag: '热门选择',
-						days: 30,
-						price: 30
-					},
-					{
-						tag: '超值优惠',
-						days: 90,
-						price: 80
-					}
-				],
+				// 会员套餐列表(完全依赖 mall/mall_vip_plan/list 接口返回，不设前端默认值)
+				plans: [],
 				// 会员状态(后端 mall/mall_member/vip_status)
 				isVip: false,
 				vipExpireDate: '',
@@ -216,23 +209,24 @@
 		},
 		methods: {
 			toSrc,
-			// 会员套餐列表(失败时保留本地兜底数据)
+			// 会员套餐列表(完全依赖接口，失败时清空，不保留本地兜底数据)
 			async loadPlans() {
 				try {
 					const res = await request({
 						url: '/mall/mall_vip_plan/list',
 						method: 'GET'
 					})
-					if (Array.isArray(res) && res.length) {
-						this.plans = res.map(p => ({
-							id: p.id,
-							tag: p.tag || '',
-							days: p.days,
-							price: p.price
-						}))
-						this.planIndex = 0
-					}
-				} catch (e) {}
+					this.plans = (Array.isArray(res) ? res : []).map(p => ({
+						id: p.id,
+						tag: p.tag || '',
+						days: p.days,
+						price: p.price
+					}))
+					this.planIndex = 0
+				} catch (e) {
+					this.plans = []
+					this.planIndex = 0
+				}
 			},
 			// 当前用户会员状态
 			async loadVipStatus() {
@@ -247,6 +241,12 @@
 			},
 			onBack() {
 				uni.navigateBack()
+			},
+			// 打开会员购买明细页
+			onPurchaseRecords() {
+				uni.navigateTo({
+					url: '/pages/my/vip-records'
+				})
 			},
 			onSubscribe() {
 				const plan = this.plans[this.planIndex]
@@ -264,8 +264,8 @@
 					})
 					return
 				}
-				// 套餐为本地兜底数据(无真实ID)时不支持支付
-				if (!plan.id) {
+				// 套餐未加载(接口未返回)时不允许支付
+				if (!plan || !plan.id) {
 					uni.showToast({
 						title: '套餐未加载，请稍后再试',
 						icon: 'none'
@@ -415,6 +415,26 @@
 		width: 64rpx;
 	}
 
+	/* 导航右侧三个点入口 */
+	.nav-more {
+		touch-action: manipulation;
+		margin-left: auto;
+		width: 64rpx;
+		height: 64rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 6rpx;
+	}
+
+	.nav-more .dot {
+		width: 7rpx;
+		height: 7rpx;
+		border-radius: 50%;
+		background-color: #0b0b0c;
+	}
+
 	.content {
 		padding: 16rpx 32rpx 0;
 	}
@@ -558,6 +578,20 @@
 		flex-direction: row;
 		gap: 20rpx;
 		padding: 8rpx 4rpx 16rpx;
+	}
+
+	/* 套餐空态(接口未返回数据) */
+	.plans-empty {
+		flex-shrink: 0;
+		width: 100%;
+		padding: 40rpx 4rpx 16rpx;
+		display: flex;
+		justify-content: center;
+	}
+
+	.plans-empty-txt {
+		font-size: 26rpx;
+		color: #9a9aa0;
 	}
 
 	.plan {

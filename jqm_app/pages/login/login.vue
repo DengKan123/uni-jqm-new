@@ -240,33 +240,6 @@
 	/* =========================================================
 	 * 二、接口
 	 * =======================================================*/
-	const BASE_URL = 'http://192.168.1.222:6600'
-
-	function request(options) {
-		return new Promise((resolve, reject) => {
-			uni.request({
-				url: BASE_URL + options.url,
-				method: options.method || 'POST',
-				header: {
-					'Content-Type': 'application/json'
-				},
-				data: options.data || {},
-				success: (res) => {
-					const body = res.data || {}
-					if (res.statusCode === 200 && body.success) {
-						resolve(body.data)
-					} else {
-						toast(body.message || '请求失败，请稍后再试')
-						reject(body)
-					}
-				},
-				fail: (err) => {
-					toast('网络异常，请稍后再试')
-					reject(err)
-				}
-			})
-		})
-	}
 	import {
 		useUserStore
 	} from '../../store/user.js'

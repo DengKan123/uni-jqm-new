@@ -109,6 +109,13 @@
 				"navigationStyle": "custom"
 			}
 		},
+		{
+			"path": "pages/my/vip-records",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		},
 
 		{
 			"path": "pages/component/card-swiper",

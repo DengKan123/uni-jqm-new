@@ -1,9 +1,11 @@
-const baseUrl = "http://192.168.1.222:6600";
+import {
+	BASE_URL
+} from '@/utils/request.js'
 // 1. 获取zego RTC token
 export function getZegoToken(userId, roomId) {
 	return new Promise((resolve, reject) => {
 		uni.request({
-			url: `${baseUrl}/ai/test/zego-token`,
+			url: `${BASE_URL}/ai/test/zego-token`,
 			method: "GET",
 			header: {
 				"Content-Type": "application/json"
@@ -36,7 +38,7 @@ export function startDigitalHuman(params) {
 		}
 		console.log("=====实际发给后端的body=====", sendBody)
 		uni.request({
-			url: `${baseUrl}/ai/test/start-digital-human`,
+			url: `${BASE_URL}/ai/test/start-digital-human`,
 			method: "POST",
 			header: {
 				"Content-Type": "application/json"
@@ -54,7 +56,7 @@ export function startDigitalHuman(params) {
 export function startLiveDigitalHuman(roomId) {
 	return new Promise((resolve, reject) => {
 		uni.request({
-			url: `${baseUrl}/ai/test/start-live-digital-human`,
+			url: `${BASE_URL}/ai/test/start-live-digital-human`,
 			method: "POST",
 			header: {
 				"Content-Type": "application/json"
@@ -74,7 +76,7 @@ export function startLiveDigitalHuman(roomId) {
 export function sendAgentTts(instanceId, text) {
 	return new Promise((resolve, reject) => {
 		uni.request({
-			url: `${baseUrl}/ai/test/send-agent-instance-tts`,
+			url: `${BASE_URL}/ai/test/send-agent-instance-tts`,
 			method: "POST",
 			header: {
 				"Content-Type": "application/json"
@@ -95,7 +97,7 @@ export function sendAgentTts(instanceId, text) {
 export function stopAgent(instanceId) {
 	return new Promise((resolve, reject) => {
 		uni.request({
-			url: `${baseUrl}/ai/test/stop`,
+			url: `${BASE_URL}/ai/test/stop`,
 			method: "POST",
 			header: {
 				"Content-Type": "application/json"
@@ -117,7 +119,7 @@ export function stopAgent(instanceId) {
 export function getZimToken(userId, userName) {
 	return new Promise((resolve, reject) => {
 		uni.request({
-			url: `${baseUrl}/ai/test/zim-token`,
+			url: `${BASE_URL}/ai/test/zim-token`,
 			method: "GET",
 			header: {
 				"Content-Type": "application/json"

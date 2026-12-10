@@ -16,10 +16,12 @@
  * 本地联调：后端默认 community.demo-mode=true，未登录会用演示用户读写。
  */
 import * as mock from './mock/community.mock.js'
+// 接口域名：统一从 utils/request.js 读取(环境变量 VITE_API_BASE_URL)
+import {
+	BASE_URL
+} from '@/utils/request.js'
 
 const USE_MOCK = false
-// App 真机调试时指向电脑局域网 IP
-const BASE_URL = 'http://192.168.1.222:6600'
 
 function request(options = {}) {
 	const token = uni.getStorageSync('token')
