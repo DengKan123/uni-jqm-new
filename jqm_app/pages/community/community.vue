@@ -10,12 +10,18 @@
 				<text class="search-placeholder">搜索感兴趣的内容</text>
 			</view>
 		</view>
-		<view class="tabs">
-			<view class="tab-item" :class="{ active: activeTab === 0 }" @click="switchTab(0)">
-				<text>关注</text>
+		<view class="tabs-row">
+			<view class="tabs">
+				<view class="tab-item" :class="{ active: activeTab === 0 }" @click="switchTab(0)">
+					<text>关注</text>
+				</view>
+				<view class="tab-item" :class="{ active: activeTab === 1 }" @click="switchTab(1)">
+					<text>推荐</text>
+				</view>
 			</view>
-			<view class="tab-item" :class="{ active: activeTab === 1 }" @click="switchTab(1)">
-				<text>推荐</text>
+			<view class="publish-entry" hover-class="hover-dim" @click="onPublish">
+				<text class="publish-plus">+</text>
+				<text class="publish-text">发布动态</text>
 			</view>
 		</view>
 
@@ -30,7 +36,7 @@
 			<view class="card-col" v-for="(col, colIndex) in columns" :key="colIndex">
 				<view class="card" v-for="item in col" :key="item.id" @click="onCardClick(item)">
 					<view class="card-cover">
-						<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
+						<image class="cover-img" :src="cardCover(item)" mode="aspectFill"></image>
 						<view class="badge" :class="'badge-' + item.type">
 							<view v-if="item.type === 'video'" class="badge-play"></view>
 							<text v-else class="badge-text">{{ item.type === 'ai' ? 'AI' : '图文' }}</text>
@@ -71,6 +77,18 @@
 		ai: '/pages/community/ai-chat?id='
 	}
 
+	// 首屏使用 360x360 缩略图，避免一进社区就加载 1.5MB 大图
+	const THUMB_MAP = {
+		'/static/community/cover_video.png': '/static/community/thumb_cover_video.jpg',
+		'/static/community/cover_article.png': '/static/community/thumb_cover_article.jpg',
+		'/static/community/cover_ai.png': '/static/community/thumb_cover_ai.jpg',
+		'/static/card/card2.png': '/static/card/thumb_card2.jpg',
+		'/static/card/card4.png': '/static/card/thumb_card4.jpg',
+		'/static/card/card6.png': '/static/card/thumb_card6.jpg'
+	}
+
+	const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
+
 	import {
 		useUserStore
 	} from '@/store/user.js'
@@ -83,16 +101,32 @@
 				globalTab: 1,
 				activeTab: 1,
 				list: [],
-				loading: true
+				loading: true,
+				lastFetchAt: 0
 			}
 		},
 		onLoad() {
+			const cached = this.readCache(this.activeTab)
+			if (cached.length) {
+				// 有缓存立即渲染，再静默刷新，避免首屏空白等待接口
+				this.list = cached
+				this.loading = false
+				this.fetchFeed(true)
+				return
+			}
 			this.fetchFeed()
 		},
 		onShow() {
 			this.globalTab = getApp().globalData.activeTab
-			// 从详情页返回时同步点赞 / 评论等最新状态
-			if (!this.loading) this.fetchFeed(true)
+			if (uni.getStorageSync('community_need_refresh')) {
+				uni.removeStorageSync('community_need_refresh')
+				this.fetchFeed(true)
+				return
+			}
+			// 2 秒内刚请求过就不重复刷新，从详情页返回时保留图片缓存
+			if (!this.loading && Date.now() - this.lastFetchAt > 2000) {
+				this.fetchFeed(true)
+			}
 		},
 		computed: {
 			columns() {
@@ -106,19 +140,58 @@
 			}
 		},
 		methods: {
+			cacheKey(tab) {
+				return FEED_CACHE_PREFIX + (tab === 0 ? 'follow' : 'recommend')
+			},
+			readCache(tab) {
+				try {
+					const data = uni.getStorageSync(this.cacheKey(tab))
+					if (data && Array.isArray(data.list) && data.list.length) {
+						return data.list
+					}
+				} catch (e) {}
+				return []
+			},
+			saveCache(tab) {
+				try {
+					uni.setStorageSync(this.cacheKey(tab), {
+						list: this.list,
+						time: Date.now()
+					})
+				} catch (e) {}
+			},
+			cardCover(item) {
+				return THUMB_MAP[item.cover] || item.cover
+			},
 			fetchFeed(silent = false) {
 				const tab = this.activeTab
+				this.lastFetchAt = Date.now()
 				if (!silent) this.loading = true
 				getFeed({
 					tab: tab === 0 ? 'follow' : 'recommend'
 				}).then(res => {
 					if (tab !== this.activeTab) return
-					this.list = (res && res.list) || []
+					const incoming = (res && res.list) || []
+					if (silent && this.list.length) {
+						// 复用已有对象，避免整列表重建导致图片重新解码
+						const oldMap = new Map(this.list.map(item => [item.id, item]))
+						this.list = incoming.map(item => {
+							const old = oldMap.get(item.id)
+							if (!old) return item
+							Object.assign(old, item)
+							return old
+						})
+					} else {
+						this.list = incoming
+					}
+					this.saveCache(tab)
 				}).catch(err => {
-					uni.showToast({
-						title: (err && err.message) || '社区加载失败',
-						icon: 'none'
-					})
+					if (!silent || !this.list.length) {
+						uni.showToast({
+							title: (err && err.message) || '社区加载失败',
+							icon: 'none'
+						})
+					}
 				}).then(() => {
 					if (tab !== this.activeTab) return
 					this.loading = false
@@ -130,10 +203,26 @@
 			switchTab(index) {
 				if (this.activeTab === index) return
 				this.activeTab = index
+				const cached = this.readCache(index)
+				if (cached.length) {
+					this.list = cached
+					this.loading = false
+					this.fetchFeed(true)
+					return
+				}
+				this.list = []
+				this.loading = true
 				this.fetchFeed()
 			},
 			onSearch() {
-				console.log('点击搜索')
+				uni.navigateTo({
+					url: '/pages/community/search'
+				})
+			},
+			onPublish() {
+				uni.navigateTo({
+					url: '/pages/community/publish'
+				})
 			},
 			onCardClick(item) {
 				const route = ROUTES[item.type]
@@ -258,10 +347,36 @@
 		color: rgba(255, 255, 255, 0.7);
 	}
 
+	.tabs-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 30rpx 20rpx;
+	}
+
 	.tabs {
 		display: flex;
 		gap: 40rpx;
-		padding: 0 30rpx 20rpx;
+	}
+
+	.publish-entry {
+		display: flex;
+		align-items: center;
+		padding: 10rpx 20rpx;
+		border-radius: 999rpx;
+		background: #111;
+	}
+
+	.publish-plus {
+		font-size: 26rpx;
+		line-height: 26rpx;
+		color: #fff;
+		margin-right: 8rpx;
+	}
+
+	.publish-text {
+		font-size: 22rpx;
+		color: #fff;
 	}
 
 	.tab-item {

@@ -65,7 +65,7 @@
 
 		<!-- 语音播报 -->
 		<view v-if="character && latestAiMessage" class="voice-replay" hover-class="hover-dim" @click="playLatest">
-			<image class="voice-icon" src="/static/community/Vector (5).png" mode="aspectFit"></image>
+			<image class="voice-icon" src="/static/community/vector_5.png" mode="aspectFit"></image>
 		</view>
 
 		<!-- 录音浮层 -->

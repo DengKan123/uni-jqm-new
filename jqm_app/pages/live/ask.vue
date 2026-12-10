@@ -134,17 +134,17 @@
 				pays: [{
 						key: 'alipay',
 						name: '支付宝',
-						icon: '/static/live/Frame (6).png'
+						icon: '/static/live/live_frame_6.png'
 					},
 					{
 						key: 'wechat',
 						name: '微信',
-						icon: '/static/live/Vector (1).png'
+						icon: '/static/live/live_vector_1.png'
 					},
 					{
 						key: 'unionpay',
 						name: '云闪付',
-						icon: '/static/live/Frame (7).png'
+						icon: '/static/live/live_frame_7.png'
 					}
 				],
 				textRules: TEXT_RULES,

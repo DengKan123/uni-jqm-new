@@ -46,6 +46,10 @@
 			<view class="article">
 				<text class="title">{{ post.title }}</text>
 				<text class="body">{{ post.content }}</text>
+				<view v-if="extraMedia.length" class="media-list">
+					<image v-for="(img, index) in extraMedia" :key="img" class="media-image" :src="img"
+						mode="widthFix" @click="previewMedia(index + 1)"></image>
+				</view>
 				<view v-if="post.tags && post.tags.length" class="tags">
 					<view v-for="tag in post.tags" :key="tag" class="tag">
 						<text class="tag-text">{{ tag }}</text>
@@ -162,9 +166,13 @@
 			commentsTitle() {
 				return this.comments.length ? this.comments.length + '条评论' : '评论'
 			},
+			extraMedia() {
+				if (!this.post || !this.post.media || this.post.media.length < 2) return []
+				return this.post.media.slice(1)
+			},
 			collectIcon() {
 				return this.post && this.post.collected ?
-					'/static/community/Vector (4).png' :
+					'/static/community/vector_4.png' :
 					'/static/community/star-outline-dark.png'
 			}
 		},
@@ -411,9 +419,17 @@
 			},
 			previewCover() {
 				if (!this.post || !this.post.cover) return
+				const urls = (this.post.media && this.post.media.length) ? this.post.media : [this.post.cover]
 				uni.previewImage({
-					urls: [this.post.cover],
+					urls,
 					current: this.post.cover
+				})
+			},
+			previewMedia(index) {
+				if (!this.post || !this.post.media) return
+				uni.previewImage({
+					urls: this.post.media,
+					current: this.post.media[index] || this.post.media[0]
 				})
 			},
 			onAuthorTap() {
@@ -670,6 +686,17 @@
 
 	.article {
 		padding: 30rpx 30rpx 0;
+	}
+
+	.media-list {
+		margin-top: 24rpx;
+	}
+
+	.media-image {
+		width: 100%;
+		margin-bottom: 16rpx;
+		border-radius: 18rpx;
+		background: #f0f1f4;
 	}
 
 	.title {

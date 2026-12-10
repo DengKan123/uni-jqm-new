@@ -32,7 +32,7 @@
 					<image class="stage-img" :src="tutor.stageAvatar" mode="aspectFill" />
 				</view>
 				<view class="wave-wrap">
-					<image class="stage-wave" src="/static/live/Group 1410112206.png" mode="widthFix" />
+					<image class="stage-wave" src="/static/live/live_group_1410112206.png" mode="widthFix" />
 				</view>
 				<view class="stage-avatar">
 					<image class="stage-img" :src="tutor.guestAvatar" mode="aspectFill" />
@@ -86,7 +86,7 @@
 
 		<!-- 礼物 -->
 		<view class="gift" hover-class="gift-hover" @click="sendGift">
-			<image class="gift-img" src="/static/live/Group 1410112330.png" mode="aspectFill" />
+			<image class="gift-img" src="/static/live/live_group_1410112330.png" mode="aspectFill" />
 		</view>
 
 		<!-- 底部操作 -->
@@ -158,27 +158,27 @@
 				},
 				cats: [{
 						name: '星盘',
-						icon: '/static/live/image 248.png'
+						icon: '/static/live/live_image_248.png'
 					},
 					{
 						name: '星座',
-						icon: '/static/live/image 248 (1).png'
+						icon: '/static/live/live_image_248_1.png'
 					},
 					{
 						name: '生辰',
-						icon: '/static/live/image 248 (2).png'
+						icon: '/static/live/live_image_248_2.png'
 					},
 					{
 						name: '合盘',
-						icon: '/static/live/image 248 (3).png'
+						icon: '/static/live/live_image_248_3.png'
 					},
 					{
 						name: '紫微',
-						icon: '/static/live/image 248 (4).png'
+						icon: '/static/live/live_image_248_4.png'
 					},
 					{
 						name: '智能',
-						icon: '/static/live/image 248 (5).png'
+						icon: '/static/live/live_image_248_5.png'
 					}
 				],
 				messages: SEED_MESSAGES.slice()

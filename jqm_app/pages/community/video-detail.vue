@@ -61,7 +61,7 @@
 						<text class="metric-count">{{ likesText }}</text>
 					</view>
 					<view class="metric" hover-class="hover-dim" @click="openComments">
-						<image class="metric-icon" src="/static/community/Frame (8).png" mode="aspectFit"></image>
+						<image class="metric-icon" src="/static/community/frame_8.png" mode="aspectFit"></image>
 						<text class="metric-count">{{ commentsText }}</text>
 					</view>
 				</view>
@@ -120,8 +120,8 @@
 			},
 			collectIcon() {
 				return this.post && this.post.collected ?
-					'/static/community/Vector (4).png' :
-					'/static/community/Vector (2).png'
+					'/static/community/vector_4.png' :
+					'/static/community/vector_2.png'
 			},
 			followText() {
 				if (!this.post) return ''

@@ -23,13 +23,18 @@ import {
 
 const USE_MOCK = false
 
-function request(options = {}) {
+function authHeader() {
 	const token = uni.getStorageSync('token')
+	if (!token) return {}
+	return {
+		Authorization: String(token).startsWith('Bearer ') ? token : 'Bearer ' + token
+	}
+}
+
+function request(options = {}) {
 	const header = Object.assign({
 		'Content-Type': 'application/json'
-	}, token ? {
-		Authorization: 'Bearer ' + token
-	} : {})
+	}, authHeader())
 	return new Promise((resolve, reject) => {
 		uni.request({
 			url: BASE_URL + options.url,
@@ -287,9 +292,7 @@ export function recognizeVoice(params = {}) {
 			formData: {
 				duration: params.duration || 0
 			},
-			header: token ? {
-				Authorization: 'Bearer ' + token
-			} : {},
+			header: authHeader(),
 			success: res => {
 				let body = {}
 				try {
@@ -360,4 +363,92 @@ export function endAiCall(params = {}) {
 			duration: params.duration
 		}
 	}, () => mock.endAiCall(params))
+}
+
+/* ---------------- 搜索 / 话题 / 发布 ---------------- */
+
+/** 社区模糊搜索 GET /community/search */
+export function searchCommunity(params = {}) {
+	return request({
+		url: '/community/search',
+		data: {
+			keyword: params.keyword || '',
+			page: params.page || 1,
+			size: params.size || 20
+		}
+	})
+}
+
+/** 话题列表 GET /community/topics */
+export function getTopics(params = {}) {
+	return request({
+		url: '/community/topics',
+		data: {
+			keyword: params.keyword || '',
+			limit: params.limit || 30
+		}
+	})
+}
+
+/** 创建自定义话题 POST /community/topics */
+export function createTopic(params = {}) {
+	return request({
+		url: '/community/topics',
+		method: 'POST',
+		data: {
+			name: params.name,
+			description: params.description || ''
+		}
+	})
+}
+
+/** 发布图文/视频动态 POST /community/posts */
+export function publishPost(params = {}) {
+	return request({
+		url: '/community/posts',
+		method: 'POST',
+		data: params
+	})
+}
+
+/** 上传社区图片/视频 */
+export function uploadCommunityFile(params = {}) {
+	const token = uni.getStorageSync('token')
+	return new Promise((resolve, reject) => {
+		uni.uploadFile({
+			url: BASE_URL + '/community/upload',
+			filePath: params.filePath,
+			name: 'file',
+			formData: {
+				type: params.type || 'image'
+			},
+			header: authHeader(),
+			success: res => {
+				let body = {}
+				try {
+					body = JSON.parse(res.data || '{}')
+				} catch (e) {
+					body = {}
+				}
+				if (res.statusCode !== 200 ||
+					(body.code !== undefined && body.code !== 0 && body.code !== 200)) {
+					reject(new Error(body.message || '上传失败'))
+					return
+				}
+				resolve(body.data !== undefined ? body.data : body)
+			},
+			fail: err => reject(new Error((err && err.errMsg) || '上传失败'))
+		})
+	})
+}
+/** 我的动态（含审核中/驳回，仅自己可见） */
+export function getMyCommunityPosts(params = {}) {
+	return request({
+		url: '/community/my/posts',
+		data: {
+			state: params.state || 'all',
+			page: params.page || 1,
+			size: params.size || 10
+		}
+	})
 }
