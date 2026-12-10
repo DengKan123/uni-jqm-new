@@ -48,3 +48,19 @@ export function sendLiveMessage(sessionId, content) {
 export function updateLiveSettings(hostId, settings) {
 	return request({ url: '/live/hosts/' + hostId + '/settings', method: 'POST', data: settings })
 }
+
+export function getMyLiveHost() {
+	return request({ url: '/live/my/host' })
+}
+export function applyLiveHost(data) {
+	return request({ url: '/live/hosts/apply', method: 'POST', data })
+}
+export function acceptLiveSession(sessionId) {
+	return request({ url: '/live/sessions/' + sessionId + '/accept', method: 'POST' })
+}
+export function rejectLiveSession(sessionId) {
+	return request({ url: '/live/sessions/' + sessionId + '/reject', method: 'POST' })
+}
+export function skipLiveQueue(hostId) {
+	return request({ url: '/live/hosts/' + hostId + '/skip', method: 'POST' })
+}

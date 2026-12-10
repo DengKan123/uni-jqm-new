@@ -3,7 +3,7 @@
 		<!-- 顶部栏 -->
 		<view class="page-header">
 			<view class="header-left">
-				<image class="menu-img" src="/static/top-nav-icon/menu.png" mode="aspectFit"></image>
+				<image class="menu-img" src="/static/top-nav-icon/menu.png" mode="aspectFit" @click="openDrawer"></image>
 				<image class="logo-img" src="/static/top-nav-icon/rikalm.png" mode="aspectFit"></image>
 			</view>
 			<view class="header-right">
@@ -28,6 +28,50 @@
 
 		<!-- 底部tab -->
 		<custom-tabbar :current="tabIndex" @change="onTabChange"></custom-tabbar>
+
+		<!-- 右侧菜单抽屉 -->
+		<view v-if="drawerOpen" class="drawer-mask" @click="closeDrawer">
+			<view class="drawer" @click.stop>
+				<scroll-view class="drawer-scroll" scroll-y>
+					<view class="drawer-group first">
+						<view class="drawer-item" v-for="item in starMenus" :key="item.label" @click="onMenu(item)">
+							<text class="drawer-icon">{{ item.icon }}</text>
+							<text class="drawer-label">{{ item.label }}</text>
+						</view>
+					</view>
+
+					<view class="drawer-group">
+						<view class="drawer-item" v-for="item in shopMenus" :key="item.label" @click="onMenu(item)">
+							<text class="drawer-icon">{{ item.icon }}</text>
+							<text class="drawer-label">{{ item.label }}</text>
+						</view>
+					</view>
+
+					<view class="drawer-group">
+						<view class="drawer-item" @click="onMenu({ label: '主播申请入口', route: '/pages/live/host' })">
+							<text class="drawer-icon">♙</text>
+							<text class="drawer-label">主播申请入口</text>
+							<text class="drawer-badge">D</text>
+						</view>
+						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host?start=1' })">
+							<text class="drawer-icon">▣</text>
+							<text class="drawer-label">开播</text>
+						</view>
+						<view class="drawer-item" @click="onMenu({ label: '连线记录', route: '/pages/live/host?tab=records' })">
+							<text class="drawer-icon">▤</text>
+							<text class="drawer-label">连线记录</text>
+						</view>
+					</view>
+				</scroll-view>
+
+				<view class="drawer-bottom">
+					<view class="bottom-item" v-for="item in bottomMenus" :key="item.label" @click="onMenu(item)">
+						<view class="bottom-icon">{{ item.icon }}</view>
+						<text class="bottom-label">{{ item.label }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
@@ -49,7 +93,28 @@
 			return {
 				tabIndex: 0,
 				cardImgArr: [],
-				originCardList: []
+				originCardList: [],
+				drawerOpen: false,
+				starMenus: [
+					{ label: '星盘', icon: '✧' },
+					{ label: '星座', icon: '♈' },
+					{ label: '生辰', icon: '◔' },
+					{ label: '缘分合盘', icon: '♡' },
+					{ label: '紫微', icon: '✦' },
+					{ label: '智慧卡', icon: '▣' },
+					{ label: '星盘报告', icon: '◎' },
+					{ label: '生辰历', icon: '☰' }
+				],
+				shopMenus: [
+					{ label: '购物车', icon: '🛒' },
+					{ label: '收藏夹', icon: '☆' },
+					{ label: '订单', icon: '▤' }
+				],
+				bottomMenus: [
+					{ label: '官方客服', icon: '☎' },
+					{ label: '创作', icon: '✎' },
+					{ label: '设置', icon: '⚙' }
+				]
 			}
 		},
 		computed: {
@@ -61,6 +126,25 @@
 			this.initCards()
 		},
 		methods: {
+			openDrawer() {
+				this.drawerOpen = true
+			},
+			closeDrawer() {
+				this.drawerOpen = false
+			},
+			onMenu(item) {
+				this.drawerOpen = false
+				if (item && item.route) {
+					uni.navigateTo({
+						url: item.route
+					})
+					return
+				}
+				uni.showToast({
+					title: (item && item.label ? item.label : '功能') + '开发中',
+					icon: 'none'
+				})
+			},
 			initCards() {
 				if (this.originCardList.length === 0) {
 					this.cardImgArr = [{
@@ -242,5 +326,113 @@
 		width: 22rpx;
 		height: 22rpx;
 		opacity: 0.6;
+	}
+
+	.drawer-mask {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		z-index: 1000;
+		background: rgba(0, 0, 0, 0.32);
+		display: flex;
+		justify-content: flex-start;
+	}
+
+	.drawer {
+		position: relative;
+		left: 0;
+		top: 0;
+		width: 70vw;
+		max-width: 560rpx;
+		height: 100%;
+		background: #f7f7f7;
+		box-sizing: border-box;
+		padding: calc(var(--status-bar-height, 0px) + 50rpx) 24rpx calc(24rpx + env(safe-area-inset-bottom));
+		display: flex;
+		flex-direction: column;
+	}
+
+	.drawer-scroll {
+		flex: 1;
+		height: 0;
+	}
+
+	.drawer-group {
+		margin-bottom: 20rpx;
+		padding: 10rpx 18rpx;
+		border-radius: 24rpx;
+		background: #fff;
+	}
+
+	.drawer-group.first {
+		padding-top: 14rpx;
+	}
+
+	.drawer-item {
+		display: flex;
+		align-items: center;
+		height: 96rpx;
+		border-bottom: 1rpx solid #f5f5f5;
+	}
+
+	.drawer-item:last-child {
+		border-bottom: 0;
+	}
+
+	.drawer-icon {
+		width: 48rpx;
+		font-size: 30rpx;
+		color: #222;
+		text-align: center;
+	}
+
+	.drawer-label {
+		margin-left: 10rpx;
+		font-size: 26rpx;
+		color: #222;
+	}
+
+	.drawer-badge {
+		margin-left: auto;
+		width: 40rpx;
+		height: 40rpx;
+		border-radius: 50%;
+		background: linear-gradient(135deg, #d7a2ff, #9b6bff);
+		color: #fff;
+		font-size: 20rpx;
+		line-height: 40rpx;
+		text-align: center;
+	}
+
+	.drawer-bottom {
+		display: flex;
+		justify-content: space-around;
+		padding-top: 24rpx;
+	}
+
+	.bottom-item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.bottom-icon {
+		width: 92rpx;
+		height: 92rpx;
+		border-radius: 50%;
+		background: #fff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 34rpx;
+		color: #222;
+	}
+
+	.bottom-label {
+		margin-top: 12rpx;
+		font-size: 21rpx;
+		color: #333;
 	}
 </style>
