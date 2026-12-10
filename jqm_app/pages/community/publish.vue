@@ -413,12 +413,18 @@
 				} catch (e) {
 					uni.hideLoading()
 					const message = String((e && e.message) || '')
-					if (message.includes('401') || /unauthorized/i.test(message)) {
+					if (message.includes('401') || /unauthorized|登录/i.test(message)) {
 						uni.showModal({
-							title: '服务端鉴权未更新',
-							content: '当前远端后端仍是旧鉴权版本，免登录配置尚未生效，请重新部署后端后再发布。',
-							showCancel: false,
-							confirmText: '知道了'
+							title: '请先登录',
+							content: '登录后才能上传图片、视频并发布动态。',
+							confirmText: '去登录',
+							success: res => {
+								if (res.confirm) {
+									uni.navigateTo({
+										url: '/pages/login/login'
+									})
+								}
+							}
 						})
 						return
 					}

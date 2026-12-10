@@ -158,6 +158,14 @@
 			}
 		},
 		{
+			"path": "pages/live/connect",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#faf6ff"
+			}
+		},
+		{
 			"path": "pages/live/room",
 			"style": {
 				"navigationBarTitleText": "",

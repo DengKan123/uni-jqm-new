@@ -1,4 +1,4 @@
-﻿<template>
+<template>
 	<view class="page">
 		<view class="status-bar"></view>
 
@@ -195,6 +195,10 @@
 		{ key: 'hot', label: '连麦 1000+' }
 	]
 
+	import {
+		getLiveHosts
+	} from '@/api/live.js'
+
 	export default {
 		data() {
 			return {
@@ -297,6 +301,12 @@
 				]
 			}
 		},
+		onLoad() {
+			this.fetchHosts()
+		},
+		onShow() {
+			this.fetchHosts()
+		},
 		computed: {
 			sortLabel() {
 				const hit = SORT_OPTIONS.find(o => o.key === this.sortKey)
@@ -337,6 +347,45 @@
 		},
 
 		methods: {
+			fetchHosts() {
+				const mode = this.tabIndex === 1 ? 'private' : 'public'
+				getLiveHosts({
+					mode,
+					keyword: this.keyword.trim()
+				}).then(list => {
+					const mapped = (list || []).map(item => this.mapHost(item))
+					if (mode === 'private') this.privateCards = mapped
+					else this.cards = mapped
+				}).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '主播加载失败',
+						icon: 'none'
+					})
+				})
+			},
+			mapHost(item) {
+				const tags = item.tags || []
+				const type = tags.some(tag => String(tag).includes('星座') || String(tag).includes('塔罗') || String(tag).includes('占星'))
+					? 'starry' : 'emotion'
+				return {
+					id: item.id,
+					tag: item.role || (tags[0] ? tags[0] + '导师' : '情感导师'),
+					name: item.name,
+					role: item.role,
+					level: item.level || 1,
+					online: 0,
+					sessions: item.recentSessions || 0,
+					praise: item.rating || 100,
+					type,
+					status: 'idle',
+					topics: tags,
+					avatars: [item.avatar],
+					avatar: item.avatar,
+					days: 108,
+					allowPublic: item.allowPublic,
+					allowPrivate: item.allowPrivate
+				}
+			},
 			goBack() {
 				const pages = getCurrentPages()
 				if (pages && pages.length > 1) {
@@ -407,7 +456,7 @@
 			openRoom(item) {
 				// 进入导师直播间：点「连线 / 排队 / 私聊」都先到这里
 				uni.navigateTo({
-					url: '/pages/live/room?id=' + item.id
+					url: '/pages/live/connect?id=' + item.id
 				})
 			},
 			connect(item) {

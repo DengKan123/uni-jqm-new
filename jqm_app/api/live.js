@@ -1,0 +1,50 @@
+﻿import {
+	BASE_URL
+} from '@/utils/request.js'
+
+function request(options = {}) {
+	return new Promise((resolve, reject) => {
+		const token = uni.getStorageSync('token')
+		uni.request({
+			url: BASE_URL + options.url,
+			method: options.method || 'GET',
+			data: options.data || {},
+			header: Object.assign({
+				'Content-Type': 'application/json'
+			}, token ? {
+				Authorization: String(token).startsWith('Bearer ') ? token : 'Bearer ' + token
+			} : {}),
+			success: res => {
+				const body = res.data || {}
+				if (res.statusCode !== 200 || (body.code !== undefined && body.code !== 0 && body.code !== 200)) {
+					reject(new Error(body.message || '请求失败'))
+					return
+				}
+				resolve(body.data !== undefined ? body.data : body)
+			},
+			fail: err => reject(new Error(err.errMsg || '网络异常'))
+		})
+	})
+}
+
+export function getLiveHosts(params = {}) {
+	return request({ url: '/live/hosts', data: { mode: params.mode || 'public', keyword: params.keyword || '' } })
+}
+export function getLiveRoom(hostId) {
+	return request({ url: '/live/hosts/' + hostId + '/room' })
+}
+export function connectLive(hostId, mode) {
+	return request({ url: '/live/hosts/' + hostId + '/connect', method: 'POST', data: { mode } })
+}
+export function endLiveSession(sessionId) {
+	return request({ url: '/live/sessions/' + sessionId + '/end', method: 'POST' })
+}
+export function getLiveMessages(sessionId) {
+	return request({ url: '/live/sessions/' + sessionId + '/messages' })
+}
+export function sendLiveMessage(sessionId, content) {
+	return request({ url: '/live/sessions/' + sessionId + '/messages', method: 'POST', data: { content } })
+}
+export function updateLiveSettings(hostId, settings) {
+	return request({ url: '/live/hosts/' + hostId + '/settings', method: 'POST', data: settings })
+}
