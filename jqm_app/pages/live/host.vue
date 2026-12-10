@@ -86,6 +86,8 @@
 				<view class="dot" :class="{ on: publishing }"></view>
 				<text>{{ publishing ? 'ZEGO 语音推流中' : '未推流' }}</text>
 			</view>
+
+			<view class="cancel-host" @click="cancelHost">注销主播</view>
 		</block>
 	</view>
 </template>
@@ -95,7 +97,7 @@
 	import { getZegoToken } from '@/api/zegoApi.js'
 	import {
 		getMyLiveHost, applyLiveHost, updateLiveSettings, getLiveRoom,
-		acceptLiveSession, rejectLiveSession, skipLiveQueue, endLiveSession
+		acceptLiveSession, rejectLiveSession, skipLiveQueue, endLiveSession, cancelLiveHost
 	} from '@/api/live.js'
 	import { getZimUser } from '@/common/zim.js'
 
@@ -295,6 +297,27 @@
 			},
 			goBack() {
 				uni.navigateBack()
+			},
+			cancelHost() {
+				uni.showModal({
+					title: '注销主播',
+					content: '注销后将下播并退出主播身份，确定注销吗？',
+					confirmText: '注销',
+					confirmColor: '#d94a4a',
+					success: async res => {
+						if (!res.confirm) return
+						try {
+							this.stopZego()
+							await cancelLiveHost()
+							this.host = {}
+							this.active = null
+							this.queue = []
+							uni.showToast({ title: '已注销主播', icon: 'none' })
+						} catch (e) {
+							uni.showToast({ title: e.message || '注销失败', icon: 'none' })
+						}
+					}
+				})
 			}
 		}
 	}
@@ -345,4 +368,14 @@
 	.zeg-state { margin-top: 22rpx; display: flex; align-items: center; justify-content: center; font-size: 20rpx; color: #999; }
 	.dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #ccc; margin-right: 8rpx; }
 	.dot.on { background: #27ae60; }
+	.cancel-host {
+		margin-top: 30rpx;
+		height: 76rpx;
+		line-height: 76rpx;
+		text-align: center;
+		font-size: 21rpx;
+		color: #d94a4a;
+		border-radius: 999rpx;
+		background: #fff0f0;
+	}
 </style>
