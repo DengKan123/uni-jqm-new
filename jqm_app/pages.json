@@ -194,6 +194,22 @@
 			}
 		},
 		{
+			"path": "pages/live/host",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f6f2ff"
+			}
+		},
+		{
+			"path": "pages/live/host-room",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4efff"
+			}
+		},
+		{
 			"path": "pages/live/room",
 			"style": {
 				"navigationBarTitleText": "",

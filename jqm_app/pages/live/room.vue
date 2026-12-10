@@ -1,289 +1,404 @@
-﻿<template>
+<template>
 	<view class="page">
 		<view class="status-bar"></view>
 
-		<!-- 顶部：主播信息 -->
 		<view class="nav">
-			<view class="back" hover-class="back-hover" @click="goBack">
-				<view class="arrow"></view>
-			</view>
+			<view class="back" hover-class="back-hover" @click="goBack"><view class="arrow"></view></view>
 			<view class="host">
-				<image class="host-avatar" :src="tutor.avatar" mode="aspectFill" />
+				<image class="host-avatar" :src="host.avatar || '/static/role/role1.png'" mode="aspectFill" />
 				<view class="host-info">
-					<text class="host-name">{{ tutor.nick }}</text>
-					<text class="host-role">{{ tutor.hostRole }}</text>
+					<text class="host-name">{{ host.name || '语音主播' }}</text>
+					<text class="host-role">{{ host.role || '情感导师' }}</text>
 				</view>
-				<view class="follow" :class="{ on: followed }" hover-class="follow-hover" @click="toggleFollow">
+				<view v-if="!isHost" class="follow" :class="{ on: followed }" hover-class="follow-hover" @click="toggleFollow">
 					<text class="follow-txt">{{ followed ? '已关注' : '关注' }}</text>
 				</view>
+				<view v-else class="host-live-tag">主播端</view>
 			</view>
 			<view class="nav-right">
 				<view class="mini-person"></view>
-				<text class="mini-num">{{ tutor.online }}</text>
+				<text class="mini-num">{{ queue.length || 0 }}</text>
 				<text class="share">↗</text>
 			</view>
 		</view>
 
-		<!-- 连麦舞台 -->
 		<view class="stage">
 			<view class="stage-blob"></view>
 			<view class="stage-row">
 				<view class="stage-avatar">
-					<image class="stage-img" :src="tutor.stageAvatar" mode="aspectFill" />
+					<image class="stage-img" :src="host.avatar || '/static/role/role1.png'" mode="aspectFill" />
 				</view>
 				<view class="wave-wrap">
 					<image class="stage-wave" src="/static/live/live_group_1410112206.png" mode="widthFix" />
 				</view>
 				<view class="stage-avatar">
-					<image class="stage-img" :src="tutor.guestAvatar" mode="aspectFill" />
+					<image v-if="!leftUser.anonymous" class="stage-img" :src="leftUser.avatar" mode="aspectFill" />
+					<view v-else class="anon-avatar">?</view>
 				</view>
 			</view>
 
 			<view class="stage-names">
 				<view class="sn-left">
-					<text class="sn-name">{{ tutor.stageName }}</text>
-					<text class="sn-lv">lv.7</text>
+					<text class="sn-name">{{ host.name || '主播' }}</text>
+					<text class="sn-lv">lv.{{ host.level || 1 }}</text>
 				</view>
-				<text class="sn-right">{{ tutor.guestName }}</text>
+				<text class="sn-right">{{ leftUser.name }}</text>
 			</view>
 
 			<view class="stage-tags">
-				<view class="stag">
-					<text class="stag-k">近期连麦</text>
-					<text class="stag-v">1301</text>
-				</view>
-				<view class="stag">
-					<text class="stag-k">近期好评</text>
-					<text class="stag-v">100%</text>
-				</view>
-				<view class="stag">
-					<text class="stag-k">入住平台</text>
-					<text class="stag-v">108天</text>
-				</view>
-				<view class="seat">
-					<text class="seat-num">1</text>
-					<text class="seat-txt">麦序</text>
-				</view>
+				<view class="stag"><text class="stag-k">近期连麦</text><text class="stag-v">{{ host.recentSessions || 0 }}</text></view>
+				<view class="stag"><text class="stag-k">近期好评</text><text class="stag-v">{{ host.rating || 100 }}%</text></view>
+				<view class="stag"><text class="stag-k">入住平台</text><text class="stag-v">108天</text></view>
+				<view class="seat"><text class="seat-num">{{ active ? '1' : '0' }}</text><text class="seat-txt">麦序</text></view>
 			</view>
 		</view>
 
-		<!-- 频道分类 -->
-		<scroll-view class="cats" scroll-x :show-scrollbar="false">
+		<!-- 主播操作台 -->
+		<view v-if="isHost" class="host-console">
+			<view class="console-head">
+				<view class="console-live"><view class="dot"></view><text>直播中</text></view>
+				<text class="console-mic" :class="{ muted }" @click="toggleMic">{{ muted ? '麦克风已关闭' : '麦克风开启' }}</text>
+			</view>
+			<view class="console-settings">
+				<view class="toggle" :class="{ on: host.allowPublic }" @click="toggleSetting('allowPublic')">公开连线</view>
+				<view class="toggle" :class="{ on: host.allowPrivate }" @click="toggleSetting('allowPrivate')">私人连线</view>
+				<text class="console-end" @click="endLive">结束直播</text>
+			</view>
+			<view v-if="!active && !queue.length" class="console-empty">等待用户进入直播间，用户可以随时进入旁听</view>
+			<view v-if="active" class="console-session">
+				<view class="cs-main">
+					<text class="cs-name">{{ active.mode === 'private' ? '匿名用户' : '公开连麦用户' }}</text>
+					<text class="cs-sub">{{ active.mode === 'private' ? '私人连线 · 仅你们可听' : '公开连线 · 全场可听' }}</text>
+				</view>
+				<view class="mini danger" @click="reject(active)">拒麦</view>
+				<view class="mini" @click="skip">跳过</view>
+			</view>
+			<view v-for="item in queue" :key="item.id" class="console-session wait">
+				<view class="cs-main">
+					<text class="cs-name">{{ item.mode === 'private' ? '匿名用户' : '公开连麦用户' }}</text>
+					<text class="cs-sub">{{ item.mode === 'private' ? '私人连线' : '公开连线' }} · 排队第{{ item.queuePosition }}位</text>
+				</view>
+				<view class="mini accept" @click="accept(item)">接麦</view>
+				<view class="mini danger" @click="reject(item)">拒麦</view>
+			</view>
+		</view>
+
+		<scroll-view v-if="!isHost" class="cats" scroll-x :show-scrollbar="false">
 			<view class="cat" v-for="c in cats" :key="c.name" hover-class="cat-hover" @click="pickCat(c)">
 				<image class="cat-ico" :src="c.icon" mode="aspectFit" />
 				<text class="cat-name">{{ c.name }}</text>
 			</view>
 		</scroll-view>
 
-		<!-- 公屏消息 -->
-		<view class="talk">
-			<text v-if="connection === 'connected'" class="talk-state ok">已连接即构 IM · 公屏实时同步</text>
-			<text v-else-if="connection === 'local'" class="talk-state off">本地模式 · 未连接即构 IM</text>
-			<view class="bubble" v-for="(m, i) in messages" :key="m.id || i" :class="{ mine: m.mine }">
+		<view v-if="canSeeMessages" class="talk">
+			<text v-if="active && active.mode === 'private'" class="talk-state private">私人连线 · 内容仅你和主播可见</text>
+			<text v-else-if="connection === 'connected'" class="talk-state ok">公屏实时同步</text>
+			<text v-else class="talk-state off">本地模式</text>
+			<view class="bubble" v-for="m in messages" :key="m.id" :class="{ mine: m.mine }">
 				<text class="bubble-txt">{{ m.text }}</text>
 			</view>
 		</view>
+		<view v-else class="talk-private-lock">
+			<text class="lock-title">私人连线中</text>
+			<text class="lock-sub">连线内容仅主播和参与者可见</text>
+		</view>
 
-		<!-- 礼物 -->
-		<view class="gift" hover-class="gift-hover" @click="sendGift">
+		<view v-if="!isHost" class="gift" hover-class="gift-hover" @click="sendGift">
 			<image class="gift-img" src="/static/live/live_group_1410112330.png" mode="aspectFill" />
 		</view>
 
-		<!-- 底部操作 -->
 		<view class="bottom">
 			<view class="share-box">
 				<input class="share-input" v-model="sayText" confirm-type="send" placeholder="分享点什么…"
 					placeholder-class="share-ph" @confirm="sendSay" />
-				<view class="share-send" :class="{ on: sayText.trim() }" @click="sendSay">
-					<view class="send-arrow"></view>
+				<view class="share-send" :class="{ on: sayText.trim() }" @click="sendSay"><view class="send-arrow"></view></view>
+			</view>
+			<block v-if="!isHost">
+				<view class="conn private" hover-class="conn-hover" @click="connect('private')">
+					<view class="mic"></view><text class="conn-txt">私人连线</text>
 				</view>
-			</view>
-			<view class="conn private" hover-class="conn-hover" @click="goAsk('private')">
-				<view class="mic"></view>
-				<text class="conn-txt">私人连线</text>
-			</view>
-			<view class="conn public" hover-class="conn-hover" @click="goAsk('public')">
-				<view class="mic"></view>
-				<text class="conn-txt">公开连线</text>
-			</view>
+				<view class="conn public" hover-class="conn-hover" @click="connect('public')">
+					<view class="mic"></view><text class="conn-txt">公开连线</text>
+				</view>
+			</block>
+			<block v-else>
+				<view class="conn host-mic" :class="{ muted }" @click="toggleMic">
+					<view class="mic"></view><text class="conn-txt">{{ muted ? '开麦' : '静音' }}</text>
+				</view>
+				<view class="conn host-end" @click="endLive"><text class="conn-txt">结束直播</text></view>
+			</block>
 		</view>
 	</view>
 </template>
 
 <script>
+	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine'
+	import { getZegoToken } from '@/api/zegoApi.js'
 	import {
-		ensureZimLogin,
-		enterZimRoom,
-		leaveZimRoom,
-		onZimMessage,
-		onZimStatus,
-		sendZimText,
-		getZimUser,
-		ZIM_CONV
+		getLiveRoom, connectLive, endLiveSession, getLiveMessages,
+		updateLiveSettings, acceptLiveSession, rejectLiveSession, skipLiveQueue
+	} from '@/api/live.js'
+	import {
+		ensureZimLogin, enterZimRoom, leaveZimRoom, onZimMessage, sendZimText, getZimUser, ZIM_CONV
 	} from '@/common/zim.js'
-
-	const SEED_MESSAGES = [{
-			id: 'seed_1',
-			text: '玩***风：当然可以啊！有什么想问的！'
-		},
-		{
-			id: 'seed_2',
-			text: '玩***风：当然可以啊！有什么想问的！'
-		},
-		{
-			id: 'seed_3',
-			text: '玩***风：当然可以啊！有什么想问的！'
-		}
-	]
 
 	export default {
 		data() {
 			return {
+				hostId: '',
+				isHost: false,
+				host: {},
+				active: null,
+				queue: [],
+				canHear: true,
+				canSeeMessages: true,
+				queuePosition: 0,
 				followed: false,
-				roomID: 'live_room_1001',
 				connection: 'idle',
+				messages: [],
 				sayText: '',
 				me: null,
-				offStatus: null,
+				engine: null,
+				zegoRoomId: '',
+				muted: false,
+				zimRoomId: '',
 				offMessage: null,
-				tutor: {
-					nick: '小晚～',
-					hostRole: '情感导师',
-					avatar: '/static/sq/2.png',
-					stageAvatar: '/static/role/role3.png',
-					guestAvatar: '/static/role/role1.png',
-					stageName: '晚风过境',
-					guestName: '有***甜',
-					online: 12
-				},
-				cats: [{
-						name: '星盘',
-						icon: '/static/live/live_image_248.png'
-					},
-					{
-						name: '星座',
-						icon: '/static/live/live_image_248_1.png'
-					},
-					{
-						name: '生辰',
-						icon: '/static/live/live_image_248_2.png'
-					},
-					{
-						name: '合盘',
-						icon: '/static/live/live_image_248_3.png'
-					},
-					{
-						name: '紫微',
-						icon: '/static/live/live_image_248_4.png'
-					},
-					{
-						name: '智能',
-						icon: '/static/live/live_image_248_5.png'
-					}
-				],
-				messages: SEED_MESSAGES.slice()
+				timer: null,
+				cats: [
+					{ name: '星盘', icon: '/static/live/live_image_248.png' },
+					{ name: '星座', icon: '/static/live/live_image_248_1.png' },
+					{ name: '生辰', icon: '/static/live/live_image_248_2.png' },
+					{ name: '合盘', icon: '/static/live/live_image_248_3.png' },
+					{ name: '紫微', icon: '/static/live/live_image_248_4.png' },
+					{ name: '智能', icon: '/static/live/live_image_248_5.png' }
+				]
 			}
 		},
-		onLoad(options) {
-			if (options && options.roomId) this.roomID = String(options.roomId)
-			else if (options && options.id) this.roomID = 'live_room_' + options.id
-			this.bindZim()
+		computed: {
+			leftUser() {
+				if (this.isHost) {
+					if (!this.active) return { name: '等待用户连麦', avatar: '/static/role/role4.png', anonymous: false }
+					if (this.active.mode === 'private') return { name: '匿名用户', avatar: '', anonymous: true }
+					return { name: '公开连麦用户', avatar: '/static/role/role4.png', anonymous: false }
+				}
+				return {
+					name: (this.me && (this.me.userName || this.me.userID)) || '我',
+					avatar: '/static/role/role4.png',
+					anonymous: false
+				}
+			}
+		},
+		onLoad(options = {}) {
+			this.hostId = String(options.id || '')
+			this.isHost = String(options.host || '') === '1'
+			this.me = getZimUser()
+			this.load()
+			this.timer = setInterval(() => this.load(true), 4000)
 		},
 		onUnload() {
-			if (this.offStatus) this.offStatus()
+			if (this.timer) clearInterval(this.timer)
 			if (this.offMessage) this.offMessage()
-			leaveZimRoom(this.roomID)
+			if (this.zimRoomId) leaveZimRoom(this.zimRoomId)
+			this.stopAudio()
+			if (this.isHost && this.host.id) {
+				updateLiveSettings(this.host.id, {
+					online: false, allowPublic: this.host.allowPublic, allowPrivate: this.host.allowPrivate
+				}).catch(() => {})
+			}
 		},
 		methods: {
-			bindZim() {
-				this.me = getZimUser()
-				this.offStatus = onZimStatus(state => {
-					this.connection = state
-				})
+			async load(silent) {
+				if (!this.hostId) return
+				try {
+					const state = await getLiveRoom(this.hostId)
+					this.host = state.host || this.host
+					this.active = state.activeSession || null
+					this.queue = (state.queue || []).filter(item => item.status === 'waiting')
+					this.canHear = state.canHear !== false
+					this.canSeeMessages = state.canSeeMessages !== false
+					this.queuePosition = state.queuePosition || 0
+					await this.ensureAudio()
+					await this.ensureZim()
+					if (this.canSeeMessages && this.active) this.loadMessages()
+					if (!this.canSeeMessages) this.messages = []
+				} catch (e) {
+					if (!silent) uni.showToast({ title: e.message || '直播间加载失败', icon: 'none' })
+				}
+			},
+			async ensureAudio() {
+				if (this.isHost) {
+					if (!this.host.online) return
+					if (!this.active && !this.host.allowPublic) { this.stopAudio(); return }
+					const roomId = (this.active && this.active.roomId) || this.host.roomId
+					if (!roomId) return
+					if (roomId !== this.zegoRoomId) await this.joinAudio(roomId, true)
+					else await this.engine.muteMicrophone(this.muted)
+					return
+				}
+				if (!this.canHear) { this.stopAudio(); return }
+				const roomId = (this.active && this.active.roomId) || this.host.roomId
+				if (!roomId) return
+				const publish = !!(this.active && this.active.mine)
+				if (roomId !== this.zegoRoomId) await this.joinAudio(roomId, publish)
+				else if (this.engine) await this.engine.muteMicrophone(!publish || this.muted)
+			},
+			async joinAudio(roomId, publish) {
+				try {
+					if (!this.engine) {
+						this.engine = await ZegoExpressEngine.createEngineWithProfile({ appID: 1858989743, scenario: 7 })
+						this.engine.on('roomStreamUpdate', (roomID, updateType, streamList) => {
+							if (updateType !== 'ADD' && updateType !== 0) return
+							for (const item of streamList || []) this.playStream(item.streamID)
+						})
+					}
+					if (this.zegoRoomId) {
+						try { await this.engine.logoutRoom() } catch (e) {}
+					}
+					const tokenRes = await getZegoToken((this.me && this.me.userID) || ('live_' + Date.now()), roomId)
+					const token = tokenRes && tokenRes.data && tokenRes.data.token
+					await this.engine.loginRoom(roomId, {
+						userID: (this.me && this.me.userID) || ('live_' + Date.now()),
+						userName: (this.me && this.me.userName) || '直播用户'
+					}, { token })
+					this.zegoRoomId = roomId
+					if (publish || this.isHost) {
+						await this.engine.startPublishingStream('stream_live_' + ((this.me && this.me.userID) || Date.now()))
+						await this.engine.muteMicrophone(this.isHost ? this.muted : false)
+					} else {
+						try { await this.engine.muteMicrophone(true) } catch (e) {}
+					}
+				} catch (e) {
+					uni.showToast({ title: '语音房间连接失败', icon: 'none' })
+				}
+			},
+			async playStream(streamID) {
+				if (!this.engine || !streamID) return
+				try { await this.engine.startPlayingStream(streamID) } catch (e) {}
+			},
+			stopAudio() {
+				if (!this.engine) return
+				try {
+					this.engine.stopPublishingStream()
+					this.engine.logoutRoom()
+				} catch (e) {}
+				this.zegoRoomId = ''
+			},
+			async toggleMic() {
+				if (!this.engine) return
+				this.muted = !this.muted
+				try { await this.engine.muteMicrophone(this.muted) } catch (e) {}
+			},
+			async ensureZim() {
+				let roomId
+				if (this.active && this.active.mode === 'private') {
+					if (!this.canSeeMessages) { this.leaveZim(); return }
+					roomId = 'zim_private_' + this.active.id
+				} else {
+					roomId = 'zim_live_' + this.hostId
+				}
+				if (roomId === this.zimRoomId) return
+				this.leaveZim()
 				this.offMessage = onZimMessage(msg => {
-					if (msg.conversationType !== ZIM_CONV.ROOM) return
-					if (msg.conversationID !== this.roomID) return
-					if (msg.direction === 1) return
+					if (msg.conversationType !== ZIM_CONV.ROOM || msg.conversationID !== roomId) return
 					const text = typeof msg.message === 'string' ? msg.message : ''
 					if (!text) return
-					const who = msg.senderUserID === this.me.userID ? '我' : '用户' + String(msg.senderUserID || '').slice(-4)
+					const mine = msg.senderUserID === (this.me && this.me.userID)
 					this.messages.push({
-						id: msg.messageID || ('m_' + Date.now() + '_' + Math.random()),
-						text: who + '：' + text,
-						mine: msg.senderUserID === this.me.userID
+						id: msg.messageID || ('m_' + Date.now() + Math.random()),
+						text: (mine ? '我' : (this.active && this.active.mode === 'private' ? '用户' : '用户')) + '：' + text,
+						mine
 					})
-					if (this.messages.length > 100) this.messages.splice(0, this.messages.length - 100)
 				})
-				ensureZimLogin().then(() => enterZimRoom(this.roomID)).then(() => {
+				ensureZimLogin().then(() => enterZimRoom(roomId)).then(() => {
+					this.zimRoomId = roomId
 					this.connection = 'connected'
-					// 连上后清掉本地演示气泡，只保留真实公屏消息
-					this.messages = this.messages.filter(m => !String(m.id).startsWith('seed_'))
-				}).catch(err => {
-					console.warn('[zim] room connect failed', err)
-					this.connection = 'local'
-				})
+				}).catch(() => { this.connection = 'local' })
+			},
+			leaveZim() {
+				if (this.offMessage) { this.offMessage(); this.offMessage = null }
+				if (this.zimRoomId) { leaveZimRoom(this.zimRoomId); this.zimRoomId = '' }
+			},
+			async loadMessages() {
+				try {
+					const list = await getLiveMessages(this.active.id)
+					const zimOnly = this.messages.filter(m => String(m.id).startsWith('m_') || String(m.id).startsWith('local_'))
+					this.messages = (list || []).map(m => ({
+						id: 'db_' + m.id,
+						text: (m.senderName || '用户') + '：' + m.content
+					})).concat(zimOnly)
+				} catch (e) {}
+			},
+			async connect(mode) {
+				try {
+					const state = await connectLive(this.hostId, mode)
+					this.active = state.activeSession
+					this.canHear = state.canHear !== false
+					this.canSeeMessages = state.canSeeMessages !== false
+					this.queuePosition = state.queuePosition || 0
+					await this.ensureAudio()
+					await this.ensureZim()
+					if (this.queuePosition) uni.showToast({ title: '已排队，第' + this.queuePosition + '位', icon: 'none' })
+				} catch (e) {
+					uni.showToast({ title: e.message || '连线失败', icon: 'none' })
+				}
+			},
+			async toggleSetting(key) {
+				const next = { ...this.host, [key]: !this.host[key] }
+				if (!next.allowPublic && !next.allowPrivate) {
+					uni.showToast({ title: '公开和私人至少开启一种', icon: 'none' })
+					return
+				}
+				this.host = next
+				try {
+					this.host = await updateLiveSettings(this.host.id, {
+						online: true, allowPublic: this.host.allowPublic, allowPrivate: this.host.allowPrivate
+					})
+					await this.load(true)
+				} catch (e) {
+					uni.showToast({ title: e.message || '设置失败', icon: 'none' })
+				}
+			},
+			async accept(item) {
+				try { await acceptLiveSession(item.id); await this.load(true) } catch (e) { uni.showToast({ title: e.message || '接麦失败', icon: 'none' }) }
+			},
+			async reject(item) {
+				try { await rejectLiveSession(item.id); await this.load(true) } catch (e) { uni.showToast({ title: e.message || '拒麦失败', icon: 'none' }) }
+			},
+			async skip() {
+				try { await skipLiveQueue(this.host.id); await this.load(true) } catch (e) { uni.showToast({ title: e.message || '跳过失败', icon: 'none' }) }
+			},
+			async endLive() {
+				try {
+					await updateLiveSettings(this.host.id, {
+						online: false, allowPublic: this.host.allowPublic, allowPrivate: this.host.allowPrivate
+					})
+				} catch (e) {}
+				this.stopAudio()
+				this.leaveZim()
+				uni.redirectTo({ url: '/pages/live/host' })
 			},
 			sendSay() {
 				const text = this.sayText.trim()
 				if (!text) return
+				if (!this.canSeeMessages) { uni.showToast({ title: '私人连线内容仅参与者可见', icon: 'none' }); return }
+				if (this.connection !== 'connected' || !this.zimRoomId) { uni.showToast({ title: '聊天连接中', icon: 'none' }); return }
 				this.sayText = ''
-				const local = {
-					id: 'local_' + Date.now(),
-					text: '我：' + text,
-					mine: true
-				}
-				this.messages.push(local)
-				if (this.connection !== 'connected') {
-					uni.showToast({
-						title: '本地模式：消息未发送到即构',
-						icon: 'none'
-					})
-					return
-				}
-				sendZimText(text, this.roomID, ZIM_CONV.ROOM).catch(err => {
-					console.warn('[zim] room send failed', err)
-					uni.showToast({
-						title: '发送失败，请重试',
-						icon: 'none'
-					})
+				this.messages.push({ id: 'local_' + Date.now(), text: '我：' + text, mine: true })
+				sendZimText(text, this.zimRoomId, ZIM_CONV.ROOM).catch(() => {
+					uni.showToast({ title: '发送失败', icon: 'none' })
 				})
-			},
-			goBack() {
-				const pages = getCurrentPages()
-				if (pages && pages.length > 1) {
-					uni.navigateBack({
-						delta: 1
-					})
-				} else {
-					uni.reLaunch({
-						url: '/pages/live/live'
-					})
-				}
 			},
 			toggleFollow() {
 				this.followed = !this.followed
-				uni.showToast({
-					title: this.followed ? '已关注' : '已取消关注',
-					icon: 'none'
-				})
+				uni.showToast({ title: this.followed ? '已关注' : '已取消关注', icon: 'none' })
 			},
-			pickCat(cat) {
-				uni.showToast({
-					title: cat.name + ' 话题',
-					icon: 'none'
-				})
-			},
-			sendGift() {
-				uni.showToast({
-					title: '礼物面板开发中',
-					icon: 'none'
-				})
-			},
-			goAsk(type) {
-				// type: private / public，进入下单页，默认选中对应的连麦方式
-				uni.navigateTo({
-					url: '/pages/live/ask?type=' + type
-				})
+			pickCat(cat) { uni.showToast({ title: cat.name + ' 话题', icon: 'none' }) },
+			sendGift() { uni.showToast({ title: '礼物面板开发中', icon: 'none' }) },
+			goBack() {
+				if (this.isHost) { this.endLive(); return }
+				const pages = getCurrentPages()
+				if (pages && pages.length > 1) uni.navigateBack()
+				else uni.reLaunch({ url: '/pages/live/live' })
 			}
 		}
 	}
@@ -810,4 +925,159 @@
 		border-top: none;
 		border-radius: 0 0 14rpx 14rpx;
 	}
+
+	.anon-avatar {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #2b2b2b;
+		color: #fff;
+		font-size: 48rpx;
+		font-weight: 700;
+	}
+	.host-live-tag {
+		font-size: 18rpx;
+		color: #9b6bff;
+		background: #f1ebff;
+		padding: 8rpx 14rpx;
+		border-radius: 999rpx;
+	}
+	.host-console {
+		margin: 20rpx 44rpx 0;
+		background: rgba(255, 255, 255, .95);
+		border-radius: 26rpx;
+		padding: 20rpx;
+		box-shadow: 0 10rpx 30rpx rgba(140, 110, 170, .12);
+	}
+	.console-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.console-live {
+		display: flex;
+		align-items: center;
+		font-size: 21rpx;
+		color: #d94a4a;
+		font-weight: 700;
+	}
+	.console-live .dot {
+		width: 12rpx;
+		height: 12rpx;
+		border-radius: 50%;
+		background: #ff4d4f;
+		margin-right: 8rpx;
+	}
+	.console-mic {
+		font-size: 19rpx;
+		color: #27ae60;
+	}
+	.console-mic.muted {
+		color: #999;
+	}
+	.console-settings {
+		display: flex;
+		align-items: center;
+		margin-top: 14rpx;
+		gap: 10rpx;
+	}
+	.toggle {
+		font-size: 19rpx;
+		color: #999;
+		background: #f1f1f1;
+		padding: 10rpx 16rpx;
+		border-radius: 999rpx;
+	}
+	.toggle.on {
+		color: #fff;
+		background: #9b6bff;
+	}
+	.console-end {
+		margin-left: auto;
+		font-size: 19rpx;
+		color: #d94a4a;
+	}
+	.console-empty {
+		margin-top: 16rpx;
+		font-size: 20rpx;
+		color: #999;
+	}
+	.console-session {
+		display: flex;
+		align-items: center;
+		margin-top: 14rpx;
+		padding: 14rpx;
+		border-radius: 18rpx;
+		background: #faf7ff;
+	}
+	.console-session.wait {
+		background: #f7f7f7;
+	}
+	.cs-main {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+	.cs-name {
+		font-size: 21rpx;
+		color: #222;
+	}
+	.cs-sub {
+		margin-top: 4rpx;
+		font-size: 17rpx;
+		color: #999;
+	}
+	.mini {
+		height: 48rpx;
+		line-height: 48rpx;
+		padding: 0 16rpx;
+		border-radius: 999rpx;
+		background: #eee;
+		color: #333;
+		font-size: 18rpx;
+		margin-left: 8rpx;
+	}
+	.mini.accept {
+		background: #9b6bff;
+		color: #fff;
+	}
+	.mini.danger {
+		background: #fff0f0;
+		color: #d94a4a;
+	}
+	.talk-private-lock {
+		margin: 36rpx 44rpx 0;
+		min-height: 180rpx;
+		border-radius: 24rpx;
+		background: #f4efff;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+	.lock-title {
+		font-size: 25rpx;
+		font-weight: 700;
+		color: #222;
+	}
+	.lock-sub {
+		margin-top: 8rpx;
+		font-size: 19rpx;
+		color: #999;
+	}
+	.talk-state.private {
+		color: #9b6bff;
+	}
+	.conn.host-mic.muted {
+		background: #9b6bff;
+	}
+	.conn.host-end {
+		background: #222;
+	}
+	.conn.host-end .conn-txt {
+		color: #fff;
+	}
+
 </style>

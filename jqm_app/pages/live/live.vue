@@ -456,7 +456,7 @@
 			openRoom(item) {
 				// 进入导师直播间：点「连线 / 排队 / 私聊」都先到这里
 				uni.navigateTo({
-					url: '/pages/live/connect?id=' + item.id
+					url: '/pages/live/room?id=' + item.id
 				})
 			},
 			connect(item) {
