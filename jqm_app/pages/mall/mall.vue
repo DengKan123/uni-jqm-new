@@ -138,6 +138,32 @@
 
 		<!-- 底部 tabbar -->
 		<custom-tabbar :current="3" @change="onTabChange"></custom-tabbar>
+
+		<!-- 选择支付方式弹窗（同会员购买） -->
+		<view class="pay-mask" :class="{ closing: payClosing }" v-if="payShow" @click="closePay"></view>
+		<view class="pay-popup" :class="{ closing: payClosing }" v-if="payShow">
+			<view class="pay-close" @click="closePay">
+				<text class="pay-close-ico">✕</text>
+			</view>
+			<view class="pay-amount-wrap">
+				<text class="pay-amount">¥{{ payAmount }}</text>
+				<text class="pay-goods">{{ payPkgName }}</text>
+			</view>
+			<view class="pay-list">
+				<view class="pay-item" v-for="p in visiblePayOptions" :key="p.key" @click="payChannel = p.key">
+					<view class="pay-item-left">
+						<image class="pay-icon" :src="p.icon" mode="aspectFit" />
+						<text class="pay-name">{{ p.name }}</text>
+					</view>
+					<view class="pay-check" :class="{ checked: payChannel === p.key }">
+						<text v-if="payChannel === p.key" class="pay-check-ico">✓</text>
+					</view>
+				</view>
+			</view>
+			<view class="pay-confirm" hover-class="pay-confirm-hover" @click="confirmPay">
+				<text class="pay-confirm-txt">确认支付</text>
+			</view>
+		</view>
 	</view>
 </template>
 
@@ -145,7 +171,11 @@
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import {
 		getGoodsPage,
-		getCurrencyBalance
+		getCurrencyBalance,
+		buyGoods,
+		addFavorite,
+		removeFavorite,
+		getFavoriteIds
 	} from '@/api/mall.js'
 	import {
 		useUserStore
@@ -195,12 +225,37 @@
 				],
 				list: [],
 				loading: true,
+				// 当前用户收藏的商品ID集合(星标回显)
+				favIds: [],
 				// 流量余额（货币编码 TOKEN）
 				flowBalance: 0,
-				selectedPkgId: null
+				selectedPkgId: null,
+				// 支付方式弹窗（同会员购买）
+				payShow: false,
+				payClosing: false,
+				payChannel: 'alipay',
+				// 当前设备是否 iOS(非 iOS 不展示 Apple Pay)
+				isIos: false,
+				payOptions: [{
+						key: 'wechat',
+						name: '微信支付',
+						icon: '/static/pay/wechat_pay.png'
+					},
+					{
+						key: 'alipay',
+						name: '支付宝',
+						icon: '/static/pay/ali_pay.png'
+					},
+					{
+						key: 'apple',
+						name: 'Apple Pay',
+						icon: '/static/pay/apply_pay.png'
+					}
+				]
 			}
 		},
 		onShow() {
+			this.isIos = uni.getSystemInfoSync().platform === 'ios'
 			this.fetchGoods()
 			this.fetchFlowBalance()
 		},
@@ -212,6 +267,19 @@
 					index % 2 === 0 ? left.push(item) : right.push(item)
 				})
 				return [left, right]
+			},
+			selectedPkg() {
+				return this.list.find(g => g.id === this.selectedPkgId) || null
+			},
+			payAmount() {
+				return Number((this.selectedPkg && this.selectedPkg.price) || 0).toFixed(2)
+			},
+			payPkgName() {
+				return (this.selectedPkg && this.selectedPkg.name) || ''
+			},
+			// 展示的支付方式：非 iOS 设备剔除 Apple Pay
+			visiblePayOptions() {
+				return this.payOptions.filter(p => p.key !== 'apple' || this.isIos)
 			}
 		},
 		methods: {
@@ -272,18 +340,83 @@
 				this.selectedPkgId = item.id
 			},
 			onBuy() {
-				if (!this.selectedPkgId) {
+				if (!this.selectedPkgId || !this.selectedPkg) {
 					uni.showToast({
 						title: '请先选择流量包',
 						icon: 'none'
 					})
 					return
 				}
-				// 下单/支付链路后端尚未提供创建订单接口
+				// 未登录先去登录
+				if (!useUserStore().isLogin) {
+					uni.navigateTo({
+						url: '/pages/login/login'
+					})
+					return
+				}
+				// 打开选择支付方式弹窗
+				this.payShow = true
+			},
+			// 关闭弹窗：播放滑出动画后再隐藏
+			closePay() {
+				if (this.payClosing) return
+				this.payClosing = true
+				setTimeout(() => {
+					this.payShow = false
+					this.payClosing = false
+				}, 250)
+			},
+			async confirmPay() {
+				// 目前后端仅对接支付宝，其余渠道提示暂未开放（同会员购买）
+				if (this.payChannel !== 'alipay') {
+					uni.showToast({
+						title: '该支付方式暂未开放',
+						icon: 'none'
+					})
+					return
+				}
+				this.closePay()
+				// 商品下单：返回支付宝收银台表单HTML
+				uni.showLoading({
+					title: '正在唤起支付'
+				})
+				try {
+					const res = await buyGoods(this.selectedPkgId, 2)
+					this.launchAlipay(res && res.payBody)
+				} catch (e) {}
+				uni.hideLoading()
+			},
+			/**
+			 * H5 拉起支付宝：注入后端返回的收银台表单 HTML，自动提交跳转支付宝
+			 */
+			launchAlipay(payBody) {
+				// #ifdef H5
+				if (!payBody) {
+					uni.showToast({
+						title: '支付凭证为空',
+						icon: 'none'
+					})
+					return
+				}
+				const div = document.createElement('div')
+				div.innerHTML = payBody
+				document.body.appendChild(div)
+				const form = div.querySelector('form')
+				if (form) {
+					form.submit()
+				} else {
+					uni.showToast({
+						title: '支付凭证异常',
+						icon: 'none'
+					})
+				}
+				// #endif
+				// #ifndef H5
 				uni.showToast({
-					title: '支付流程开发中',
+					title: 'App端支付暂未开放',
 					icon: 'none'
 				})
+				// #endif
 			},
 			onGoodsClick(item) {
 				uni.showToast({
@@ -641,16 +774,19 @@
 
 	.pkg-card {
 		width: calc((100% - 48rpx) / 3);
+		/* 页面内容区 690rpx，卡片宽 (690-48)/3=214rpx，高度取同值保持正方形 */
+		height: 214rpx;
 		box-sizing: border-box;
 		/* Figma: 渐变底 + 白描边 + 暖色投影 */
 		background: linear-gradient(180deg, #fdf9f4 0%, #fcf7f0 100%);
 		border: 1rpx solid #ffffff;
 		box-shadow: 0 4rpx 10rpx #f0e0cc;
 		border-radius: 32rpx;
-		padding: 32rpx 12rpx 20rpx;
+		padding: 14rpx 12rpx 12rpx;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		overflow: hidden;
 	}
 
 	.pkg-card.selected {
@@ -659,13 +795,16 @@
 	}
 
 	.pkg-coin {
+		/* 画布比例 66:54，120 宽对应 98 高，正好消除正方形容器的上下留白 */
 		width: 120rpx;
-		height: 120rpx;
+		height: 98rpx;
 	}
 
 	.pkg-name {
-		margin-top: 20rpx;
-		font-size: 26rpx;
+		margin-top: 4rpx;
+		height: 30rpx;
+		line-height: 30rpx;
+		font-size: 24rpx;
 		color: #55555c;
 		white-space: nowrap;
 		overflow: hidden;
@@ -674,10 +813,10 @@
 	}
 
 	.pkg-price {
-		margin-top: 10rpx;
+		margin-top: auto;
 		width: 100%;
 		box-sizing: border-box;
-		padding: 12rpx 0;
+		padding: 4rpx 0;
 		display: flex;
 		align-items: baseline;
 		justify-content: center;
@@ -687,19 +826,19 @@
 	}
 
 	.pkg-symbol {
-		font-size: 20rpx;
+		font-size: 18rpx;
 		font-weight: 700;
 		color: #111;
 	}
 
 	.pkg-num {
-		font-size: 28rpx;
+		font-size: 26rpx;
 		font-weight: 700;
 		color: #111;
 	}
 
 	.buy-bar {
-		margin-top: 48rpx;
+		margin-top: 72rpx;
 	}
 
 	.buy-btn {
@@ -716,5 +855,189 @@
 
 	.list-bottom-space {
 		height: 40rpx;
+	}
+
+	/* 选择支付方式弹窗（同会员购买） */
+	.pay-mask {
+		position: fixed;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		background-color: rgba(0, 0, 0, 0.4);
+		z-index: 998;
+		animation: payMaskIn 0.25s ease-out both;
+		touch-action: manipulation;
+	}
+
+	.pay-popup {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 999;
+		background-color: #ffffff;
+		border-radius: 32rpx 32rpx 0 0;
+		padding: 24rpx 44rpx calc(48rpx + env(safe-area-inset-bottom));
+		animation: payPopupIn 0.3s cubic-bezier(0.22, 0.8, 0.36, 1) both;
+	}
+
+	@keyframes payMaskIn {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
+	@keyframes payPopupIn {
+		from {
+			transform: translateY(100%);
+			opacity: 0.6;
+		}
+		to {
+			transform: translateY(0);
+			opacity: 1;
+		}
+	}
+
+	.pay-mask.closing {
+		animation: payMaskOut 0.25s ease-in both;
+	}
+
+	.pay-popup.closing {
+		animation: payPopupOut 0.25s ease-in both;
+	}
+
+	@keyframes payMaskOut {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes payPopupOut {
+		from {
+			transform: translateY(0);
+			opacity: 1;
+		}
+		to {
+			transform: translateY(100%);
+			opacity: 0.6;
+		}
+	}
+
+	.pay-close {
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: 50%;
+		background-color: #f2f2f4;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		touch-action: manipulation;
+	}
+
+	.pay-close-ico {
+		font-size: 26rpx;
+		color: #6f6f75;
+	}
+
+	.pay-amount-wrap {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 32rpx 0 40rpx;
+	}
+
+	.pay-amount {
+		font-size: 56rpx;
+		font-weight: 800;
+		color: #0b0b0c;
+	}
+
+	.pay-goods {
+		margin-top: 8rpx;
+		font-size: 26rpx;
+		color: #9a9aa0;
+	}
+
+	.pay-list {
+		border-top: 1rpx solid #f2f2f4;
+		padding-top: 12rpx;
+		margin-bottom: 40rpx;
+	}
+
+	.pay-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		height: 104rpx;
+		/* 消除移动端浏览器点击 300ms 延迟 */
+		touch-action: manipulation;
+	}
+
+	.pay-item-left {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.pay-icon {
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: 50%;
+	}
+
+	.pay-name {
+		margin-left: 20rpx;
+		font-size: 30rpx;
+		color: #0b0b0c;
+	}
+
+	.pay-check {
+		width: 40rpx;
+		height: 40rpx;
+		border-radius: 50%;
+		border: 2rpx solid #d9d9de;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+	}
+
+	.pay-check.checked {
+		background-color: #0b0b0c;
+		border-color: #0b0b0c;
+	}
+
+	.pay-check-ico {
+		font-size: 24rpx;
+		color: #ffffff;
+	}
+
+	.pay-confirm {
+		margin-top: 0;
+		height: 108rpx;
+		background-color: #131313;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		touch-action: manipulation;
+	}
+
+	.pay-confirm-hover {
+		opacity: 0.85;
+	}
+
+	.pay-confirm-txt {
+		font-size: 32rpx;
+		font-weight: 700;
+		color: #ffffff;
 	}
 </style>

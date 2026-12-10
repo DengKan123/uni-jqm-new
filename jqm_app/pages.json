@@ -179,6 +179,24 @@
 			}
 		},
 		{
+			"path": "pages/mall/cart-favorites",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f6f8",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/orders",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f6f8",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/live/live",
 			"style": {
 				"navigationBarTitleText": "",
