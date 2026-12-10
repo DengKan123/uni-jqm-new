@@ -256,6 +256,7 @@
 		},
 		onShow() {
 			this.isIos = uni.getSystemInfoSync().platform === 'ios'
+			this.refreshFavIds()
 			this.fetchGoods()
 			this.fetchFlowBalance()
 		},
@@ -304,7 +305,7 @@
 							name: g.goodsName,
 							cover: g.coverUrl || '/static/sq/1.png',
 							price: g.price,
-							fav: false
+							fav: this.favIds.includes(g.id)
 						}))
 					if (catIndex === 1) {
 						// 切换分类后不保留旧选中项
@@ -329,12 +330,40 @@
 					this.flowBalance = Number(res) || 0
 				}).catch(() => {})
 			},
+			// 拉取收藏ID集合，用于商品列表星标回显(未登录跳过)
+			refreshFavIds() {
+				if (!useUserStore().isLogin) {
+					this.favIds = []
+					return
+				}
+				getFavoriteIds().then(ids => {
+					this.favIds = ids || []
+				}).catch(() => {})
+			},
 			onSearch() {
 				this.fetchGoods()
 			},
 			onFav(item) {
-				item.fav = !item.fav
-				// 收藏接口暂未提供，先做本地状态
+				if (!useUserStore().isLogin) {
+					uni.navigateTo({
+						url: '/pages/login/login'
+					})
+					return
+				}
+				// 先本地翻转，失败后回滚(错误提示由 request 统一处理)
+				const target = !item.fav
+				item.fav = target
+				const call = target ? addFavorite(item.id) : removeFavorite(item.id)
+				call.then(() => {
+					// 同步本地收藏ID集合
+					if (target) {
+						if (!this.favIds.includes(item.id)) this.favIds.push(item.id)
+					} else {
+						this.favIds = this.favIds.filter(id => id !== item.id)
+					}
+				}).catch(() => {
+					item.fav = !target
+				})
 			},
 			onPkgClick(item) {
 				this.selectedPkgId = item.id
@@ -425,9 +454,26 @@
 				})
 			},
 			onEntry(name) {
-				uni.showToast({
-					title: name + '开发中',
-					icon: 'none'
+				if (!useUserStore().isLogin) {
+					uni.navigateTo({
+						url: '/pages/login/login'
+					})
+					return
+				}
+				if (name === '收藏夹') {
+					uni.navigateTo({
+						url: '/pages/mall/cart-favorites?tab=fav'
+					})
+					return
+				}
+				if (name === '购物车') {
+					uni.navigateTo({
+						url: '/pages/mall/cart-favorites?tab=cart'
+					})
+					return
+				}
+				uni.navigateTo({
+					url: '/pages/mall/orders'
 				})
 			},
 			onTabChange(index) {
