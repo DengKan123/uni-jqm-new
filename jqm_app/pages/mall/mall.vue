@@ -405,21 +405,32 @@
 					return
 				}
 				this.closePay()
-				// 商品下单：返回支付宝收银台表单HTML
+				// 商品下单：按端返回支付宝收银台表单HTML(h5)或order字符串(app)
 				uni.showLoading({
 					title: '正在唤起支付'
 				})
 				try {
-					const res = await buyGoods(this.selectedPkgId, 2)
+					const res = await buyGoods(this.selectedPkgId, 2, this.getClientType())
 					this.launchAlipay(res && res.payBody)
 				} catch (e) {}
 				uni.hideLoading()
 			},
+			// 当前运行终端标识(条件编译)：app-原生APP支付 h5-手机网站支付
+			getClientType() {
+				// #ifdef APP-PLUS
+				return 'app'
+				// #endif
+				// #ifdef H5
+				return 'h5'
+				// #endif
+				return 'h5'
+			},
 			/**
-			 * H5 拉起支付宝：注入后端返回的收银台表单 HTML，自动提交跳转支付宝
+			 * 拉起支付宝：
+			 * H5 注入后端返回的收银台表单 HTML 自动提交跳转；
+			 * App 用 order 字符串通过 uni.requestPayment 原生拉起支付宝
 			 */
 			launchAlipay(payBody) {
-				// #ifdef H5
 				if (!payBody) {
 					uni.showToast({
 						title: '支付凭证为空',
@@ -427,6 +438,7 @@
 					})
 					return
 				}
+				// #ifdef H5
 				const div = document.createElement('div')
 				div.innerHTML = payBody
 				document.body.appendChild(div)
@@ -440,9 +452,30 @@
 					})
 				}
 				// #endif
-				// #ifndef H5
+				// #ifdef APP-PLUS
+				uni.requestPayment({
+					provider: 'alipay',
+					orderInfo: payBody,
+					success: () => {
+						// 支付结果以服务端异步回调为准，此处仅做UX提示
+						uni.showToast({
+							title: '支付成功',
+							icon: 'success'
+						})
+					},
+					fail: (err) => {
+						if (err && err.errMsg && err.errMsg.indexOf('cancel') === -1) {
+							uni.showToast({
+								title: '支付未完成',
+								icon: 'none'
+							})
+						}
+					}
+				})
+				// #endif
+				// #ifndef H5 || APP-PLUS
 				uni.showToast({
-					title: 'App端支付暂未开放',
+					title: '该端暂未开放支付',
 					icon: 'none'
 				})
 				// #endif

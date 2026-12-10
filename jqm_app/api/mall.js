@@ -170,16 +170,19 @@ export function getMyOrders(pageNum = 1, pageSize = 20) {
 
 /**
  * 商品购买下单（同会员订阅链路：创建订单+渠道下单）
- * POST /mall/mall_goods/buy { goodsId, payChannel }
- * payChannel：1微信 2支付宝；返回 { orderId, orderNo, payType, payBody, qrCode }
+ * POST /mall/mall_goods/buy { goodsId, payChannel, clientType }
+ * payChannel：1微信 2支付宝
+ * clientType：h5-手机网站支付(返回收银台表单HTML) app-原生APP支付(返回order字符串)
+ * 返回 { orderId, orderNo, payType, payBody, qrCode }
  */
-export function buyGoods(goodsId, payChannel) {
+export function buyGoods(goodsId, payChannel, clientType = 'h5') {
 	return request({
 		url: '/mall/mall_goods/buy',
 		method: 'POST',
 		data: {
 			goodsId,
-			payChannel
+			payChannel,
+			clientType
 		}
 	})
 }
