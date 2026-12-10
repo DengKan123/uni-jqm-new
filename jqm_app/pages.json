@@ -159,6 +159,13 @@
 			}
 		},
 		{
+			"path": "pages/mall/mall",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		},
+		{
 			"path": "pages/live/live",
 			"style": {
 				"navigationBarTitleText": "",

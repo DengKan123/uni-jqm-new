@@ -124,6 +124,20 @@
 					}
 					return
 				}
+				// 商城：已登录打开商城页，未登录先打开登录页
+				if (index === 3) {
+					getApp().globalData.activeTab = 3
+					if (useUserStore().isLogin) {
+						uni.reLaunch({
+							url: '/pages/mall/mall'
+						})
+					} else {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
+					return
+				}
 				this.tabIndex = index
 			},
 			onWatchClick() {

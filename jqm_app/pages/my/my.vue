@@ -55,7 +55,13 @@
 				</view>
 
 				<!-- 双列瀑布流 -->
-				<view class="card-list">
+				<view v-if="loading" class="feed-state">
+					<text class="state-text">加载中…</text>
+				</view>
+				<view v-else-if="!list.length" class="feed-state">
+					<text class="state-text">还没有发布过动态</text>
+				</view>
+				<view v-else class="card-list">
 					<view class="card-col" v-for="col in columns" :key="col[0].id">
 						<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
 							@like="onLike(item)"></community-card>
@@ -74,8 +80,18 @@
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import communityCard from '@/pages/component/community-card.vue'
 	import {
+		getFeed,
+		likePost
+	} from '@/api/community.js'
+	import {
 		useUserStore
 	} from '@/store/user.js'
+
+	const ROUTES = {
+		video: '/pages/community/video-detail?id=',
+		article: '/pages/community/article-detail?id=',
+		ai: '/pages/community/ai-chat?id='
+	}
 
 	const SVG_EDIT =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg>"
@@ -121,48 +137,12 @@
 						value: 25113
 					}
 				],
-				list: [{
-						id: 1,
-						cover: '/static/sq/1.png',
-						avatar: '/static/icon/avatar.png',
-						name: '晚风过境',
-						title: '我去，太可爱了吧～',
-						likes: 16,
-						liked: false,
-						badge: 'play'
-					},
-					{
-						id: 2,
-						cover: '/static/sq/2.png',
-						avatar: '/static/icon/avatar.png',
-						name: '阿听',
-						title: '这就是绝美之人吗，推荐给大家哈哈',
-						likes: 126,
-						liked: false,
-						badge: 'camera'
-					},
-					{
-						id: 3,
-						cover: '/static/sq/3.png',
-						avatar: '/static/icon/avatar.png',
-						name: '晚风过境',
-						title: '随手一拍就是大片，分享今日份心情',
-						likes: 89,
-						liked: true,
-						badge: 'ai'
-					},
-					{
-						id: 4,
-						cover: '/static/sq/4.png',
-						avatar: '/static/icon/avatar.png',
-						name: '阿听',
-						title: '记录一下吧，今天的夕阳太好看了',
-						likes: 42,
-						liked: false,
-						badge: 'play'
-					}
-				]
+				list: [],
+				loading: true
 			}
+		},
+		onShow() {
+			this.fetchMine()
 		},
 		computed: {
 			userInfo() {
@@ -188,15 +168,59 @@
 		},
 		methods: {
 			toSrc,
+			fetchMine() {
+				getFeed({
+					tab: 'mine',
+					size: 20
+				}).then(res => {
+					this.list = ((res && res.list) || []).map(item => ({
+						id: item.id,
+						type: item.type,
+						characterId: item.characterId,
+						cover: item.cover || '/static/sq/1.png',
+						avatar: (item.author && item.author.avatar) || '/static/icon/avatar.png',
+						name: (item.author && item.author.name) || this.nickname,
+						title: item.title,
+						likes: (item.stats && item.stats.likes) || 0,
+						liked: !!item.liked,
+						badge: item.type === 'video' ? 'play' : (item.type === 'ai' ? 'ai' : 'camera')
+					}))
+				}).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '动态加载失败',
+						icon: 'none'
+					})
+				}).then(() => {
+					this.loading = false
+				})
+			},
 			switchTab(index) {
 				this.tabIndex = index
 			},
 			onLike(item) {
-				item.liked = !item.liked
-				item.likes += item.liked ? 1 : -1
+				const liked = !item.liked
+				item.liked = liked
+				item.likes += liked ? 1 : -1
+				likePost({
+					id: item.id,
+					liked
+				}).then(res => {
+					if (res) {
+						item.liked = res.liked
+						if (res.stats) item.likes = res.stats.likes
+					}
+				}).catch(() => {
+					item.liked = !liked
+					item.likes += liked ? -1 : 1
+				})
 			},
 			onCardClick(item) {
-				console.log('点击卡片', item)
+				const route = ROUTES[item.type]
+				if (!route) return
+				const id = item.type === 'ai' ? item.characterId : item.id
+				uni.navigateTo({
+					url: route + encodeURIComponent(id)
+				})
 			},
 			onMenu() {
 				console.log('点击菜单')
@@ -233,6 +257,20 @@
 					uni.navigateTo({
 						url: '/pages/live/live'
 					})
+					return
+				}
+				if (index === 3) {
+					// 商城：已登录打开商城页，未登录先打开登录页
+					getApp().globalData.activeTab = 3
+					if (useUserStore().isLogin) {
+						uni.reLaunch({
+							url: '/pages/mall/mall'
+						})
+					} else {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
 					return
 				}
 				getApp().globalData.activeTab = index
@@ -461,6 +499,18 @@
 	}
 
 	/* 双列瀑布流 */
+	.feed-state {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 140rpx 0;
+	}
+
+	.state-text {
+		font-size: 26rpx;
+		color: #a0a0a0;
+	}
+
 	.card-list {
 		display: flex;
 		flex-direction: row;

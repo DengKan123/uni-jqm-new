@@ -63,7 +63,8 @@ function call(realOptions, mockHandler) {
 
 /**
  * 社区信息流
- * GET /community/feed?tab=recommend|follow&type=all|video|article|ai&page=1&size=20
+ * GET /community/feed?tab=recommend|follow|mine&type=all|video|article|ai&page=1&size=20
+ * tab=mine 需要登录，返回当前用户自己发布的动态（个人主页“最近动态”使用）
  */
 export function getFeed(params = {}) {
 	return call({

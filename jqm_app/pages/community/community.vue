@@ -195,7 +195,17 @@
 						scrollTop: 0
 					})
 				} else if (index === 3) {
-					console.log('商城，暂未开发')
+					// 商城：已登录打开商城页，未登录先打开登录页
+					getApp().globalData.activeTab = 3
+					if (useUserStore().isLogin) {
+						uni.reLaunch({
+							url: '/pages/mall/mall'
+						})
+					} else {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
 				}
 			}
 		}
