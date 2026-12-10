@@ -23,13 +23,18 @@ import {
 
 const USE_MOCK = false
 
-function request(options = {}) {
+function authHeader() {
 	const token = uni.getStorageSync('token')
+	if (!token) return {}
+	return {
+		Authorization: String(token).startsWith('Bearer ') ? token : 'Bearer ' + token
+	}
+}
+
+function request(options = {}) {
 	const header = Object.assign({
 		'Content-Type': 'application/json'
-	}, token ? {
-		Authorization: 'Bearer ' + token
-	} : {})
+	}, authHeader())
 	return new Promise((resolve, reject) => {
 		uni.request({
 			url: BASE_URL + options.url,
@@ -286,9 +291,7 @@ export function recognizeVoice(params = {}) {
 			formData: {
 				duration: params.duration || 0
 			},
-			header: token ? {
-				Authorization: 'Bearer ' + token
-			} : {},
+			header: authHeader(),
 			success: res => {
 				let body = {}
 				try {
@@ -418,9 +421,7 @@ export function uploadCommunityFile(params = {}) {
 			formData: {
 				type: params.type || 'image'
 			},
-			header: token ? {
-				Authorization: 'Bearer ' + token
-			} : {},
+			header: authHeader(),
 			success: res => {
 				let body = {}
 				try {
@@ -437,5 +438,16 @@ export function uploadCommunityFile(params = {}) {
 			},
 			fail: err => reject(new Error((err && err.errMsg) || '上传失败'))
 		})
+	})
+}
+/** 我的动态（含审核中/驳回，仅自己可见） */
+export function getMyCommunityPosts(params = {}) {
+	return request({
+		url: '/community/my/posts',
+		data: {
+			state: params.state || 'all',
+			page: params.page || 1,
+			size: params.size || 10
+		}
 	})
 }

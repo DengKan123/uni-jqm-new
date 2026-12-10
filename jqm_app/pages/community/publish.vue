@@ -364,10 +364,10 @@
 					}
 
 					uni.showLoading({
-						title: '发布中…',
+						title: '审核中…',
 						mask: true
 					})
-					await publishPost({
+					const created = await publishPost({
 						title: this.title.trim(),
 						content: this.content.trim(),
 						mediaType: this.mediaType,
@@ -381,6 +381,25 @@
 						location: this.location
 					})
 					uni.hideLoading()
+					if (created && created.auditState === 2) {
+						uni.showModal({
+							title: '审核未通过',
+							content: (created.auditReason || '内容包含违规信息，未通过系统审核') +
+								'\n\n该内容仅你自己可见，可在个人中心查看。',
+							showCancel: false,
+							confirmText: '知道了'
+						})
+						return
+					}
+					if (created && created.auditState === 0) {
+						uni.showModal({
+							title: '审核中',
+							content: '内容正在审核，审核通过后会展示在社区。',
+							showCancel: false,
+							confirmText: '知道了'
+						})
+						return
+					}
 					uni.setStorageSync('community_need_refresh', '1')
 					uni.showToast({
 						title: '发布成功',
@@ -393,8 +412,18 @@
 					}, 700)
 				} catch (e) {
 					uni.hideLoading()
+					const message = String((e && e.message) || '')
+					if (message.includes('401') || /unauthorized/i.test(message)) {
+						uni.showModal({
+							title: '服务端鉴权未更新',
+							content: '当前远端后端仍是旧鉴权版本，免登录配置尚未生效，请重新部署后端后再发布。',
+							showCancel: false,
+							confirmText: '知道了'
+						})
+						return
+					}
 					uni.showToast({
-						title: (e && e.message) || '发布失败',
+						title: message || '发布失败',
 						icon: 'none'
 					})
 				} finally {
