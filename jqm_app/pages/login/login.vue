@@ -243,6 +243,9 @@
 	import {
 		useUserStore
 	} from '../../store/user.js'
+	import {
+		request
+	} from '@/utils/request.js'
 
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -764,7 +767,7 @@
 		border: none;
 		border-radius: 999rpx;
 		font-size: 30rpx;
-		font-weight: 100;
+		font-weight: 400;
 		letter-spacing: 1rpx;
 	}
 
@@ -821,7 +824,7 @@
 	.prefix {
 		margin-right: 20rpx;
 		font-size: 28rpx;
-		font-weight: 100;
+		font-weight: 400;
 		color: #0b0b0c;
 	}
 
@@ -837,20 +840,20 @@
 		height: 96rpx;
 		line-height: 96rpx;
 		font-size: 28rpx;
-		font-weight: 100;
+		font-weight: 400;
 		color: #0b0b0c;
 		background-color: transparent;
 	}
 
 	.ph {
 		font-size: 24rpx;
-		font-weight: 100;
+		font-weight: 400;
 		color: #ababb0;
 	}
 
 	.code-btn {
 		font-size: 26rpx;
-		font-weight: 100;
+		font-weight: 400;
 		color: #0b0b0c;
 		white-space: nowrap;
 	}

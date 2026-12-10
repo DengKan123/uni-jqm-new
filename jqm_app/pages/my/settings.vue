@@ -15,9 +15,10 @@
 		<view class="group">
 			<view class="cell" hover-class="cell-hover" @click="onFeedback">
 				<text class="cell-txt">意见与反馈</text>
+				<text class="cell-arrow">›</text>
 			</view>
 			<view class="cell" hover-class="cell-hover" @click="onAbout">
-				<text class="cell-txt">关于RORO</text>
+				<text class="cell-txt">关于Rikalm</text>
 				<text class="cell-arrow">›</text>
 			</view>
 		</view>
@@ -62,15 +63,13 @@
 				uni.navigateBack()
 			},
 			onFeedback() {
-				uni.showToast({
-					title: '意见与反馈',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/my/feedback'
 				})
 			},
 			onAbout() {
-				uni.showToast({
-					title: '关于RORO',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/my/about'
 				})
 			},
 			onAccount() {

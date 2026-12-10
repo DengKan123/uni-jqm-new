@@ -151,7 +151,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 110rpx 32rpx 12rpx;
+		padding: 22rpx 32rpx 12rpx;
 	}
 
 	.header-left {

@@ -77,9 +77,8 @@
 				uni.navigateBack()
 			},
 			onPhone() {
-				uni.showToast({
-					title: '更换手机号',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/my/phone-change'
 				})
 			},
 			onDouyin() {
