@@ -51,7 +51,6 @@
                     "NSMicrophoneUsageDescription" : "用于语音转文字与 AI 语音通话",
                     "NSLocationWhenInUseUsageDescription" : "用于在发布动态时选择当前位置"
                 }
-                "dSYMs" : false
             },
             /* SDK配置 */
             "sdkConfigs" : {
