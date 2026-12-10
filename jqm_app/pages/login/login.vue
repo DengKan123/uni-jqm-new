@@ -336,6 +336,9 @@
 				loadingText: '',
 				smsLeft: 0,
 				bindLeft: 0,
+				// 验证码请求在途标记(按钮幂等，防止连点重复发送)
+				sendingSms: false,
+				sendingBind: false,
 				form: {
 					smsPhone: '',
 					smsCode: '',
@@ -411,13 +414,18 @@
 				if (this.phoneRaw) this.form.smsPhone = this.phoneRaw
 			},
 			async sendSms() {
-				if (this.smsLeft > 0) return
+				if (this.smsLeft > 0 || this.sendingSms) return
 				if (!isPhone(this.form.smsPhone)) return toast('请输入正确的手机号')
+				this.sendingSms = true
 				try {
 					await api.sendSmsCode(this.form.smsPhone)
 					toast('验证码已发送')
 					this.startCountdown('sms')
-				} catch (e) {}
+				} catch (e) {
+					// 已由 request 封装提示
+				} finally {
+					this.sendingSms = false
+				}
 			},
 			async smsLogin() {
 				if (!this.checkAgree()) return
@@ -503,13 +511,18 @@
 				}
 			},
 			async sendBindSms() {
-				if (this.bindLeft > 0) return
+				if (this.bindLeft > 0 || this.sendingBind) return
 				if (!isPhone(this.form.bindPhone)) return toast('请输入正确的手机号')
+				this.sendingBind = true
 				try {
 					await api.sendSmsCode(this.form.bindPhone)
 					toast('验证码已发送')
 					this.startCountdown('bind')
-				} catch (e) {}
+				} catch (e) {
+					// 已由 request 封装提示
+				} finally {
+					this.sendingBind = false
+				}
 			},
 			async bindBySms() {
 				if (!this.checkAgree()) return

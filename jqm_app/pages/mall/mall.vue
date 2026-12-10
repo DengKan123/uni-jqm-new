@@ -40,56 +40,64 @@
 			</view>
 		</view>
 
-		<!-- 加载 / 空态 -->
+		<!-- 加载态 -->
 		<view v-if="loading" class="goods-state">
 			<text class="state-text">加载中…</text>
 		</view>
-		<view v-else-if="!list.length" class="goods-state">
-			<text class="state-text">{{ catIndex === 1 ? '暂无可购买的流量包' : '该分类暂无商品' }}</text>
-		</view>
 
 		<!-- 手表：双列商品卡片 -->
-		<view v-else-if="catIndex === 0" class="grid">
-			<view class="col" v-for="(col, ci) in columns" :key="ci">
-				<view class="card" v-for="item in col" :key="item.id" @click="onGoodsClick(item)">
-					<view class="cover">
-						<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
-					</view>
-					<view class="body">
-						<text class="name">{{ item.name }}</text>
-						<text class="sub">正品保证 后日达</text>
-						<view class="foot">
-							<view class="price">
-								<text class="symbol">¥</text>
-								<text class="num">{{ fmtPrice(item.price) }}</text>
-							</view>
-							<view class="fav" @click.stop="onFav(item)">
-								<image class="fav-icon" :src="toSrc(item.fav ? SVG_STAR_FILL : SVG_STAR_LINE)"
-									mode="aspectFit" />
+		<view v-else-if="catIndex === 0">
+			<view v-if="list.length" class="grid">
+				<view class="col" v-for="(col, ci) in columns" :key="ci">
+					<view class="card" v-for="item in col" :key="item.id" @click="onGoodsClick(item)">
+						<view class="cover">
+							<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
+						</view>
+						<view class="body">
+							<text class="name">{{ item.name }}</text>
+							<text class="sub">正品保证 后日达</text>
+							<view class="foot">
+								<view class="price">
+									<text class="symbol">¥</text>
+									<text class="num">{{ fmtPrice(item.price) }}</text>
+								</view>
+								<view class="fav" @click.stop="onFav(item)">
+									<image class="fav-icon" :src="toSrc(item.fav ? SVG_STAR_FILL : SVG_STAR_LINE)"
+										mode="aspectFit" />
+								</view>
 							</view>
 						</view>
 					</view>
 				</view>
 			</view>
+			<view v-else class="goods-state">
+				<text class="state-text">该分类暂无商品</text>
+			</view>
 		</view>
 
-		<!-- 流量：余额横幅 + 套餐三列选择 -->
+		<!-- 流量：余额横幅常驻，套餐为空时仅隐藏套餐区域 -->
 		<view v-else-if="catIndex === 1" class="flow-wrap">
 			<view class="flow-banner">
+				<image class="flow-bg" src="/static/mall/token_balance_background.svg" mode="widthFix" />
 				<view class="flow-info">
 					<text class="flow-label">流量余额</text>
 					<text class="flow-num">{{ flowBalance }}</text>
 				</view>
-				<image class="flow-deco" :src="toSrc(SVG_FLOW_DECO)" mode="aspectFit" />
 			</view>
 
-			<view class="pkg-grid">
+			<view v-if="list.length" class="pkg-grid">
 				<view class="pkg-card" v-for="item in list" :key="item.id"
 					:class="{ selected: selectedPkgId === item.id }" @click="onPkgClick(item)">
-					<image class="pkg-coin" :src="toSrc(SVG_COIN)" mode="aspectFit" />
+					<image class="pkg-coin" src="/static/mall/token_cron.svg" mode="aspectFit" />
 					<text class="pkg-name">{{ item.name }}</text>
-					<view class="pkg-price">¥ {{ fmtPrice(item.price) }}</view>
+					<view class="pkg-price">
+						<text class="pkg-symbol">¥</text>
+						<text class="pkg-num">{{ fmtPrice(item.price) }}</text>
+					</view>
 				</view>
+			</view>
+			<view v-else class="goods-state">
+				<text class="state-text">暂无可购买的流量包</text>
 			</view>
 
 			<view class="buy-bar">
@@ -100,24 +108,29 @@
 		</view>
 
 		<!-- 盲盒：竖版封面卡片 -->
-		<view v-else-if="catIndex === 2" class="grid">
-			<view class="col" v-for="(col, ci) in columns" :key="ci">
-				<view class="card" v-for="item in col" :key="item.id" @click="onGoodsClick(item)">
-					<view class="cover cover-tall">
-						<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
-					</view>
-					<view class="body">
-						<text class="name">{{ item.name }}</text>
-						<text class="sub">星座系列</text>
-						<view class="foot">
-							<view class="price">
-								<text class="symbol">¥</text>
-								<text class="num">{{ fmtPrice(item.price) }}</text>
-								<text class="unit">/抽</text>
+		<view v-else-if="catIndex === 2">
+			<view v-if="list.length" class="grid">
+				<view class="col" v-for="(col, ci) in columns" :key="ci">
+					<view class="card" v-for="item in col" :key="item.id" @click="onGoodsClick(item)">
+						<view class="cover cover-tall">
+							<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
+						</view>
+						<view class="body">
+							<text class="name">{{ item.name }}</text>
+							<text class="sub">星座系列</text>
+							<view class="foot">
+								<view class="price">
+									<text class="symbol">¥</text>
+									<text class="num">{{ fmtPrice(item.price) }}</text>
+									<text class="unit">/抽</text>
+								</view>
 							</view>
 						</view>
 					</view>
 				</view>
+			</view>
+			<view v-else class="goods-state">
+				<text class="state-text">该分类暂无商品</text>
 			</view>
 		</view>
 
@@ -150,12 +163,6 @@
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='3.5' width='14' height='17' rx='2'/><path d='M9 8h6M9 12h6M9 16h4'/></svg>"
 	const SVG_CAMERA =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='7' width='18' height='13' rx='2.5'/><circle cx='12' cy='13.5' r='3.5'/><path d='M8.5 7l1.2-2h4.6l1.2 2'/></svg>"
-	// 流量套餐金币图标
-	const SVG_COIN =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='20' fill='#f7c948'/><circle cx='24' cy='24' r='16' fill='#ffdf7e'/><path d='M24 13l3.4 6.9 7.6 1.1-5.5 5.4 1.3 7.6-6.8-3.6-6.8 3.6 1.3-7.6-5.5-5.4 7.6-1.1z' fill='#ffffff'/><path d='M37 8l1 2.4L40.4 11.4 38 12.4 37 14.8 36 12.4 33.6 11.4 36 10.4z' fill='#f7c948'/></svg>"
-	// 流量横幅右侧装饰（星星卡片）
-	const SVG_FLOW_DECO =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='160' height='110' viewBox='0 0 160 110'><rect x='58' y='14' width='52' height='76' rx='12' fill='#ffdf7e' transform='rotate(10 84 52)'/><rect x='82' y='10' width='52' height='76' rx='12' fill='#ffffff' transform='rotate(18 108 48)'/><circle cx='52' cy='58' r='26' fill='#f7c948'/><circle cx='52' cy='58' r='20' fill='#ffefb8'/><path d='M52 46l4 8.2 9 1.3-6.5 6.3 1.5 9-8-4.2-8 4.2 1.5-9-6.5-6.3 9-1.3z' fill='#ffffff'/><path d='M26 22l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4z' fill='#ffffff'/><path d='M142 84l1.2 2.9 2.9 1.2-2.9 1.2-1.2 2.9-1.2-2.9-2.9-1.2 2.9-1.2z' fill='#ffffff'/></svg>"
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
@@ -171,8 +178,6 @@
 				SVG_CART,
 				SVG_ORDER,
 				SVG_CAMERA,
-				SVG_COIN,
-				SVG_FLOW_DECO,
 				keyword: '',
 				catIndex: 0,
 				tabs: [{
@@ -593,15 +598,24 @@
 		position: relative;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		height: 280rpx;
+		/* 与 SVG 原图等比：690rpx 宽 × (134/358) ≈ 258rpx 高，完整展示不裁切 */
+		height: 258rpx;
 		padding: 0 40rpx;
 		border-radius: 32rpx;
-		background: linear-gradient(135deg, #ffdf7e 0%, #f7c948 60%, #f0b429 100%);
 		overflow: hidden;
 	}
 
+	.flow-bg {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+	}
+
 	.flow-info {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		flex-direction: column;
 	}
@@ -618,48 +632,41 @@
 		color: #111;
 	}
 
-	.flow-deco {
-		position: absolute;
-		right: 0;
-		top: 0;
-		width: 320rpx;
-		height: 220rpx;
-	}
-
 	.pkg-grid {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 20rpx;
+		gap: 24rpx;
 		margin-top: 30rpx;
 	}
 
 	.pkg-card {
-		width: calc((100% - 40rpx) / 3);
+		width: calc((100% - 48rpx) / 3);
 		box-sizing: border-box;
-		background: #fff;
-		border-radius: 24rpx;
-		padding: 28rpx 12rpx 24rpx;
+		/* Figma: 渐变底 + 白描边 + 暖色投影 */
+		background: linear-gradient(180deg, #fdf9f4 0%, #fcf7f0 100%);
+		border: 1rpx solid #ffffff;
+		box-shadow: 0 4rpx 10rpx #f0e0cc;
+		border-radius: 32rpx;
+		padding: 32rpx 12rpx 20rpx;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		border: 3rpx solid transparent;
-		box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.06);
 	}
 
 	.pkg-card.selected {
-		border-color: #f7c948;
-		background: #fffbe6;
+		border: 3rpx solid #f7c948;
+		background: #fff7dc;
 	}
 
 	.pkg-coin {
-		width: 72rpx;
-		height: 72rpx;
+		width: 120rpx;
+		height: 120rpx;
 	}
 
 	.pkg-name {
-		margin-top: 16rpx;
+		margin-top: 20rpx;
 		font-size: 26rpx;
-		color: #111;
+		color: #55555c;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -667,13 +674,28 @@
 	}
 
 	.pkg-price {
-		margin-top: 16rpx;
-		padding: 10rpx 28rpx;
-		font-size: 26rpx;
+		margin-top: 10rpx;
+		width: 100%;
+		box-sizing: border-box;
+		padding: 12rpx 0;
+		display: flex;
+		align-items: baseline;
+		justify-content: center;
+		gap: 4rpx;
+		background: #ffe9a6;
+		border-radius: 999rpx;
+	}
+
+	.pkg-symbol {
+		font-size: 20rpx;
 		font-weight: 700;
 		color: #111;
-		background: #ffdf7e;
-		border-radius: 999rpx;
+	}
+
+	.pkg-num {
+		font-size: 28rpx;
+		font-weight: 700;
+		color: #111;
 	}
 
 	.buy-bar {
