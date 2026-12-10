@@ -448,9 +448,8 @@
 				// #endif
 			},
 			onGoodsClick(item) {
-				uni.showToast({
-					title: '商品详情开发中',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/mall/goods-detail?id=' + item.id
 				})
 			},
 			onEntry(name) {

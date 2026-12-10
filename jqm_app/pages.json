@@ -179,6 +179,15 @@
 			}
 		},
 		{
+			"path": "pages/mall/goods-detail",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#ffffff",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/mall/cart-favorites",
 			"style": {
 				"navigationBarTitleText": "",
