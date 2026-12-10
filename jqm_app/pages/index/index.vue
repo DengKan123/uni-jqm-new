@@ -1,5 +1,6 @@
 <template>
 	<view class="page-wrap">
+		<view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
 		<!-- 顶部栏 -->
 		<view class="page-header">
 			<view class="header-left">
@@ -53,7 +54,7 @@
 							<text class="drawer-label">主播申请入口</text>
 							<text class="drawer-badge">D</text>
 						</view>
-						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host?start=1' })">
+						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host' })">
 							<text class="drawer-icon">▣</text>
 							<text class="drawer-label">开播</text>
 						</view>
@@ -92,6 +93,7 @@
 		data() {
 			return {
 				tabIndex: 0,
+				statusBarHeight: 0,
 				cardImgArr: [],
 				originCardList: [],
 				drawerOpen: false,
@@ -123,6 +125,10 @@
 			}
 		},
 		onLoad() {
+			try {
+				const info = uni.getSystemInfoSync()
+				this.statusBarHeight = Number(info.statusBarHeight || 0)
+			} catch (e) {}
 			this.initCards()
 		},
 		methods: {
@@ -242,7 +248,13 @@
 		background: #f7f7f7;
 		box-sizing: border-box;
 		padding-bottom: 140rpx;
-		padding-top: env(safe-area-inset-top);
+		padding-top: 0;
+	}
+
+	.status-bar {
+		width: 100%;
+		height: var(--status-bar-height, 0px);
+		background: #f7f7f7;
 	}
 
 	.page-header {

@@ -8,7 +8,7 @@
  * App 真机调试请把 development 值改为电脑局域网 IP(如 http://192.168.1.222:6600)
  */
 const BASE_URL_MAP = {
-	development: 'http://127.0.0.1:6600',
+	development: 'http://192.168.1.222:6600',
 	production: 'http://47.109.188.152:6600'
 }
 

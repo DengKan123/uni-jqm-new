@@ -1,4 +1,4 @@
-﻿import {
+import {
 	BASE_URL
 } from '@/utils/request.js'
 
@@ -63,4 +63,11 @@ export function rejectLiveSession(sessionId) {
 }
 export function skipLiveQueue(hostId) {
 	return request({ url: '/live/hosts/' + hostId + '/skip', method: 'POST' })
+}
+export function cancelLiveHost() {
+	return request({ url: '/live/my/host/cancel', method: 'POST' })
+}
+
+export function leaveLiveHost(hostId) {
+	return request({ url: '/live/hosts/' + hostId + '/leave', method: 'POST' })
 }

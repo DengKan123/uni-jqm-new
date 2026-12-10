@@ -73,7 +73,11 @@
 				<view class="mini danger" @click="reject(active)">拒麦</view>
 				<view class="mini" @click="skip">跳过</view>
 			</view>
-			<view v-for="item in queue" :key="item.id" class="console-session wait">
+			<view v-if="queue.length" class="queue-head">
+				<text class="queue-title">排队列表 {{ queue.length }} 人</text>
+				<text class="queue-toggle" @click="toggleQueue">{{ queueExpanded ? '收起' : '展开' }}</text>
+			</view>
+			<view v-for="item in visibleQueue" :key="item.id" class="console-session wait">
 				<view class="cs-main">
 					<text class="cs-name">{{ item.mode === 'private' ? '匿名用户' : '公开连麦用户' }}</text>
 					<text class="cs-sub">{{ item.mode === 'private' ? '私人连线' : '公开连线' }} · 排队第{{ item.queuePosition }}位</text>
@@ -81,6 +85,16 @@
 				<view class="mini accept" @click="accept(item)">接麦</view>
 				<view class="mini danger" @click="reject(item)">拒麦</view>
 			</view>
+			<view v-if="queueExpanded && queue.length > 10" class="queue-pager">
+				<text class="pager-btn" :class="{ disabled: queuePage <= 1 }" @click="prevQueuePage">上一页</text>
+				<text class="pager-info">{{ queuePage }} / {{ queuePages }}</text>
+				<text class="pager-btn" :class="{ disabled: queuePage >= queuePages }" @click="nextQueuePage">下一页</text>
+			</view>
+		</view>
+
+		<view v-if="!isHost && queuePosition" class="user-queue">
+			<text>排队中 · 第 {{ queuePosition }} 位</text>
+			<text class="user-queue-cancel" @click="cancelQueue">取消排队</text>
 		</view>
 
 		<scroll-view v-if="!isHost" class="cats" scroll-x :show-scrollbar="false">
@@ -114,12 +128,19 @@
 				<view class="share-send" :class="{ on: sayText.trim() }" @click="sendSay"><view class="send-arrow"></view></view>
 			</view>
 			<block v-if="!isHost">
-				<view class="conn private" hover-class="conn-hover" @click="connect('private')">
-					<view class="mic"></view><text class="conn-txt">私人连线</text>
+				<view v-if="active && active.mine" class="conn host-end" @click="downMic">
+					<view class="mic"></view><text class="conn-txt">下麦</text>
 				</view>
-				<view class="conn public" hover-class="conn-hover" @click="connect('public')">
-					<view class="mic"></view><text class="conn-txt">公开连线</text>
-				</view>
+				<block v-else>
+					<block v-if="!queuePosition">
+						<view class="conn private" hover-class="conn-hover" @click="connect('private')">
+							<view class="mic"></view><text class="conn-txt">私人连线</text>
+						</view>
+						<view class="conn public" hover-class="conn-hover" @click="connect('public')">
+							<view class="mic"></view><text class="conn-txt">公开连线</text>
+						</view>
+					</block>
+				</block>
 			</block>
 			<block v-else>
 				<view class="conn host-mic" :class="{ muted }" @click="toggleMic">
@@ -136,7 +157,7 @@
 	import { getZegoToken } from '@/api/zegoApi.js'
 	import {
 		getLiveRoom, connectLive, endLiveSession, getLiveMessages,
-		updateLiveSettings, acceptLiveSession, rejectLiveSession, skipLiveQueue
+		updateLiveSettings, acceptLiveSession, rejectLiveSession, skipLiveQueue, leaveLiveHost
 	} from '@/api/live.js'
 	import {
 		ensureZimLogin, enterZimRoom, leaveZimRoom, onZimMessage, sendZimText, getZimUser, ZIM_CONV
@@ -161,6 +182,9 @@
 				engine: null,
 				zegoRoomId: '',
 				muted: false,
+				publishing: false,
+				queueExpanded: false,
+				queuePage: 1,
 				zimRoomId: '',
 				offMessage: null,
 				timer: null,
@@ -186,6 +210,14 @@
 					avatar: '/static/role/role4.png',
 					anonymous: false
 				}
+			},
+			visibleQueue() {
+				if (!this.queueExpanded) return this.queue.slice(0, 3)
+				const start = (this.queuePage - 1) * 10
+				return this.queue.slice(start, start + 10)
+			},
+			queuePages() {
+				return Math.max(1, Math.ceil(this.queue.length / 10))
 			}
 		},
 		onLoad(options = {}) {
@@ -197,6 +229,9 @@
 		},
 		onUnload() {
 			if (this.timer) clearInterval(this.timer)
+			if (!this.isHost && (this.active && this.active.mine || this.queuePosition > 0)) {
+				leaveLiveHost(this.hostId).catch(() => {})
+			}
 			if (this.offMessage) this.offMessage()
 			if (this.zimRoomId) leaveZimRoom(this.zimRoomId)
 			this.stopAudio()
@@ -214,6 +249,9 @@
 					this.host = state.host || this.host
 					this.active = state.activeSession || null
 					this.queue = (state.queue || []).filter(item => item.status === 'waiting')
+					if (this.queuePage > Math.max(1, Math.ceil(this.queue.length / 10))) {
+						this.queuePage = Math.max(1, Math.ceil(this.queue.length / 10))
+					}
 					this.canHear = state.canHear !== false
 					this.canSeeMessages = state.canSeeMessages !== false
 					this.queuePosition = state.queuePosition || 0
@@ -232,7 +270,13 @@
 					const roomId = (this.active && this.active.roomId) || this.host.roomId
 					if (!roomId) return
 					if (roomId !== this.zegoRoomId) await this.joinAudio(roomId, true)
-					else await this.engine.muteMicrophone(this.muted)
+					else if (this.engine) {
+						if (!this.publishing) {
+							await this.engine.startPublishingStream('stream_live_host_' + ((this.me && this.me.userID) || Date.now()))
+							this.publishing = true
+						}
+						await this.engine.muteMicrophone(this.muted)
+					}
 					return
 				}
 				if (!this.canHear) { this.stopAudio(); return }
@@ -240,7 +284,16 @@
 				if (!roomId) return
 				const publish = !!(this.active && this.active.mine)
 				if (roomId !== this.zegoRoomId) await this.joinAudio(roomId, publish)
-				else if (this.engine) await this.engine.muteMicrophone(!publish || this.muted)
+				else if (this.engine) {
+					if (publish && !this.publishing) {
+						await this.engine.startPublishingStream('stream_live_' + ((this.me && this.me.userID) || Date.now()))
+						this.publishing = true
+					} else if (!publish && this.publishing) {
+						try { await this.engine.stopPublishingStream() } catch (e) {}
+						this.publishing = false
+					}
+					await this.engine.muteMicrophone(!publish || this.muted)
+				}
 			},
 			async joinAudio(roomId, publish) {
 				try {
@@ -263,8 +316,10 @@
 					this.zegoRoomId = roomId
 					if (publish || this.isHost) {
 						await this.engine.startPublishingStream('stream_live_' + ((this.me && this.me.userID) || Date.now()))
+						this.publishing = true
 						await this.engine.muteMicrophone(this.isHost ? this.muted : false)
 					} else {
+						this.publishing = false
 						try { await this.engine.muteMicrophone(true) } catch (e) {}
 					}
 				} catch (e) {
@@ -282,6 +337,7 @@
 					this.engine.logoutRoom()
 				} catch (e) {}
 				this.zegoRoomId = ''
+				this.publishing = false
 			},
 			async toggleMic() {
 				if (!this.engine) return
@@ -376,6 +432,38 @@
 				this.stopAudio()
 				this.leaveZim()
 				uni.redirectTo({ url: '/pages/live/host' })
+			},
+			async downMic() {
+				if (!this.active) return
+				try {
+					await leaveLiveHost(this.hostId)
+					this.active = null
+					this.canHear = true
+					this.canSeeMessages = true
+					this.queuePosition = 0
+					await this.load(true)
+				} catch (e) {
+					uni.showToast({ title: e.message || '下麦失败', icon: 'none' })
+				}
+			},
+			async cancelQueue() {
+				try {
+					await leaveLiveHost(this.hostId)
+					this.queuePosition = 0
+					await this.load(true)
+				} catch (e) {
+					uni.showToast({ title: e.message || '取消失败', icon: 'none' })
+				}
+			},
+			toggleQueue() {
+				this.queueExpanded = !this.queueExpanded
+				this.queuePage = 1
+			},
+			prevQueuePage() {
+				if (this.queuePage > 1) this.queuePage--
+			},
+			nextQueuePage() {
+				if (this.queuePage < this.queuePages) this.queuePage++
 			},
 			sendSay() {
 				const text = this.sayText.trim()
@@ -1045,6 +1133,55 @@
 	}
 	.mini.danger {
 		background: #fff0f0;
+		color: #d94a4a;
+	}
+	.queue-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 18rpx;
+		padding-top: 14rpx;
+		border-top: 1rpx solid #f2edf8;
+	}
+	.queue-title {
+		font-size: 21rpx;
+		font-weight: 700;
+		color: #333;
+	}
+	.queue-toggle {
+		font-size: 19rpx;
+		color: #9b6bff;
+	}
+	.queue-pager {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 22rpx;
+		margin-top: 14rpx;
+	}
+	.pager-btn {
+		font-size: 19rpx;
+		color: #9b6bff;
+	}
+	.pager-btn.disabled {
+		color: #ccc;
+	}
+	.pager-info {
+		font-size: 19rpx;
+		color: #999;
+	}
+	.user-queue {
+		margin: 16rpx 44rpx 0;
+		padding: 14rpx 20rpx;
+		border-radius: 18rpx;
+		background: #fff6e5;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 20rpx;
+		color: #9a6418;
+	}
+	.user-queue-cancel {
 		color: #d94a4a;
 	}
 	.talk-private-lock {

@@ -25,7 +25,10 @@
 					</template>
 
 					<view v-if="mediaType === 'video' && video" class="media-item video-item">
-						<video class="media-img" :src="video.path" :controls="false" object-fit="cover"></video>
+						<image v-if="video.thumb" class="media-img" :src="video.thumb" mode="aspectFill" />
+						<view v-else class="media-img video-placeholder">
+							<text class="video-placeholder-text">视频</text>
+						</view>
 						<view class="video-tip">视频</view>
 						<view class="remove" @click.stop="removeVideo">×</view>
 					</view>
@@ -551,6 +554,18 @@
 
 	.video-item .media-img {
 		background: #000;
+	}
+
+	.video-placeholder {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #111;
+	}
+
+	.video-placeholder-text {
+		font-size: 22rpx;
+		color: rgba(255, 255, 255, 0.7);
 	}
 
 	.video-tip {
