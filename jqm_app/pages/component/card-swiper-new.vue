@@ -483,8 +483,8 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: 34rpx;
-		padding-bottom: 20rpx;
+		padding-top: 100rpx;
+		padding-bottom: 40rpx;
 		overflow: visible !important;
 	}
 
@@ -781,6 +781,7 @@
 	.mini-card-bar-wrap {
 		width: 100%;
 		height: 142rpx;
+		margin-top: 24rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -864,6 +865,7 @@
 	.stash-bar {
 		width: 56%;
 		height: 120rpx;
+		margin-top: 16rpx;
 		background: #000;
 		border-radius: 32rpx;
 		display: flex;

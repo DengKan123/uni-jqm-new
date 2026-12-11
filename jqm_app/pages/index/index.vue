@@ -391,7 +391,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin: 26rpx 28rpx 0;
+		margin: 30rpx 28rpx 0;
 	}
 
 	.watch-status {
