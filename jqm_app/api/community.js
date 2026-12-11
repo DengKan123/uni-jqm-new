@@ -452,3 +452,14 @@ export function getMyCommunityPosts(params = {}) {
 		}
 	})
 }
+export function uploadCommunityCoverData(dataUrl) {
+	return request({
+		url: '/community/upload/cover',
+		method: 'POST',
+		data: { dataUrl }
+	})
+}
+
+export function getHomeCards() {
+	return request({ url: '/home/cards' })
+}

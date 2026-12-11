@@ -34,8 +34,8 @@
 		</view>
 
 		<!-- 对话 -->
-		<view class="chat-list" :style="chatStyle">
-			<view v-for="(m, i) in messages" :key="i" class="msg-row"
+		<scroll-view class="chat-list" :style="chatStyle" scroll-y :scroll-into-view="scrollToView" :scroll-with-animation="true">
+			<view v-for="(m, i) in messages" :key="i" :id="'msg_' + i" class="msg-row"
 				:class="m.role === 'user' ? 'msg-row-user' : 'msg-row-agent'">
 				<view class="bubble" :class="m.role === 'user' ? 'bubble-user' : 'bubble-agent'">
 					<text class="bubble-text" :class="m.role === 'user' ? 'bubble-text-user' : 'bubble-text-agent'">{{ m.text }}</text>
@@ -44,7 +44,7 @@
 					<image class="speaker-icon" src="/static/community/vector_5.png" mode="aspectFit"></image>
 				</view>
 			</view>
-		</view>
+		</scroll-view>
 
 		<!-- 底部输入栏 -->
 		<view class="input-bar">
@@ -70,6 +70,14 @@
 <script>
 	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine';
 	import ZegoRemoteView from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/zego-view/ZegoRemoteView.nvue';
+	import {
+		recognizeVoice
+	} from '@/api/community.js'
+	import {
+		startRecord,
+		stopRecord,
+		cancelRecord
+	} from '@/common/voice-record.js'
 	import {
 		getZegoToken,
 		startDigitalHuman,
@@ -100,6 +108,8 @@
 				playTimer: null,
 				micOn: true,
 				talking: false,
+				recording: false,
+				recordStartAt: 0,
 				musicOn: false,
 				speakerOn: true,
 				scrollToView: "",
@@ -150,7 +160,7 @@
 				}
 			},
 			showPersona() {
-				return this.messages.length <= 1
+				return true
 			},
 			talkLabel() {
 				if (this.connecting) return "正在接通…"
@@ -250,6 +260,11 @@
 				if (!this.isRoomConnected || this.connecting) return
 				this.talking = true
 				this.micOn = true
+				this.recording = true
+				this.recordStartAt = Date.now()
+				try {
+					startRecord({ onError: () => {} })
+				} catch (e) {}
 				try {
 					if (this.engine && typeof this.engine.muteMicrophone === 'function') {
 						const p = this.engine.muteMicrophone(false)
@@ -258,7 +273,7 @@
 				} catch (e) {}
 			},
 
-			onTalkEnd() {
+			async onTalkEnd() {
 				if (!this.isRoomConnected || !this.talking) return
 				this.talking = false
 				this.micOn = false
@@ -268,6 +283,28 @@
 						if (p && typeof p.catch === 'function') p.catch(() => {})
 					}
 				} catch (e) {}
+				const elapsed = Date.now() - this.recordStartAt
+				this.recording = false
+				if (elapsed < 400) {
+					try { cancelRecord() } catch (e) {}
+					return
+				}
+				let filePath = ''
+				try { filePath = await stopRecord() } catch (e) {}
+				if (!filePath) return
+				this.dictate(Math.max(1, Math.round(elapsed / 1000)), filePath)
+			},
+
+			dictate(duration, filePath) {
+				uni.showLoading({ title: '识别中', mask: true })
+				recognizeVoice({ duration, filePath }).then(res => {
+					uni.hideLoading()
+					const text = res && res.text ? String(res.text).trim() : ''
+					if (text) this.pushMessage('user', text)
+				}).catch(err => {
+					uni.hideLoading()
+					uni.showToast({ title: (err && err.message) || '语音识别失败', icon: 'none' })
+				})
 			},
 
 			onPhone() {
@@ -304,6 +341,7 @@
 					role: role,
 					text: text
 				})
+				this.scrollToView = 'msg_' + (this.messages.length - 1)
 				if (this.messages.length > 20) this.messages.shift()
 			},
 
@@ -493,6 +531,11 @@
 
 					this.agentInstanceId = agentRes.agent_instance_id
 					this.agentStreamId = agentRes.agent_stream_id
+					setTimeout(() => {
+						if (this.agentInstanceId) {
+							sendAgentTts(this.agentInstanceId, this.messages[0].text).catch(() => {})
+						}
+					}, 1200)
 					this.log('✅ agentInstanceId:', this.agentInstanceId, '| agentStreamId:', this.agentStreamId)
 					this.videoTip = "等待数字人画面…"
 
@@ -788,8 +831,6 @@
 		top: 71%;
 		width: 690rpx;
 		bottom: 230rpx;
-		justify-content: flex-end;
-		overflow: hidden;
 		z-index: 10;
 	}
 

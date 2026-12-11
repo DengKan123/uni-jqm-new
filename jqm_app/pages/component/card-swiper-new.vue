@@ -1,15 +1,21 @@
 <template>
 	<view class="card-wrap" :class="{ 'has-opened': !!openingCardId }">
-		<view class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening }"
-			@touchstart.stop="handleTouchStart" @touchmove.stop.prevent="handleTouchMove"
-			@touchend.stop="handleTouchEnd" @touchcancel.stop="handleTouchEnd">
+		<view class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening, 'is-collapsed': bigCardHidden, 'is-empty': emptyBig }">
 			<view v-for="item in renderList" :key="item.renderKey" class="card-item" :class="{
 					'is-flying': flyingId === item.id,
 					'is-opening-card': openingCardId === item.id,
 					'is-dim': !!openingCardId && openingCardId !== item.id
-				}" :style="getCardStyle(item)" @click.stop="onCardClick(item)">
+				}" :style="getCardStyle(item)" @touchstart.stop="handleTouchStart"
+				@touchmove.stop.prevent="handleTouchMove" @touchend.stop="handleTouchEnd"
+				@touchcancel.stop="handleTouchEnd" @mousedown.stop="handleTouchStart"
+				@mousemove.stop="handleTouchMove" @mouseup.stop="handleTouchEnd"
+				@mouseleave.stop="handleTouchEnd" @click.stop="onCardClick(item)">
 
 				<!-- 三层结构：底座背景（最下）→ 内容卡片（中间）→ 盖子（最上） -->
+				<view class="card-glow" :class="{ 'is-open': openingCardId === item.id }"></view>
+				<view class="spark spark-a" :class="{ 'is-open': openingCardId === item.id }"></view>
+				<view class="spark spark-b" :class="{ 'is-open': openingCardId === item.id }"></view>
+				<view class="spark spark-c" :class="{ 'is-open': openingCardId === item.id }"></view>
 				<view class="card-inner" :class="{ 'is-open': openingCardId === item.id }">
 					<image class="card-base" :src="boxImg" mode="aspectFit"></image>
 					<image class="card-img" :src="item.src" mode="scaleToFill"></image>
@@ -32,7 +38,7 @@
 				<view class="fade-mask fade-right"></view>
 				<scroll-view class="mini-scroll" scroll-x :show-scrollbar="false">
 					<view class="mini-inner">
-						<view v-for="(item, idx) in imgList" :key="'mini_' + item.id" class="mini-card"
+						<view v-for="(item, idx) in allList" :key="'mini_' + item.id" class="mini-card"
 							:class="{ 'is-active': selectCardIndex === idx }" @click="selectCardFromList(idx)">
 							<image :src="item.src" mode="aspectFill"></image>
 							<view class="mini-card-mask" v-if="!item.owned">
@@ -44,8 +50,8 @@
 			</view>
 		</view>
 
-		<view class="stash-bar" @click.stop="toggleMiniBar">
-			<view class="stash-left">
+		<view class="stash-bar">
+			<view class="stash-left" @click.stop="toggleMiniBar">
 				<view class="stash-stack">
 					<view v-for="(item, idx) in originFirstThree" :key="'stack_' + item.id" class="stash-stack-card"
 						:style="{
@@ -61,8 +67,8 @@
 					<text class="stash-count">{{ ownedTotalCount }} 张</text>
 				</view>
 			</view>
-			<view class="stash-arrow">
-				<text :class="{ 'arrow-up': showMiniBar }">↑</text>
+			<view class="stash-arrow" @click.stop="onArrowTap">
+				<text :class="{ 'arrow-up': bigCardHidden }">{{ bigCardHidden ? '↓' : '↑' }}</text>
 			</view>
 		</view>
 
@@ -89,7 +95,7 @@
 			},
 			openDuration: {
 				type: Number,
-				default: 2800
+				default: 1400
 			}
 		},
 		data() {
@@ -101,6 +107,9 @@
 				allList: [],
 				pos: 0,
 				showMiniBar: false,
+				bigCardHidden: false,
+				emptyBig: false,
+				hiddenBigIds: [],
 				touchStartX: 0,
 				touchStartY: 0,
 				touchStartTime: 0,
@@ -111,6 +120,7 @@
 				deleteOffset: 0,
 				unitPx: 320,
 				speedThreshold: 0.35,
+				speedYThreshold: 0.22,
 				downThreshold: 120,
 				jumpUrl,
 				isTabPage: false,
@@ -125,10 +135,10 @@
 		},
 		computed: {
 			originFirstThree() {
-				return this.imgList.slice(0, 3);
+				return this.allList.slice(0, 3);
 			},
 			ownedTotalCount() {
-				return this.imgList.filter(item => item.owned === true).length;
+				return this.allList.filter(item => item.owned === true).length;
 			},
 			totalLen() {
 				return this.allList.length
@@ -148,6 +158,7 @@
 					const item = {
 						...this.allList[0]
 					}
+					if (this.hiddenBigIds.includes(item.id)) return list
 					item.absIdx = 0
 					item.renderKey = item.id + '_0'
 					list.push(item)
@@ -158,6 +169,7 @@
 						const item = {
 							...this.allList[i]
 						}
+						if (this.hiddenBigIds.includes(item.id)) continue
 						item.absIdx = i
 						item.renderKey = item.id + '_' + i
 						list.push(item)
@@ -168,6 +180,7 @@
 				for (let offset = -2; offset <= 2; offset++) {
 					let realIdx = Math.floor(center) + offset
 					if (realIdx < 0 || realIdx >= len) continue
+					if (this.hiddenBigIds.includes(this.allList[realIdx].id)) continue
 					const item = {
 						...this.allList[realIdx]
 					}
@@ -216,8 +229,24 @@
 					this.selectCardIndex = this.focusCardIdx
 				}
 			},
+			onArrowTap() {
+				// 箭头始终可用，避免开卡动画残留状态导致无法恢复
+				this.opening = false
+				this.openingCardId = null
+				if (this.bigCardHidden || this.renderList.length === 0) {
+					this.hiddenBigIds = []
+					this.bigCardHidden = false
+					this.emptyBig = false
+					return
+				}
+				this.bigCardHidden = true
+			},
 			selectCardFromList(idx) {
 				if (this.opening) return
+				this.bigCardHidden = false
+				this.emptyBig = false
+				const picked = this.allList[idx]
+				if (picked) this.hiddenBigIds = this.hiddenBigIds.filter(id => id !== picked.id)
 				this.selectCardIndex = idx
 				this.animateTo(idx)
 			},
@@ -248,6 +277,8 @@
 				this.selectCardIndex = 0
 				this.opening = false
 				this.openingCardId = null
+				this.hiddenBigIds = []
+				this.emptyBig = false
 			},
 			onCardClick(item) {
 				if (item.absIdx !== this.focusCardIdx) return
@@ -325,24 +356,34 @@
 					zIndex: z
 				}
 			},
+			pointOf(e) {
+				const t = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0]) || e || {}
+				return {
+					x: (t.pageX !== undefined ? t.pageX : t.clientX) || 0,
+					y: (t.pageY !== undefined ? t.pageY : t.clientY) || 0
+				}
+			},
 			handleTouchStart(e) {
-				if (this.isAnimating || this.flyingId || this.opening) return
-				// 这里不清 openingCardId：轻点开盖后的卡片要进入数字人，
-				// 只有真正发生拖动时才收起定格（见 handleTouchMove）
-				const t = e.touches[0];
-				if (!t) return
-				this.touchStartX = t.pageX
-				this.touchStartY = t.pageY
+				if (this.flyingId) return
+				const point = this.pointOf(e)
+				if (!point) return
+				this.clearSnapTimer()
+				this.isAnimating = false
+				const x = point.x
+				const y = point.y
+				this.touchStartX = x
+				this.touchStartY = y
 				this.touchStartTime = Date.now()
 				this.dragStartPos = this.pos
 				this.scrubbing = true
 			},
 			handleTouchMove(e) {
-				if (this.isAnimating || this.flyingId || this.opening) return
-				const t = e.touches[0];
-				if (!t) return
-				const dx = t.pageX - this.touchStartX
-				if (Math.abs(dx) >= Math.abs(t.pageY - this.touchStartY)) {
+				if (this.flyingId) return
+				const point = this.pointOf(e)
+				const x = point.x
+				const y = point.y
+				const dx = x - this.touchStartX
+				if (Math.abs(x - this.touchStartX) >= Math.abs(y - this.touchStartY)) {
 					// 拖动卡片时才收起开盖定格，轻点保留给「进入数字人」
 					if (this.openingCardId) {
 						this.openingCardId = null
@@ -354,27 +395,26 @@
 				}
 			},
 			handleTouchEnd(e) {
-				if (this.isAnimating || this.flyingId || this.opening) return
+				if (this.flyingId) return
 				this.scrubbing = false
-				const t = (e.changedTouches && e.changedTouches[0]) || e.touches[0];
-				if (!t) {
-					this.animateTo(this.focusCardIdx);
-					return
-				}
-				const dx = t.pageX - this.touchStartX
-				const dy = t.pageY - this.touchStartY
+				const point = this.pointOf(e)
+				const x = point.x
+				const y = point.y
+				const dx = x - this.touchStartX
+				const dy = y - this.touchStartY
 				const dt = Math.max(1, Date.now() - this.touchStartTime)
 				const speedX = Math.abs(dx) / dt
+				const speedY = Math.abs(dy) / dt
 				if (Math.abs(dx) >= Math.abs(dy)) {
 					let extra = 0
 					if (speedX > this.speedThreshold) {
 						extra = dx < 0 ? 1 : -1
 					}
-					this.animateTo(this.focusCardIdx + extra);
+					this.animateTo(this.focusCardIdx + extra)
 					return
 				}
 				this.animateTo(this.focusCardIdx);
-				if (dy > this.downThreshold) {
+				if (dy > this.downThreshold || (dy > 60 && speedY > this.speedYThreshold)) {
 					this.playFlyAwayAnim();
 				}
 			},
@@ -389,6 +429,26 @@
 					}, 30);
 				})
 				setTimeout(() => {
+					const removeIndex = this.allList.findIndex(item => item.id === focus.id)
+					if (removeIndex >= 0 && !this.hiddenBigIds.includes(focus.id)) {
+						this.hiddenBigIds.push(focus.id)
+					}
+					// 只从大卡片轮播隐藏，小卡片 allList 保持原样
+					let nextIndex = this.allList.findIndex((item, idx) => idx > removeIndex && !this.hiddenBigIds.includes(item.id))
+					if (nextIndex < 0) {
+						for (let i = removeIndex - 1; i >= 0; i--) {
+							if (!this.hiddenBigIds.includes(this.allList[i].id)) {
+								nextIndex = i
+								break
+							}
+						}
+					}
+					if (nextIndex < 0) nextIndex = Math.max(0, this.allList.length - 1)
+					this.pos = nextIndex
+					if (this.hiddenBigIds.length >= this.allList.length) {
+						this.bigCardHidden = true
+						this.emptyBig = true
+					}
 					this.flyingId = null
 					this.deleteOffset = 0
 					this.isAnimating = false
@@ -422,10 +482,6 @@
 		margin-bottom: 30rpx;
 	}
 
-	.card-container.is-opening {
-		pointer-events: none;
-	}
-
 	.card-container .card-item {
 		transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease-out;
 	}
@@ -434,13 +490,13 @@
 	.card-item.is-dim {
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 1400ms ease;
+		transition: opacity 500ms ease;
 	}
 
 	/* 开盖放大期间，下方迷你卡条与卡堆栏缓慢淡出 */
 	.mini-card-bar-wrap,
 	.stash-bar {
-		transition: opacity 1400ms ease;
+		transition: opacity 500ms ease;
 	}
 
 	.card-wrap.has-opened .mini-card-bar-wrap,
@@ -508,7 +564,7 @@
 	 * 延迟 1260ms，用剩余的 1540ms 完成放大
 	 */
 	.card-inner.is-open .card-img {
-		animation: imgZoom 1540ms cubic-bezier(0.3, 0.5, 0.35, 1) 1260ms forwards;
+		animation: imgZoom 900ms cubic-bezier(0.3, 0.5, 0.35, 1) 600ms forwards;
 	}
 
 	@keyframes imgZoom {
@@ -527,7 +583,7 @@
 
 	/* 盖子完全打开后底座才开始渐隐 */
 	.card-inner.is-open .card-base {
-		animation: baseHide 1540ms ease-out 1260ms forwards;
+		animation: baseHide 900ms ease-out 600ms forwards;
 	}
 
 	@keyframes baseHide {
@@ -593,7 +649,7 @@
 	}
 
 	.lid-shadow.is-open {
-		animation: shadowIn 2800ms linear forwards;
+		animation: shadowIn 1400ms linear forwards;
 	}
 
 	@keyframes shadowIn {
@@ -623,7 +679,7 @@
 	}
 
 	.lid.is-open {
-		animation: lidOpen 2800ms linear forwards;
+		animation: lidOpen 1400ms linear forwards;
 	}
 
 	/*
@@ -883,4 +939,75 @@
 		opacity: 0;
 		pointer-events: none;
 	}
+
+	.card-container.is-collapsed {
+		opacity: 0;
+		transform: translateY(-36rpx) scale(0.84) !important;
+		transition: opacity 260ms ease, transform 260ms ease;
+	}
+	.card-container.is-empty {
+		min-height: 0;
+		height: 0;
+		margin-bottom: 0;
+		overflow: hidden;
+	}
+	.card-glow {
+		position: absolute;
+		left: 50%;
+		top: 48%;
+		width: 500rpx;
+		height: 500rpx;
+		margin-left: -250rpx;
+		margin-top: -250rpx;
+		border-radius: 50%;
+		background: radial-gradient(circle, rgba(255, 224, 150, .55), rgba(255, 202, 100, 0) 68%);
+		opacity: 0;
+		transform: scale(.55);
+		pointer-events: none;
+		z-index: 0;
+	}
+	.card-glow.is-open { animation: cardGlow 1200ms ease-out forwards; }
+	@keyframes cardGlow {
+		0% { opacity: 0; transform: scale(.55); }
+		30% { opacity: 1; transform: scale(1.05); }
+		100% { opacity: 0; transform: scale(1.45); }
+	}
+	.spark {
+		position: absolute;
+		width: 10rpx;
+		height: 10rpx;
+		border-radius: 50%;
+		background: #ffd36e;
+		box-shadow: 0 0 16rpx #ffd36e;
+		opacity: 0;
+		pointer-events: none;
+		z-index: 4;
+	}
+	.spark-a { left: 18%; top: 38%; }
+	.spark-b { right: 18%; top: 30%; }
+	.spark-c { left: 52%; top: 18%; }
+	.spark.is-open { animation: sparkle 900ms ease-out forwards; }
+	.spark-b.is-open { animation-delay: 120ms; }
+	.spark-c.is-open { animation-delay: 240ms; }
+	@keyframes sparkle {
+		0% { opacity: 0; transform: translateY(16rpx) scale(.4); }
+		35% { opacity: 1; }
+		100% { opacity: 0; transform: translateY(-70rpx) scale(1.3); }
+	}
+
+
+	.card-item.is-opening-card .card-inner,
+	.card-item.is-opening-card .box-shell {
+		transform-origin: 50% 50%;
+		will-change: transform;
+		animation: jellyOpen 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+	}
+	@keyframes jellyOpen {
+		0% { transform: scale(0.92); }
+		25% { transform: scale(1.07); }
+		48% { transform: scale(0.98); }
+		70% { transform: scale(1.035); }
+		100% { transform: scale(1); }
+	}
+
 </style>

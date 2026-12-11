@@ -22,9 +22,8 @@
 			<image class="arrow-right" src="/static/top-nav-icon/dl.png" mode="aspectFit"></image>
 		</view>
 
-		<!-- 卡片区域，保留你原来的组件 -->
-		<card-swiper v-if="hasUnLockCard" :imgList="cardImgArr"></card-swiper>
-		<card-swiper-new v-else :imgList="cardImgArr"></card-swiper-new>
+		<!-- 卡片区域：统一使用支持滑动、开卡和卡堆交互的组件 -->
+		<card-swiper :imgList="cardImgArr"></card-swiper>
 
 		<!-- 底部tab -->
 		<custom-tabbar :current="tabIndex" @change="onTabChange"></custom-tabbar>
@@ -77,16 +76,15 @@
 
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
-	import cardSwiperNew from '@/pages/component/card-swiper.vue'
 	import cardSwiper from '@/pages/component/card-swiper-new.vue'
 	import {
 		useUserStore
 	} from '@/store/user.js'
+	import { getHomeCards } from '@/api/community.js'
 
 	export default {
 		components: {
 			cardSwiper,
-			cardSwiperNew,
 			customTabbar
 		},
 		data() {
@@ -129,6 +127,7 @@
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
 			this.initCards()
+			this.loadHomeCards()
 		},
 		methods: {
 			openDrawer() {
@@ -157,9 +156,19 @@
 					icon: 'none'
 				})
 			},
+			loadHomeCards() {
+				getHomeCards().then(list => {
+					if (!Array.isArray(list) || !list.length) return
+					this.cardImgArr = list.map(item => ({
+						id: item.id,
+						src: item.imageUrl,
+						owned: !!item.owned,
+						starCount: item.starCount || 0
+					}))
+				}).catch(() => {})
+			},
 			initCards() {
-				if (this.originCardList.length === 0) {
-					this.cardImgArr = [{
+				if (this.originCardList.length === 0) {					this.cardImgArr = [{
 							id: 1,
 							src: '/static/role/role1.png',
 							owned: true,
@@ -182,6 +191,12 @@
 							src: '/static/role/role4.png',
 							owned: false,
 							starCount: 0
+						},
+						{
+							id: 5,
+							src: '/static/role/role2.png',
+							owned: true,
+							starCount: 4
 						}
 					];
 				} else {

@@ -164,6 +164,8 @@
 				recordTimer: null,
 				scrollTarget: '',
 				audioCtx: null,
+				androidTts: null,
+				lastSpokenId: '',
 				zimReady: false,
 				zimBotId: '',
 				zimMode: 'http',
@@ -212,6 +214,10 @@
 				this.audioCtx.destroy()
 				this.audioCtx = null
 			}
+			if (this.androidTts) {
+				try { this.androidTts.shutdown() } catch (e) {}
+				this.androidTts = null
+			}
 		},
 		methods: {
 			load() {
@@ -223,7 +229,10 @@
 						characterId: this.characterId
 					})
 				]).then(res => {
-					this.character = res[0]
+					const character = res[0] || {}
+					if (!character.cover) character.cover = '/static/community/thumb_cover_ai.jpg'
+					if (!character.avatar) character.avatar = '/static/role/role1.png'
+					this.character = character
 					this.messages = res[1] || []
 					this.zimBotId = (this.character && this.character.zimBotId) || ''
 					this.zimMode = (this.character && this.character.zimMode) || 'http'
@@ -297,8 +306,73 @@
 				this.messages.forEach(item => {
 					if (item.streaming) item.streaming = false
 				})
+				const last = this.latestAiMessage
+				if (last) this.playReply(last)
 				this.clearZimTimers()
 				this.$nextTick(() => this.scrollToBottom())
+			},
+			playReply(message) {
+				if (!message || this.lastSpokenId === message.id) return
+				this.lastSpokenId = message.id
+				if (message.audioUrl) {
+					if (!this.audioCtx) this.audioCtx = uni.createInnerAudioContext()
+					this.audioCtx.src = message.audioUrl
+					this.audioCtx.play()
+					return
+				}
+				this.speakText(message.text)
+			},
+			async speakText(text) {
+				const content = String(text || '').trim()
+				if (!content) return false
+				// #ifdef APP-PLUS
+				try {
+					if (plus && plus.speech) {
+						if (typeof plus.speech.startSpeak === 'function') {
+							plus.speech.startSpeak(content)
+							return true
+						}
+						if (typeof plus.speech.speak === 'function') {
+							plus.speech.speak({ content })
+							return true
+						}
+					}
+				} catch (e) {}
+				try {
+					if (plus && plus.android) {
+						const main = plus.android.runtimeMainActivity()
+						const TextToSpeech = plus.android.importClass('android.speech.tts.TextToSpeech')
+						const Locale = plus.android.importClass('java.util.Locale')
+						if (this.androidTts) {
+							this.androidTts.speak(content, TextToSpeech.QUEUE_FLUSH, null, 'rikalm_tts')
+							return true
+						}
+						this.androidTts = new TextToSpeech(main, new TextToSpeech.OnInitListener({
+							onInit: status => {
+								try {
+									this.androidTts.setLanguage(Locale.CHINA)
+									this.androidTts.speak(content, TextToSpeech.QUEUE_FLUSH, null, 'rikalm_tts')
+								} catch (e) {}
+							}
+						}))
+						return true
+					}
+				} catch (e) {}
+				// #endif
+				// #ifdef H5
+				try {
+					if (typeof window !== 'undefined' && window.speechSynthesis) {
+						window.speechSynthesis.cancel()
+						const utterance = new SpeechSynthesisUtterance(content)
+						utterance.lang = 'zh-CN'
+						utterance.rate = 1
+						window.speechSynthesis.speak(utterance)
+						return true
+					}
+				} catch (e) {}
+				// #endif
+				uni.showToast({ title: '当前设备暂不支持语音播报', icon: 'none' })
+				return false
 			},
 			clearZimTimers() {
 				if (this.zimFinalizeTimer) {
@@ -388,7 +462,10 @@
 					characterId: this.characterId,
 					content: text
 				}).then(reply => {
-					if (reply) this.messages.push(reply)
+					if (reply) {
+						this.messages.push(reply)
+						this.playReply(reply)
+					}
 					this.typing = false
 					this.sending = false
 					this.scrollToBottom()
@@ -506,16 +583,8 @@
 			playLatest() {
 				const message = this.latestAiMessage
 				if (!message) return
-				if (!message.audioUrl) {
-					uni.showToast({
-						title: '语音播报接口待接入',
-						icon: 'none'
-					})
-					return
-				}
-				if (!this.audioCtx) this.audioCtx = uni.createInnerAudioContext()
-				this.audioCtx.src = message.audioUrl
-				this.audioCtx.play()
+				this.lastSpokenId = ''
+				this.playReply(message)
 			},
 			openProfile() {
 				uni.navigateTo({

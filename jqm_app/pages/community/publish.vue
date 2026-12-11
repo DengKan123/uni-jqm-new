@@ -106,6 +106,7 @@
 		getTopics,
 		createTopic,
 		uploadCommunityFile,
+		uploadCommunityCoverData,
 		publishPost
 	} from '@/api/community.js'
 
@@ -236,6 +237,35 @@
 			removeImage(index) {
 				this.images.splice(index, 1)
 			},
+			captureVideoFrame(filePath) {
+				return new Promise(resolve => {
+					try {
+						const video = document.createElement('video')
+						video.src = filePath
+						video.muted = true
+						video.preload = 'auto'
+						video.onloadeddata = () => {
+							try { video.currentTime = 0.1 } catch (e) { resolve(this.drawVideoFrame(video)) }
+						}
+						video.onseeked = () => resolve(this.drawVideoFrame(video))
+						video.onerror = () => resolve('')
+					} catch (e) {
+						resolve('')
+					}
+				})
+			},
+			drawVideoFrame(video) {
+				try {
+					const canvas = document.createElement('canvas')
+					canvas.width = video.videoWidth
+					canvas.height = video.videoHeight
+					if (!canvas.width || !canvas.height) return ''
+					canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+					return canvas.toDataURL('image/jpeg', 0.8)
+				} catch (e) {
+					return ''
+				}
+			},
 			removeVideo() {
 				this.video = null
 			},
@@ -352,8 +382,18 @@
 								type: 'image'
 							})
 							coverUrl = coverRes.url
-						} else {
-							coverUrl = videoUrl
+						}
+						if (!coverUrl) {
+							// #ifdef H5
+							const frame = await this.captureVideoFrame(this.video.path)
+							if (frame) {
+								const coverRes = await uploadCommunityCoverData(frame)
+								coverUrl = coverRes.url
+							}
+							// #endif
+						}
+						if (!coverUrl) {
+							throw new Error('视频封面生成失败，请重新选择视频')
 						}
 					} else {
 						for (const item of this.images) {

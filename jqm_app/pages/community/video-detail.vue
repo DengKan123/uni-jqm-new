@@ -2,10 +2,10 @@
 	<view class="page">
 		<template v-if="post">
 			<view class="video-wrap" @click="onVideoTap">
-				<video v-if="post.videoUrl" id="community-video" class="video-el" :src="post.videoUrl" :poster="post.cover"
-					:controls="false" :show-center-play-btn="false" :autoplay="false" :loop="true" object-fit="cover"
-					@play="onVideoPlay" @pause="onVideoPause" @error="onVideoError"></video>
-				<image v-else class="video-cover" :src="post.cover" mode="aspectFill"></image>
+				<video v-if="videoSrc" id="community-video" class="video-el" :src="videoSrc" :poster="displayCover"
+					:controls="true" :show-center-play-btn="false" :autoplay="true" :loop="true" object-fit="cover"
+					@play="onVideoPlay" @pause="onVideoPause" @error="onVideoError" @loadedmetadata="onVideoReady"></video>
+				<image v-else class="video-cover" :src="displayCover" mode="aspectFill"></image>
 
 				<view class="mask-top"></view>
 				<view class="mask-bottom"></view>
@@ -105,6 +105,7 @@
 				danmakuText: '',
 				loading: true,
 				playing: false,
+				generatedCover: '',
 				commentVisible: false
 			}
 		},
@@ -126,6 +127,18 @@
 			followText() {
 				if (!this.post) return ''
 				return this.post.author.following ? '你关注的' : '关注'
+			},
+			videoSrc() {
+				if (!this.post) return ''
+				if (this.post.videoUrl) return this.post.videoUrl
+				const cover = this.post.cover || ''
+				return /\.mp4($|\?)/i.test(cover) ? cover : ''
+			},
+			displayCover() {
+				if (this.generatedCover) return this.generatedCover
+				const cover = this.post && this.post.cover ? this.post.cover : ''
+				if (!cover || /\.mp4($|\?)/i.test(cover)) return '/static/community/thumb_cover_video.jpg'
+				return cover
 			},
 			danmakuRunning() {
 				return !this.commentVisible
@@ -237,12 +250,12 @@
 				})
 			},
 			onVideoTap() {
-				if (!this.post || !this.post.videoUrl) return
+				if (!this.post || !this.videoSrc) return
 				this.togglePlay()
 			},
 			togglePlay() {
 				if (!this.post) return
-				if (!this.post.videoUrl) {
+				if (!this.videoSrc) {
 					uni.showToast({
 						title: '示例视频暂未接入，当前为封面预览',
 						icon: 'none'
@@ -255,15 +268,50 @@
 			},
 			onVideoPlay() {
 				this.playing = true
+				this.captureCover()
+			},
+			onVideoReady() {
+				if (!this.post || !this.videoSrc) return
+				try {
+					uni.createVideoContext('community-video', this).play()
+				} catch (e) {}
+			},
+			captureCover() {
+				// #ifdef H5
+				try {
+					const video = document.getElementById('community-video')
+					if (!video || !video.videoWidth) return
+					const canvas = document.createElement('canvas')
+					canvas.width = video.videoWidth
+					canvas.height = video.videoHeight
+					canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+					this.generatedCover = canvas.toDataURL('image/jpeg', 0.8)
+				} catch (e) {}
+				// #endif
 			},
 			onVideoPause() {
 				this.playing = false
 			},
 			onVideoError() {
 				this.playing = false
-				uni.showToast({
-					title: '视频加载失败',
-					icon: 'none'
+				const url = this.post && this.post.videoUrl
+				uni.showModal({
+					title: '视频播放失败',
+					content: '当前自定义基座可能未包含 VideoPlayer 模块，是否用系统播放器打开视频？',
+					confirmText: '系统播放',
+					success: res => {
+						if (res.confirm && url) {
+							// #ifdef APP-PLUS
+							try {
+								plus.runtime.openURL(url)
+								return
+							} catch (e) {}
+							// #endif
+							// #ifdef H5
+							try { window.open(url, '_blank') } catch (e) {}
+							// #endif
+						}
+					}
 				})
 			},
 			openComments() {

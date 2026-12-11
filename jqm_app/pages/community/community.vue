@@ -81,13 +81,32 @@
 	const THUMB_MAP = {
 		'/static/community/cover_video.png': '/static/community/thumb_cover_video.jpg',
 		'/static/community/cover_article.png': '/static/community/thumb_cover_article.jpg',
-		'/static/community/cover_ai.png': '/static/community/thumb_cover_ai.jpg',
+		'/static/community/thumb_cover_ai.jpg': '/static/community/thumb_cover_ai.jpg',
 		'/static/card/card2.png': '/static/card/thumb_card2.jpg',
 		'/static/card/card4.png': '/static/card/thumb_card4.jpg',
 		'/static/card/card6.png': '/static/card/thumb_card6.jpg'
 	}
 
-	const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
+	const AI_RECORD = {
+	id: 'ai_record_1',
+	type: 'ai',
+	title: '你好，我是张三。',
+	cover: '/static/community/thumb_cover_ai.jpg',
+	author: {
+		id: 1,
+		name: '张三',
+		avatar: '/static/role/role1.png'
+	},
+	stats: { likes: 0, collects: 0, comments: 0, shares: 0 },
+	liked: false,
+	collected: false,
+	watermark: '内容由 AI 生成',
+	createdAt: '今天',
+	characterId: 1,
+	content: '你好，我是张三，点击进入和我聊天。'
+}
+
+const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 
 	import {
 		useUserStore
@@ -161,7 +180,9 @@
 				} catch (e) {}
 			},
 			cardCover(item) {
-				return THUMB_MAP[item.cover] || item.cover
+				const cover = THUMB_MAP[item.cover] || item.cover
+				if (!cover || /\.mp4($|\?)/i.test(cover)) return '/static/community/thumb_cover_video.jpg'
+				return cover
 			},
 			fetchFeed(silent = false) {
 				const tab = this.activeTab
@@ -171,7 +192,10 @@
 					tab: tab === 0 ? 'follow' : 'recommend'
 				}).then(res => {
 					if (tab !== this.activeTab) return
-					const incoming = (res && res.list) || []
+					let incoming = (res && res.list) || []
+					if (!incoming.some(item => item.type === 'ai')) {
+						incoming = [AI_RECORD].concat(incoming)
+					}
 					if (silent && this.list.length) {
 						// 复用已有对象，避免整列表重建导致图片重新解码
 						const oldMap = new Map(this.list.map(item => [item.id, item]))
