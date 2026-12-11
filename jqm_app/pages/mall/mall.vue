@@ -554,7 +554,7 @@
 		min-height: 100vh;
 		background-color: #f7f8fa;
 		box-sizing: border-box;
-		padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
+		padding-bottom: calc(170rpx + env(safe-area-inset-bottom));
 		transition: background-color 0.4s ease;
 	}
 

@@ -4,21 +4,20 @@
 		<!-- 顶部栏 -->
 		<view class="page-header">
 			<view class="header-left">
-				<image class="menu-img" src="/static/top-nav-icon/menu.png" mode="aspectFit" @click="openDrawer"></image>
+				<image class="menu-img" src="/static/top-nav-icon/menu.svg" mode="aspectFit" @click="openDrawer"></image>
 				<image class="logo-img" src="/static/top-nav-icon/rikalm.png" mode="aspectFit"></image>
 			</view>
 			<view class="header-right">
-				<view class="bell-wrap">
-					<image class="bell-img" src="/static/top-nav-icon/info.png" mode="aspectFit"></image>
+				<view class="bell-wrap" @click="onMessageClick">
+					<image class="bell-img" src="/static/top-nav-icon/msg-active.svg" mode="aspectFit"></image>
 				</view>
-				<image class="mail-img" src="/static/top-nav-icon/msg.png" mode="aspectFit"></image>
 				<image class="avatar-img" src="/static/top-nav-icon/hand.png" mode="aspectFill"></image>
 			</view>
 		</view>
 
 		<!-- 腕表状态条 -->
 		<view class="watch-status" @click="onWatchClick">
-			<image class="watch-icon" src="/static/top-nav-icon/watch.png" mode="aspectFit"></image>
+			<image class="watch-icon" src="/static/top-nav-icon/watch.svg" mode="aspectFit"></image>
 			<text class="watch-text">腕表已连接 | 90%</text>
 			<image class="arrow-right" src="/static/top-nav-icon/dl.png" mode="aspectFit"></image>
 		</view>
@@ -54,11 +53,11 @@
 							<text class="drawer-label">主播申请入口</text>
 							<text class="drawer-badge">D</text>
 						</view>
-						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host' })">
+						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host?start=1' })">
 							<text class="drawer-icon">▣</text>
 							<text class="drawer-label">开播</text>
 						</view>
-						<view class="drawer-item" @click="onMenu({ label: '连线记录', route: '/pages/live/host?tab=records' })">
+						<view class="drawer-item" @click="onMenu({ label: '连线记录' })">
 							<text class="drawer-icon">▤</text>
 							<text class="drawer-label">连线记录</text>
 						</view>
@@ -108,14 +107,14 @@
 					{ label: '生辰历', icon: '☰' }
 				],
 				shopMenus: [
-					{ label: '购物车', icon: '🛒' },
-					{ label: '收藏夹', icon: '☆' },
-					{ label: '订单', icon: '▤' }
+					{ label: '购物车', icon: '🛒', route: '/pages/mall/cart-favorites' },
+					{ label: '收藏夹', icon: '☆', route: '/pages/mall/cart-favorites?tab=fav' },
+					{ label: '订单', icon: '▤', route: '/pages/mall/orders' }
 				],
 				bottomMenus: [
-					{ label: '官方客服', icon: '☎' },
-					{ label: '创作', icon: '✎' },
-					{ label: '设置', icon: '⚙' }
+					{ label: '官方客服', icon: '☎', route: '/pages/my/feedback' },
+					{ label: '创作', icon: '✎', route: '/pages/community/publish' },
+					{ label: '设置', icon: '⚙', route: '/pages/my/settings' }
 				]
 			}
 		},
@@ -141,6 +140,13 @@
 			onMenu(item) {
 				this.drawerOpen = false
 				if (item && item.route) {
+					// 需要登录的入口：未登录先跳登录页（与底部tab商城/我的入口逻辑一致）
+					if (!useUserStore().isLogin) {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+						return
+					}
 					uni.navigateTo({
 						url: item.route
 					})
@@ -232,6 +238,18 @@
 			},
 			onWatchClick() {
 				// 腕表点击
+			},
+			onMessageClick() {
+				// 消息入口：已登录打开消息页，未登录先打开登录页
+				if (useUserStore().isLogin) {
+					uni.navigateTo({
+						url: '/pages/message/message'
+					})
+				} else {
+					uni.navigateTo({
+						url: '/pages/login/login'
+					})
+				}
 			}
 		}
 	}
@@ -247,7 +265,7 @@
 		min-height: 100vh;
 		background: #f7f7f7;
 		box-sizing: border-box;
-		padding-bottom: 140rpx;
+		padding-bottom: 100rpx;
 		padding-top: 0;
 	}
 
@@ -271,8 +289,8 @@
 	}
 
 	.menu-img {
-		width: 44rpx;
-		height: 44rpx;
+		width: 36rpx;
+		height: 36rpx;
 	}
 
 	.logo-img {
@@ -288,10 +306,11 @@
 
 	.bell-wrap {
 		position: relative;
+		display: flex;
+		align-items: center;
 	}
 
-	.bell-img,
-	.mail-img {
+	.bell-img {
 		width: 60rpx;
 		height: 60rpx;
 	}

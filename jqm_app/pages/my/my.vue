@@ -4,7 +4,7 @@
 
 		<!-- 黑色顶部栏 -->
 		<view class="nav">
-			<image class="nav-icon" src="/static/top-nav-icon/menu.png" mode="aspectFit" @click="onMenu"></image>
+			<image class="nav-icon" src="/static/top-nav-icon/menu.svg" mode="aspectFit" @click="onMenu"></image>
 			<view class="nav-right">
 				<image class="nav-icon" :src="toSrc(SVG_EDIT)" mode="aspectFit" @click="onEdit"></image>
 				<image class="nav-icon" :src="toSrc(SVG_GEAR)" mode="aspectFit" @click="onSetting"></image>

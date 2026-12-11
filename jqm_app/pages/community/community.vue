@@ -305,7 +305,7 @@
 		min-height: 100vh;
 		background-color: #f5f6f8;
 		box-sizing: border-box;
-		padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
+		padding-bottom: calc(170rpx + env(safe-area-inset-bottom));
 	}
 
 	.status-bar-placeholder {

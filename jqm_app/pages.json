@@ -206,6 +206,14 @@
 			}
 		},
 		{
+			"path": "pages/message/message",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/live/live",
 			"style": {
 				"navigationBarTitleText": "",

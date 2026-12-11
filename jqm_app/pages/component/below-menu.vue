@@ -4,38 +4,38 @@
 		<view class="tab-item" @click="handleClick(0)">
 			<view class="tab-icon" :class="{active: activeIndex === 0}">
 				<image class="tab-img"
-					:src="activeIndex === 0 ? '/static/icon/below-menu/home-active.png' : '/static/icon/below-menu/home.png'"
-					mode="aspectFill"></image>
+					:src="activeIndex === 0 ? '/static/icon/below-menu/home-active.svg' : '/static/icon/below-menu/home.svg'"
+					mode="aspectFit"></image>
 			</view>
 		</view>
 		<!-- 1 社区 -->
 		<view class="tab-item" @click="handleClick(1)">
 			<view class="tab-icon" :class="{active: activeIndex === 1}">
 				<image class="tab-img"
-					:src="activeIndex === 1 ? '/static/icon/below-menu/sq-active.png' : '/static/icon/below-menu/sq.png'"
-					mode="aspectFill"></image>
+					:src="activeIndex === 1 ? '/static/icon/below-menu/sq-active.svg' : '/static/icon/below-menu/sq.svg'"
+					mode="aspectFit"></image>
 			</view>
 		</view>
 		<!-- 2 发布 中间大按钮 -->
 		<view class="tab-item publish-item" @click="handleClick(2)">
 			<view class="publish-icon">
-				<image class="publish-img" src="/static/icon/below-menu/live.png" mode="aspectFill"></image>
+				<image class="publish-img" src="/static/icon/below-menu/live.svg" mode="aspectFit"></image>
 			</view>
 		</view>
 		<!-- 3 商城 -->
 		<view class="tab-item" @click="handleClick(3)">
 			<view class="tab-icon" :class="{active: activeIndex === 3}">
 				<image class="tab-img"
-					:src="activeIndex === 3 ? '/static/icon/below-menu/sc-active.png' : '/static/icon/below-menu/sc.png'"
-					mode="aspectFill"></image>
+					:src="activeIndex === 3 ? '/static/icon/below-menu/sc-active.svg' : '/static/icon/below-menu/sc.svg'"
+					mode="aspectFit"></image>
 			</view>
 		</view>
 		<!-- 4 我的 -->
 		<view class="tab-item" @click="handleClick(4)">
 			<view class="tab-icon" :class="{active: activeIndex === 4}">
 				<image class="tab-img"
-					:src="activeIndex === 4 ? '/static/icon/below-menu/my-active.png' : '/static/icon/below-menu/my.png'"
-					mode="aspectFill"></image>
+					:src="activeIndex === 4 ? '/static/icon/below-menu/my-active.svg' : '/static/icon/below-menu/my.svg'"
+					mode="aspectFit"></image>
 			</view>
 		</view>
 	</view>
@@ -66,16 +66,17 @@
 		position: fixed;
 		left: 38rpx;
 		right: 38rpx;
-		bottom: 40rpx;
+		bottom: 30rpx;
 		padding-bottom: env(safe-area-inset-bottom);
-		height: 150rpx;
+		height: 108rpx;
 		background: #fff;
 		border-radius: 999rpx;
 		box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		gap: 36rpx;
+		justify-content: space-between;
+		padding-left: 44rpx;
+		padding-right: 44rpx;
 		z-index: 999;
 	}
 
@@ -87,9 +88,9 @@
 	}
 
 	.tab-icon {
-		width: 88rpx;
-		height: 88rpx;
-		border-radius: 24rpx;
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: 18rpx;
 		background-color: #eee;
 		display: flex;
 		align-items: center;
@@ -113,9 +114,9 @@
 	}
 
 	.publish-icon {
-		width: 104rpx;
-		height: 104rpx;
-		border-radius: 32rpx;
+		width: 76rpx;
+		height: 76rpx;
+		border-radius: 24rpx;
 		background-color: #000;
 		display: flex;
 		align-items: center;

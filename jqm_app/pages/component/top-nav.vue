@@ -1,27 +1,26 @@
 <template>
 	<view class="page-wrap">
-		<!-- ¶¥²¿À¸ -->
+		<!-- é¡¶éƒ¨æ  -->
 		<view class="page-header">
 			<view class="header-left">
-				<!-- ²Ëµ¥Í¼±ê -->
-				<image class="menu-img" src="/static/top-nav-icon/menu.png" mode="aspectFit"></image>
+				<!-- èœå•å›¾æ ‡ -->
+				<image class="menu-img" src="/static/top-nav-icon/menu.svg" mode="aspectFit"></image>
 				<!-- logo -->
 				<image class="logo-img" src="/static/top-nav-icon/rikalm.png" mode="aspectFit"></image>
 			</view>
 			<view class="header-right">
 				<view class="bell-wrap">
-					<image class="bell-img" src="/static/top-nav-icon/info.png" mode="aspectFit"></image>
+					<image class="bell-img" src="/static/top-nav-icon/msg-active.svg" mode="aspectFit"></image>
 					<view class="red-dot"></view>
 				</view>
-				<image class="mail-img" src="/static/top-nav-icon/msg.png" mode="aspectFit"></image>
 				<image class="avatar-img" src="/static/top-nav-icon/hand.png" mode="aspectFill"></image>
 			</view>
 		</view>
 
-		<!-- Íó±íÁ¬½Ó×´Ì¬Ìõ -->
+		<!-- è…•è¡¨è¿žæŽ¥çŠ¶æ€æ¡ -->
 		<view class="watch-status" @click="onWatchClick">
-			<image class="watch-icon" src="/static/top-nav-icon/watch.png" mode="aspectFit"></image>
-			<text class="watch-text">Íó±íÒÑÁ¬½Ó | 90%</text>
+			<image class="watch-icon" src="/static/top-nav-icon/watch.svg" mode="aspectFit"></image>
+			<text class="watch-text">è…•è¡¨å·²è¿žæŽ¥ | 90%</text>
 			<image class="arrow-right" src="/static/top-nav-icon/dl.png" mode="aspectFit"></image>
 		</view>
 
@@ -30,9 +29,9 @@
 </template>
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
-	// ¾É×é¼þ£ºÎÞ½âËø¿¨Æ¬
+	// æ—§ç»„ä»¶ï¼šæ— è§£é”å¡ç‰‡
 	import cardSwiperNew from '@/pages/component/card-swiper.vue'
-	// ÐÂºáÏò¹öÂÖ×é¼þ£º´æÔÚ½âËø¿¨Æ¬
+	// æ–°æ¨ªå‘æ»šè½®ç»„ä»¶ï¼šå­˜åœ¨è§£é”å¡ç‰‡
 	import cardSwiper from '@/pages/component/card-swiper-new.vue'
 	export default {
 		components: {
@@ -44,12 +43,12 @@
 			return {
 				tabIndex: 0,
 				cardImgArr: [],
-				// Ô­Ê¼Êý¾ÝÔ´£¬ÄãºóÐø¿ÉÒÔ¸Ä³É½Ó¿ÚÇëÇó¸³Öµ
+				// åŽŸå§‹æ•°æ®æºï¼Œä½ åŽç»­å¯ä»¥æ”¹æˆæŽ¥å£è¯·æ±‚èµ‹å€¼
 				originCardList: []
 			}
 		},
 		computed: {
-			// ¼ÆËãÊÇ·ñ´æÔÚÖÁÉÙÒ»ÕÅÒÑ½âËø owned:true
+			// è®¡ç®—æ˜¯å¦å­˜åœ¨è‡³å°‘ä¸€å¼ å·²è§£é” owned:true
 			hasUnLockCard() {
 				return this.cardImgArr.some(item => item.owned === true)
 			}
@@ -87,7 +86,7 @@
 				this.tabIndex = index
 			},
 			onWatchClick() {
-				// Íó±íµã»÷ÊÂ¼þ£¬×ÔÐÐ²¹³ä
+				// è…•è¡¨ç‚¹å‡»äº‹ä»¶ï¼Œè‡ªè¡Œè¡¥å……
 			}
 		}
 	}
@@ -97,7 +96,7 @@
 		width: 100%;
 		min-height: 100vh;
 		background: #f7f8fa;
-		padding-bottom: 140rpx;
+		padding-bottom: 100rpx;
 		box-sizing: border-box;
 	}
 
