@@ -129,7 +129,7 @@
 				activeCardId: '',
 				restoringCardId: '',
 				snapTimer: null,
-				baseCardWidth: 580,
+				baseCardWidth: 624,
 				restoreTimer: null,
 				opening: false,
 				openingCardId: null,
@@ -371,9 +371,9 @@
 				const ar = Math.abs(r)
 				const sign = r < 0 ? -1 : 1
 
-				const x = sign * (120 * Math.min(ar, 1) + 140 * Math.max(ar - 1, 0))
-				const offsetY = ar * 12
-				const scale = Math.max(1 - 0.08 * Math.min(ar, 1) - 0.04 * Math.max(ar - 1, 0), 0.78)
+				const x = sign * ((this.baseCardWidth - 20) * Math.min(ar, 1) + 119 * Math.max(ar - 1, 0))
+				const offsetY = ar * 22
+				const scale = Math.max(1 - 0.12 * Math.min(ar, 1) - 0.06 * Math.max(ar - 1, 0), 0.65)
 				const z = 1000 - Math.round(ar * 100)
 
 				return {
@@ -490,7 +490,7 @@
 
 	.card-container {
 		width: 100%;
-		min-height: 760rpx;
+		min-height: 624rpx;
 		position: relative;
 		z-index: 2;
 		display: flex;
@@ -538,12 +538,12 @@
 		 * 左右各收 (624-591)/2 = 16.5rpx，上下不收。
 		 */
 		--lid-top: 0rpx;
-		--lid-right: 15rpx;
+		--lid-right: 16.5rpx;
 		--lid-bottom: 0rpx;
-		--lid-left: 15rpx;
+		--lid-left: 16.5rpx;
 
-		width: 580rpx;
-		height: 760rpx;
+		width: 624rpx;
+		height: 624rpx;
 		position: absolute;
 		will-change: transform;
 		background: transparent;
