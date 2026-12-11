@@ -329,16 +329,16 @@
 					}
 				}
 				if (len === 2) {
-					if (item.absIdx === 0) {
+					const offset = item.absIdx - this.pos
+					if (Math.abs(offset) < 0.01) {
 						return {
-							transform: `translate(-54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
-							zIndex: 2
+							transform: `translate(0rpx, ${flyY}rpx) rotate(0deg) scale(1)`,
+							zIndex: 10
 						}
-					} else {
-						return {
-							transform: `translate(54rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
-							zIndex: 1
-						}
+					}
+					return {
+						transform: `translate(${offset > 0 ? 54 : -54}rpx, ${flyY}rpx) rotate(0deg) scale(0.95)`,
+						zIndex: 1
 					}
 				}
 
