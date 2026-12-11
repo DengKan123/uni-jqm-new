@@ -90,6 +90,7 @@
 	import { getMyLiveHost, applyLiveHost } from '@/api/live.js'
 	import { uploadCommunityFile } from '@/api/community.js'
 	import { HOST_TAGS, HOST_TAG_IMAGES, loadDraft, saveDraft, clearDraft } from '@/common/hostApplyDraft.js'
+	import { useUserStore } from '@/store/user.js'
 
 	export default {
 		data() {
@@ -121,7 +122,8 @@
 						return
 					}
 				} catch (e) {}
-				this.draft = loadDraft(this.host)
+				const accountName = useUserStore().userInfo ? (useUserStore().userInfo.nickname || '') : ''
+				this.draft = loadDraft(this.host, accountName)
 				saveDraft(this.draft)
 				this.loaded = true
 			},
@@ -193,6 +195,8 @@
 						agreementLive: true
 					})
 					clearDraft()
+					const store = useUserStore()
+					if (store.userInfo) store.setUser({ ...store.userInfo, nickname: this.draft.name.trim() })
 					uni.hideLoading()
 					uni.redirectTo({ url: '/pages/live/apply-status' })
 				} catch (e) {

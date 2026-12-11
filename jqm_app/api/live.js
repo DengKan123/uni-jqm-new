@@ -71,3 +71,7 @@ export function cancelLiveHost() {
 export function leaveLiveHost(hostId) {
 	return request({ url: '/live/hosts/' + hostId + '/leave', method: 'POST' })
 }
+
+export function updateHostNickname(nickname) {
+	return request({ url: '/live/my/host/nickname', method: 'POST', data: { nickname } })
+}

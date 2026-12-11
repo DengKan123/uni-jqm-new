@@ -22,18 +22,30 @@
 
 <script>
 	import { loadDraft, saveDraft } from '@/common/hostApplyDraft.js'
+	import { updateHostNickname } from '@/api/live.js'
+	import { useUserStore } from '@/store/user.js'
 	export default {
 		data() {
 			return { name: '', suggestions: ['小晚·星盘馆', '晚风占星师', '夜听小晚'] }
 		},
 		onLoad() { this.name = loadDraft().name || '' },
 		methods: {
-			save() {
+			async save() {
 				const value = this.name.trim()
 				if (value.length < 2 || value.length > 16) return uni.showToast({ title: '昵称需为2-16个字符', icon: 'none' })
-				saveDraft({ name: value })
-				uni.showToast({ title: '已保存', icon: 'none' })
-				setTimeout(() => uni.navigateBack(), 350)
+				uni.showLoading({ title: '保存中', mask: true })
+				try {
+					await updateHostNickname(value)
+					const store = useUserStore()
+					if (store.userInfo) store.setUser({ ...store.userInfo, nickname: value })
+					saveDraft({ name: value })
+					uni.hideLoading()
+					uni.showToast({ title: '昵称已同步', icon: 'none' })
+					setTimeout(() => uni.navigateBack(), 350)
+				} catch (e) {
+					uni.hideLoading()
+					uni.showToast({ title: e.message || '保存失败', icon: 'none' })
+				}
 			},
 			back() { uni.navigateBack() }
 		}
