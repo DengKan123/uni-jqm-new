@@ -108,7 +108,7 @@
 				allList: [],
 				bigList: [],
 				pos: 0,
-				showMiniBar: true,
+				showMiniBar: false,
 				bigCardHidden: false,
 				emptyBig: false,
 				touchStartX: 0,
@@ -483,7 +483,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: 100rpx;
+		padding-top: 70rpx;
 		padding-bottom: 40rpx;
 		overflow: visible !important;
 	}
@@ -497,7 +497,7 @@
 		align-items: center;
 		justify-content: center;
 		transform: none !important;
-		margin-bottom: 6rpx;
+		margin-bottom: 30rpx;
 	}
 
 	.card-container .card-item {
@@ -780,18 +780,17 @@
 
 	.mini-card-bar-wrap {
 		width: 100%;
-		height: 142rpx;
-		margin-top: 24rpx;
+		height: 180rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
-		margin-bottom: 2rpx;
+		margin-bottom: 10rpx;
 	}
 
 	.mini-card-bar {
 		width: 60%;
-		height: 112rpx;
+		height: 120rpx;
 		position: relative;
 		overflow: hidden;
 	}
@@ -822,15 +821,15 @@
 
 	.mini-inner {
 		display: flex;
-		gap: 10rpx;
+		gap: 16rpx;
 		align-items: center;
 		height: 100%;
-		padding: 0 14rpx;
+		padding: 0 24rpx;
 	}
 
 	.mini-card {
-		width: 74rpx;
-		height: 74rpx;
+		width: 90rpx;
+		height: 90rpx;
 		border-radius: 14rpx;
 		overflow: hidden;
 		position: relative;
@@ -839,8 +838,8 @@
 
 	.mini-card.is-active {
 		border: 3rpx solid #fff;
-		width: 88rpx;
-		height: 88rpx;
+		width: 110rpx;
+		height: 110rpx;
 	}
 
 	.mini-card image {
@@ -863,15 +862,14 @@
 	}
 
 	.stash-bar {
-		width: 56%;
-		height: 120rpx;
-		margin-top: 16rpx;
+		width: 60%;
+		height: 110rpx;
 		background: #000;
-		border-radius: 32rpx;
+		border-radius: 30rpx;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0 20rpx;
+		padding: 0 24rpx;
 		box-sizing: border-box;
 		z-index: 10;
 	}
