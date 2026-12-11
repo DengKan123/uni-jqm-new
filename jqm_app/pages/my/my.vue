@@ -28,7 +28,7 @@
 
 				<!-- 数据统计 -->
 				<view class="stats">
-					<view class="stat" v-for="s in stats" :key="s.label">
+					<view class="stat" v-for="s in stats" :key="s.label" @click="onStat(s)">
 						<text class="stat-label">{{ s.label }}</text>
 						<text class="stat-num">{{ s.value }}</text>
 					</view>
@@ -122,11 +122,13 @@
 				tabs: ['最近动态', '作品', '收藏'],
 				stats: [{
 						label: '粉丝',
-						value: 12
+						value: 12,
+						key: 'fans'
 					},
 					{
 						label: '关注',
-						value: 450
+						value: 450,
+						key: 'follow'
 					},
 					{
 						label: '获赞',
@@ -224,6 +226,14 @@
 			},
 			onMenu() {
 				console.log('点击菜单')
+			},
+			onStat(s) {
+				// 粉丝/关注跳转列表页，获赞无跳转
+				if (s.key === 'fans' || s.key === 'follow') {
+					uni.navigateTo({
+						url: '/pages/my/follows?tab=' + s.key
+					})
+				}
 			},
 			onEdit() {
 				uni.navigateTo({

@@ -125,6 +125,14 @@
 			}
 		},
 		{
+			"path": "pages/my/follows",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/my/vip",
 			"style": {
 				"navigationBarTitleText": "",
