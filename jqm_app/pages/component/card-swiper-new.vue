@@ -240,6 +240,12 @@
 				this.activeCardId = picked.id
 				this.selectCardIndex = bigIndex
 				this.animateTo(bigIndex)
+				this.opening = true
+				this.openingCardId = picked.id
+				this.clearOpenTimer()
+				this.openTimer = setTimeout(() => {
+					this.opening = false
+				}, this.openDuration)
 			},
 			animateTo(targetIndex) {
 				const target = Math.max(0, Math.min(this.totalLen - 1, targetIndex))
