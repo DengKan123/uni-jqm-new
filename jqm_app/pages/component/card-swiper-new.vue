@@ -1,6 +1,6 @@
 <template>
 	<view class="card-wrap" :class="{ 'has-opened': !!openingCardId }">
-		<view v-if="!emptyBig" class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening, 'is-collapsed': bigCardHidden, 'is-empty': emptyBig }">
+		<view class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening, 'is-collapsed': bigCardHidden, 'is-empty': emptyBig }">
 			<view v-for="item in renderList" :key="item.renderKey" class="card-item" :class="{
 					'is-flying': flyingId === item.id,
 					'is-opening-card': openingCardId === item.id,
@@ -458,7 +458,8 @@
 					this.activeCardId = remain ? remain.id : ''
 					this.selectCardIndex = this.pos
 					if (!this.bigList.length) {
-						this.bigCardHidden = true
+						// 全部滑走时大卡片区域留出固定高度，小卡片不向上跳
+						this.bigCardHidden = false
 						this.emptyBig = true
 					}
 					this.flyingId = null
@@ -957,12 +958,6 @@
 		transform: translateY(-36rpx) scale(0.84) !important;
 		pointer-events: none;
 		transition: opacity 260ms ease, transform 260ms ease;
-	}
-	.card-container.is-empty {
-		min-height: 0;
-		height: 0;
-		margin-bottom: 0;
-		overflow: hidden;
 	}
 	.card-glow {
 		position: absolute;
