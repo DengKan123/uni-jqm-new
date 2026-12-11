@@ -87,7 +87,7 @@
 </template>
 
 <script>
-	import { getMyLiveHost, applyLiveHost } from '@/api/live.js'
+	import { getMyLiveHost, applyLiveHost, updateHostAvatar } from '@/api/live.js'
 	import { uploadCommunityFile } from '@/api/community.js'
 	import { HOST_TAGS, HOST_TAG_IMAGES, loadDraft, saveDraft, clearDraft } from '@/common/hostApplyDraft.js'
 	import { useUserStore } from '@/store/user.js'
@@ -122,8 +122,8 @@
 						return
 					}
 				} catch (e) {}
-				const accountName = useUserStore().userInfo ? (useUserStore().userInfo.nickname || '') : ''
-				this.draft = loadDraft(this.host, accountName)
+				const account = useUserStore().userInfo || {}
+				this.draft = loadDraft(this.host, account.nickname || '', account.avatar || '')
 				saveDraft(this.draft)
 				this.loaded = true
 			},
@@ -143,8 +143,12 @@
 				try {
 					const up = await uploadCommunityFile({ filePath: res.tempFilePaths[0], type: 'image' })
 					if (!up || !up.url) throw new Error('上传失败')
+					await updateHostAvatar(up.url)
 					this.draft.avatar = up.url
 					saveDraft({ avatar: up.url })
+					const store = useUserStore()
+					if (store.userInfo) store.setUser({ ...store.userInfo, avatar: up.url })
+					uni.showToast({ title: '头像已同步', icon: 'none' })
 				} catch (e) {
 					uni.showToast({ title: e.message || '上传失败', icon: 'none' })
 				} finally {

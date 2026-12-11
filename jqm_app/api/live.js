@@ -75,3 +75,7 @@ export function leaveLiveHost(hostId) {
 export function updateHostNickname(nickname) {
 	return request({ url: '/live/my/host/nickname', method: 'POST', data: { nickname } })
 }
+
+export function updateHostAvatar(avatar) {
+	return request({ url: '/live/my/host/avatar', method: 'POST', data: { avatar } })
+}

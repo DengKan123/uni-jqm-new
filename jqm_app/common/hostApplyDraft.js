@@ -33,12 +33,12 @@ export function emptyDraft() {
 	}
 }
 
-export function fromHost(host = {}, accountNickname = '') {
+export function fromHost(host = {}, accountNickname = '', accountAvatar = '') {
 	const base = emptyDraft()
 	return {
 		...base,
 		name: accountNickname || host.name || base.name,
-		avatar: host.avatar || base.avatar,
+		avatar: accountAvatar || host.avatar || base.avatar,
 		intro: host.intro || host.bio || base.intro,
 		tags: Array.isArray(host.tags) ? host.tags.slice(0, 6) : base.tags,
 		realName: host.realName || base.realName,
@@ -57,12 +57,12 @@ export function fromHost(host = {}, accountNickname = '') {
 	}
 }
 
-export function loadDraft(host, accountNickname = '') {
+export function loadDraft(host, accountNickname = '', accountAvatar = '') {
 	try {
 		const raw = uni.getStorageSync(KEY)
 		if (raw) return { ...emptyDraft(), ...(typeof raw === 'string' ? JSON.parse(raw) : raw) }
 	} catch (e) {}
-	return fromHost(host, accountNickname)
+	return fromHost(host, accountNickname, accountAvatar)
 }
 
 export function saveDraft(patch) {
