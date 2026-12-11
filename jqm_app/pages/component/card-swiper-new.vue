@@ -227,7 +227,10 @@
 				this.bigCardHidden = true
 			},
 			selectCardFromList(item) {
-				if (this.opening) return
+				// 小卡片点击始终允许，并重新播放大卡片开卡动画
+				this.opening = false
+				this.openingCardId = null
+				this.clearOpenTimer()
 				const picked = typeof item === 'object' ? item : this.allList[item]
 				if (!picked) return
 				let bigIndex = this.bigList.findIndex(card => card.id === picked.id)
@@ -240,12 +243,17 @@
 				this.activeCardId = picked.id
 				this.selectCardIndex = bigIndex
 				this.animateTo(bigIndex)
-				this.opening = true
-				this.openingCardId = picked.id
+				// 先移除再下一帧加上，确保同一张卡片再次点击也会重新播放果冻动画
+				this.opening = false
+				this.openingCardId = null
 				this.clearOpenTimer()
-				this.openTimer = setTimeout(() => {
-					this.opening = false
-				}, this.openDuration)
+				this.$nextTick(() => {
+					this.opening = true
+					this.openingCardId = picked.id
+					this.openTimer = setTimeout(() => {
+						this.opening = false
+					}, this.openDuration)
+				})
 			},
 			animateTo(targetIndex) {
 				const target = Math.max(0, Math.min(this.totalLen - 1, targetIndex))
