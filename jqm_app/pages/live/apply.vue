@@ -9,7 +9,7 @@
 
 		<!-- 已通过 -->
 		<view v-if="approved" class="result-card">
-			<view class="result-icon ok">✓</view>
+			<image class="result-icon-img" src="/static/zb-about/status-approved.png" mode="aspectFit" />
 			<text class="result-title">主播申请已通过</text>
 			<text class="result-sub">{{ host.name }}，欢迎正式加入 Rikalm 主播</text>
 			<view class="result-meta">申请单号：{{ host.applyNo || '—' }}</view>
@@ -18,7 +18,7 @@
 
 		<!-- 审核中 -->
 		<view v-else-if="pending" class="result-card">
-			<view class="result-icon wait">⌛</view>
+			<image class="result-icon-img" src="/static/zb-about/status-pending.png" mode="aspectFit" />
 			<text class="result-title">主播入驻申请审核中</text>
 			<text class="result-sub">已收到「{{ host.name }}」的主播申请资料，预计 1-3 个工作日内完成审核。</text>
 			<view class="result-meta">申请单号：{{ host.applyNo || '—' }}</view>
@@ -33,12 +33,7 @@
 		<!-- 申请表单 -->
 		<block v-else>
 			<view class="banner">
-				<view class="banner-copy">
-					<text class="banner-en">Become a streamer</text>
-					<text class="banner-title">成为 Rikalm 主播</text>
-					<text class="banner-sub">分享你的热爱，开启每一场连线</text>
-				</view>
-				<image class="banner-img" src="/static/role/role2.png" mode="aspectFill" />
+				<image class="banner-img-full" src="/static/zb-about/banner.png" mode="widthFix" />
 			</view>
 
 			<view class="section">
@@ -64,28 +59,34 @@
 				<view class="row-head"><text class="section-title">擅长领域</text><text class="count">可选 1-6 项</text></view>
 				<view class="tag-grid">
 					<view v-for="tag in tagOptions" :key="tag" class="tag" :class="{ on: form.tags.includes(tag) }" @click="toggleTag(tag)">
-						<text class="tag-ico">{{ tagIcons[tag] }}</text>
+						<image class="tag-ico-img" :src="tagImages[tag]" mode="aspectFit" />
 						<text class="tag-name">{{ tag }}</text>
-						<text v-if="form.tags.includes(tag)" class="tag-check">✓</text>
+						<image v-if="form.tags.includes(tag)" class="tag-check-img" src="/static/zb-about/check-circle.png" mode="aspectFit" />
 					</view>
 				</view>
 			</view>
 
 			<view class="section">
-				<text class="section-title">实名认证</text>
+				<view class="section-title-row"><image class="section-shield" src="/static/zb-about/shield.png" mode="aspectFit" /><text class="section-title">实名认证</text></view>
 				<text class="section-sub">根据平台主播入驻规范，需完成本人实名信息核验。</text>
 				<view class="field"><text class="label">真实姓名</text><input class="input" v-model="form.realName" placeholder="请填写本人真实姓名" placeholder-class="ph" /></view>
 				<view class="field"><text class="label">身份证号</text><input class="input" v-model="form.idCard" maxlength="18" placeholder="请填写18位身份证号" placeholder-class="ph" /></view>
 				<view class="upload-row">
 					<view class="upload-box" @click="pickId('front')">
 						<image v-if="form.idCardFront" class="upload-img" :src="form.idCardFront" mode="aspectFill" />
-						<text v-else class="upload-plus">＋</text>
-						<text class="upload-label">身份证正面</text>
+						<block v-else>
+							<image class="upload-icon" src="/static/zb-about/id-front.png" mode="aspectFit" />
+							<text class="upload-label">上传人像面</text>
+							<text class="upload-sub">身份证正面</text>
+						</block>
 					</view>
 					<view class="upload-box" @click="pickId('back')">
 						<image v-if="form.idCardBack" class="upload-img" :src="form.idCardBack" mode="aspectFill" />
-						<text v-else class="upload-plus">＋</text>
-						<text class="upload-label">身份证反面</text>
+						<block v-else>
+							<image class="upload-icon" src="/static/zb-about/id-back.png" mode="aspectFit" />
+							<text class="upload-label">上传国徽面</text>
+							<text class="upload-sub">身份证反面</text>
+						</block>
 					</view>
 				</view>
 			</view>
@@ -106,7 +107,10 @@
 						<image class="qual-img" :src="url" mode="aspectFill" />
 						<text class="qual-remove" @click.stop="removeQualification(idx)">×</text>
 					</view>
-					<view v-if="form.qualifications.length < 5" class="qual-add" @click="pickQualification">＋<text>添加材料</text></view>
+					<view v-if="form.qualifications.length < 5" class="qual-add" @click="pickQualification">
+						<image class="qual-add-icon" src="/static/zb-about/upload-qualification.png" mode="aspectFit" />
+						<text>添加材料</text>
+					</view>
 				</view>
 			</view>
 
@@ -148,7 +152,7 @@
 	import { uploadCommunityFile } from '@/api/community.js'
 
 	const TAG_OPTIONS = ['智慧卡', '紫微', '星盘', '星座', '生辰', '合盘']
-	const TAG_ICONS = { '智慧卡': '▣', '紫微': '✦', '星盘': '◈', '星座': '♈', '生辰': '◔', '合盘': '♡' }
+	const TAG_IMAGES = { '智慧卡': '/static/zb-about/service-card.png', '紫微': '/static/zb-about/service-ziwei.png', '星盘': '/static/zb-about/service-astro.png', '星座': '/static/zb-about/service-constellation.png', '生辰': '/static/zb-about/service-birth.png', '合盘': '/static/zb-about/service-synastry.png' }
 	const YEARS = ['1年以内', '1-3年', '3-5年', '5年以上']
 
 	export default {
@@ -174,7 +178,7 @@
 					agreementLive: false
 				},
 				tagOptions: TAG_OPTIONS,
-				tagIcons: TAG_ICONS,
+				tagImages: TAG_IMAGES,
 				yearOptions: YEARS,
 				submitting: false
 			}
@@ -320,12 +324,8 @@
 	.back { width: 56rpx; font-size: 52rpx; color: #111; }
 	.title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 700; color: #111; }
 	.nav-link { font-size: 22rpx; color: #111; }
-	.banner { margin-top: 18rpx; height: 190rpx; border-radius: 26rpx; background: #0d0d0d; display: flex; align-items: center; overflow: hidden; padding-left: 28rpx; }
-	.banner-copy { flex: 1; display: flex; flex-direction: column; }
-	.banner-en { color: #f5d000; font-size: 20rpx; font-style: italic; }
-	.banner-title { margin-top: 8rpx; color: #fff; font-size: 34rpx; font-weight: 800; }
-	.banner-sub { margin-top: 10rpx; color: rgba(255,255,255,.65); font-size: 20rpx; }
-	.banner-img { width: 190rpx; height: 190rpx; }
+	.banner { margin-top: 18rpx; border-radius: 26rpx; overflow: hidden; background: #0d0d0d; }
+	.banner-img-full { display: block; width: 100%; }
 	.section { margin-top: 20rpx; padding: 24rpx; border-radius: 24rpx; background: #fff; }
 	.section-title { font-size: 26rpx; font-weight: 800; color: #111; }
 	.section-sub { display: block; margin-top: 8rpx; font-size: 20rpx; line-height: 30rpx; color: #999; }
@@ -343,17 +343,18 @@
 	.tag-grid { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 18rpx; }
 	.tag { position: relative; width: 31%; height: 120rpx; border-radius: 18rpx; border: 2rpx solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 	.tag.on { border-color: #f5d000; background: #fffbea; }
-	.tag-ico { font-size: 34rpx; }
+	.tag-ico-img { width: 54rpx; height: 54rpx; }
 	.tag-name { margin-top: 8rpx; font-size: 20rpx; color: #333; }
-	.tag-check { position: absolute; right: 8rpx; top: 6rpx; width: 30rpx; height: 30rpx; border-radius: 50%; background: #111; color: #fff; font-size: 18rpx; text-align: center; line-height: 30rpx; }
+	.tag-check-img { position: absolute; right: 8rpx; top: 6rpx; width: 30rpx; height: 30rpx; }
 	.field { margin-top: 16rpx; }
 	.label { display: block; font-size: 21rpx; color: #888; }
 	.field .input { margin: 8rpx 0 0; height: 78rpx; background: #f6f6f6; border-radius: 14rpx; padding: 0 18rpx; text-align: left; }
 	.upload-row { display: flex; gap: 16rpx; margin-top: 16rpx; }
 	.upload-box { flex: 1; height: 180rpx; border: 2rpx dashed #ccc; border-radius: 16rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
 	.upload-img { width: 100%; height: 100%; }
-	.upload-plus { font-size: 42rpx; color: #bbb; }
-	.upload-label { margin-top: 6rpx; font-size: 19rpx; color: #999; }
+	.upload-icon { width: 44rpx; height: 44rpx; }
+	.upload-label { margin-top: 10rpx; font-size: 20rpx; color: #333; }
+	.upload-sub { margin-top: 4rpx; font-size: 17rpx; color: #aaa; }
 	.years { display: flex; gap: 12rpx; margin-top: 14rpx; }
 	.year { flex: 1; height: 70rpx; line-height: 70rpx; text-align: center; border-radius: 14rpx; background: #f6f6f6; font-size: 20rpx; color: #333; }
 	.year.on { background: #f5d000; font-weight: 700; }
@@ -362,18 +363,20 @@
 	.qual-img { width: 100%; height: 100%; }
 	.qual-remove { position: absolute; right: 4rpx; top: 4rpx; width: 32rpx; height: 32rpx; line-height: 32rpx; text-align: center; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; }
 	.qual-add { width: 150rpx; height: 150rpx; border: 2rpx dashed #ccc; border-radius: 14rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 34rpx; color: #bbb; }
-	.qual-add text { font-size: 18rpx; margin-top: 4rpx; }
+	.qual-add-icon { width: 44rpx; height: 44rpx; }
+	.qual-add text { font-size: 18rpx; margin-top: 8rpx; }
 	.agreements { margin-top: 26rpx; }
 	.agree-row { display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 14rpx; font-size: 20rpx; color: #555; }
 	.check { width: 30rpx; height: 30rpx; margin-right: 10rpx; border: 2rpx solid #bbb; border-radius: 50%; text-align: center; line-height: 30rpx; color: transparent; }
-	.check.on { background: #111; border-color: #111; color: #fff; }
+	.check.on { border-color: transparent; background: transparent; }
+	.check-icon { width: 100%; height: 100%; display: block; }
 	.link { color: #111; text-decoration: underline; }
 	.primary { margin-top: 24rpx; height: 92rpx; line-height: 92rpx; border-radius: 999rpx; background: #111; color: #fff; text-align: center; font-size: 25rpx; font-weight: 700; }
 	.submit { margin-top: 30rpx; }
 	.result-card { margin-top: 40rpx; background: #fff; border-radius: 26rpx; padding: 40rpx 28rpx; display: flex; flex-direction: column; align-items: center; }
-	.result-icon { width: 110rpx; height: 110rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 46rpx; }
-	.result-icon.ok { background: #eaf8ee; color: #27ae60; }
-	.result-icon.wait { background: #fff4c2; color: #9a7400; }
+	.result-icon-img { width: 110rpx; height: 110rpx; }
+	.section-title-row { display: flex; align-items: center; }
+	.section-shield { width: 34rpx; height: 34rpx; margin-right: 8rpx; }
 	.result-title { margin-top: 20rpx; font-size: 29rpx; font-weight: 700; color: #111; }
 	.result-sub { margin-top: 10rpx; font-size: 21rpx; line-height: 34rpx; color: #888; text-align: center; }
 	.result-meta { margin: 18rpx 0; padding: 10rpx 18rpx; border-radius: 999rpx; background: #f5f5f5; font-size: 19rpx; color: #999; }
