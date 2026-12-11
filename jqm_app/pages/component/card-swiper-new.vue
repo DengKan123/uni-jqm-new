@@ -235,8 +235,15 @@
 				if (!picked) return
 				let bigIndex = this.bigList.findIndex(card => card.id === picked.id)
 				if (bigIndex < 0) {
-					this.bigList.push(JSON.parse(JSON.stringify(picked)))
-					bigIndex = this.bigList.length - 1
+					// 按 allList 的原始顺序插回，而不是追加到最后
+					const allIndex = this.allList.findIndex(card => card.id === picked.id)
+					let insertAt = this.bigList.findIndex(card => {
+						const idx = this.allList.findIndex(item => item.id === card.id)
+						return idx > allIndex
+					})
+					if (insertAt < 0) insertAt = this.bigList.length
+					this.bigList.splice(insertAt, 0, JSON.parse(JSON.stringify(picked)))
+					bigIndex = insertAt
 				}
 				this.bigCardHidden = false
 				this.emptyBig = false
