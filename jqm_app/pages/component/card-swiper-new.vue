@@ -69,7 +69,7 @@
 				</view>
 			</view>
 			<view class="stash-arrow" @click.stop="onArrowTap">
-				<text :class="{ 'arrow-up': bigCardHidden }">{{ bigCardHidden ? '↓' : '↑' }}</text>
+				<text>{{ bigCardHidden ? '↓' : '↑' }}</text>
 			</view>
 		</view>
 
