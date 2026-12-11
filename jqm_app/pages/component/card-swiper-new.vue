@@ -105,11 +105,11 @@
 			// #endif
 			return {
 				allList: [],
+				bigList: [],
 				pos: 0,
 				showMiniBar: false,
 				bigCardHidden: false,
 				emptyBig: false,
-				hiddenBigIds: [],
 				touchStartX: 0,
 				touchStartY: 0,
 				touchStartTime: 0,
@@ -141,7 +141,7 @@
 				return this.allList.filter(item => item.owned === true).length;
 			},
 			totalLen() {
-				return this.allList.length
+				return this.bigList.length
 			},
 			focusCardIdx() {
 				const len = this.totalLen
@@ -152,41 +152,24 @@
 			},
 			renderList() {
 				const list = [];
-				const len = this.totalLen
+				const len = this.bigList.length
 				if (len === 0) return list
 				if (len === 1) {
-					const item = {
-						...this.allList[0]
-					}
-					if (this.hiddenBigIds.includes(item.id)) return list
-					item.absIdx = 0
-					item.renderKey = item.id + '_0'
+					const item = { ...this.bigList[0], absIdx: 0, renderKey: this.bigList[0].id + '_0' }
 					list.push(item)
 					return list
 				}
 				if (len === 2) {
 					for (let i = 0; i < 2; i++) {
-						const item = {
-							...this.allList[i]
-						}
-						if (this.hiddenBigIds.includes(item.id)) continue
-						item.absIdx = i
-						item.renderKey = item.id + '_' + i
-						list.push(item)
+						list.push({ ...this.bigList[i], absIdx: i, renderKey: this.bigList[i].id + '_' + i })
 					}
 					return list
 				}
 				const center = this.pos
 				for (let offset = -2; offset <= 2; offset++) {
-					let realIdx = Math.floor(center) + offset
+					const realIdx = Math.floor(center) + offset
 					if (realIdx < 0 || realIdx >= len) continue
-					if (this.hiddenBigIds.includes(this.allList[realIdx].id)) continue
-					const item = {
-						...this.allList[realIdx]
-					}
-					item.absIdx = realIdx
-					item.renderKey = item.id + '_' + realIdx
-					list.push(item)
+					list.push({ ...this.bigList[realIdx], absIdx: realIdx, renderKey: this.bigList[realIdx].id + '_' + realIdx })
 				}
 				return list
 			}
@@ -234,8 +217,7 @@
 				this.opening = false
 				this.openingCardId = null
 				if (this.bigCardHidden || this.renderList.length === 0) {
-					this.hiddenBigIds = []
-					this.bigCardHidden = false
+						this.bigCardHidden = false
 					this.emptyBig = false
 					return
 				}
@@ -243,12 +225,17 @@
 			},
 			selectCardFromList(idx) {
 				if (this.opening) return
+				const picked = this.allList[idx]
+				if (!picked) return
+				let bigIndex = this.bigList.findIndex(item => item.id === picked.id)
+				if (bigIndex < 0) {
+					this.bigList.push(JSON.parse(JSON.stringify(picked)))
+					bigIndex = this.bigList.length - 1
+				}
 				this.bigCardHidden = false
 				this.emptyBig = false
-				const picked = this.allList[idx]
-				if (picked) this.hiddenBigIds = this.hiddenBigIds.filter(id => id !== picked.id)
-				this.selectCardIndex = idx
-				this.animateTo(idx)
+				this.selectCardIndex = bigIndex
+				this.animateTo(bigIndex)
 			},
 			animateTo(targetIndex) {
 				const target = Math.max(0, Math.min(this.totalLen - 1, targetIndex))
@@ -268,6 +255,7 @@
 				this.clearSnapTimer();
 				this.clearOpenTimer();
 				this.allList = JSON.parse(JSON.stringify(this.imgList || []))
+				this.bigList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.pos = 0
 				this.flyingId = null
 				this.deleteOffset = 0
@@ -277,7 +265,6 @@
 				this.selectCardIndex = 0
 				this.opening = false
 				this.openingCardId = null
-				this.hiddenBigIds = []
 				this.emptyBig = false
 			},
 			onCardClick(item) {
@@ -419,7 +406,7 @@
 				}
 			},
 			playFlyAwayAnim() {
-				const focus = this.allList[this.focusCardIdx];
+				const focus = this.bigList[this.focusCardIdx]
 				if (!focus) return
 				this.opening = false
 				this.openingCardId = null
@@ -428,39 +415,20 @@
 				this.$nextTick(() => {
 					setTimeout(() => {
 						this.deleteOffset = 1100
-					}, 30);
+					}, 30)
 				})
 				setTimeout(() => {
-					const removeIndex = this.allList.findIndex(item => item.id === focus.id)
-					if (removeIndex >= 0 && !this.hiddenBigIds.includes(focus.id)) {
-						this.hiddenBigIds.push(focus.id)
-					}
-					// 只从大卡片轮播隐藏，小卡片 allList 保持原样
-					let nextIndex = this.allList.findIndex((item, idx) => idx > removeIndex && !this.hiddenBigIds.includes(item.id))
-					if (nextIndex < 0) {
-						for (let i = removeIndex - 1; i >= 0; i--) {
-							if (!this.hiddenBigIds.includes(this.allList[i].id)) {
-								nextIndex = i
-								break
-							}
-						}
-					}
-					if (nextIndex < 0) nextIndex = Math.max(0, this.allList.length - 1)
-					this.pos = nextIndex
-					if (this.hiddenBigIds.length >= this.allList.length) {
+					const removeIndex = this.bigList.findIndex(item => item.id === focus.id)
+					if (removeIndex >= 0) this.bigList.splice(removeIndex, 1)
+					this.pos = Math.max(0, Math.min(this.pos, this.bigList.length - 1))
+					if (!this.bigList.length) {
 						this.bigCardHidden = true
 						this.emptyBig = true
 					}
-					this.$nextTick(() => {
-						if (!this.renderList.length) {
-							this.bigCardHidden = true
-							this.emptyBig = true
-						}
-					})
 					this.flyingId = null
 					this.deleteOffset = 0
 					this.isAnimating = false
-				}, 420);
+				}, 420)
 			}
 		}
 	}
@@ -951,6 +919,7 @@
 	.card-container.is-collapsed {
 		opacity: 0;
 		transform: translateY(-36rpx) scale(0.84) !important;
+		pointer-events: none;
 		transition: opacity 260ms ease, transform 260ms ease;
 	}
 	.card-container.is-empty {
