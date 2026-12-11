@@ -1,6 +1,6 @@
 <template>
 	<view class="card-wrap" :class="{ 'has-opened': !!openingCardId }">
-		<view class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening, 'is-collapsed': bigCardHidden, 'is-empty': emptyBig }">
+		<view v-if="!emptyBig" class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening, 'is-collapsed': bigCardHidden, 'is-empty': emptyBig }">
 			<view v-for="item in renderList" :key="item.renderKey" class="card-item" :class="{
 					'is-flying': flyingId === item.id,
 					'is-opening-card': openingCardId === item.id,
@@ -421,6 +421,8 @@
 			playFlyAwayAnim() {
 				const focus = this.allList[this.focusCardIdx];
 				if (!focus) return
+				this.opening = false
+				this.openingCardId = null
 				this.isAnimating = true
 				this.flyingId = focus.id
 				this.$nextTick(() => {
@@ -449,6 +451,12 @@
 						this.bigCardHidden = true
 						this.emptyBig = true
 					}
+					this.$nextTick(() => {
+						if (!this.renderList.length) {
+							this.bigCardHidden = true
+							this.emptyBig = true
+						}
+					})
 					this.flyingId = null
 					this.deleteOffset = 0
 					this.isAnimating = false
