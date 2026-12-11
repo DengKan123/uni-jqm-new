@@ -4,7 +4,8 @@
 			<view v-for="item in renderList" :key="item.renderKey" class="card-item" :class="{
 					'is-flying': flyingId === item.id,
 					'is-opening-card': openingCardId === item.id,
-					'is-dim': !!openingCardId && openingCardId !== item.id
+					'is-dim': !!openingCardId && openingCardId !== item.id,
+					'is-restoring': restoringCardId === item.id
 				}" :style="getCardStyle(item)" @touchstart.stop="handleTouchStart"
 				@touchmove.stop.prevent="handleTouchMove" @touchend.stop="handleTouchEnd"
 				@touchcancel.stop="handleTouchEnd" @mousedown.stop="handleTouchStart"
@@ -118,16 +119,18 @@
 				isAnimating: false,
 				flyingId: null,
 				deleteOffset: 0,
-				unitPx: 320,
-				speedThreshold: 0.35,
+				unitPx: 520,
+				speedThreshold: 0.75,
 				speedYThreshold: 0.22,
 				downThreshold: 120,
 				jumpUrl,
 				isTabPage: false,
 				selectCardIndex: 0,
 				activeCardId: '',
+				restoringCardId: '',
 				snapTimer: null,
 				baseCardWidth: 624,
+				restoreTimer: null,
 				opening: false,
 				openingCardId: null,
 				openTimer: null,
@@ -234,6 +237,7 @@
 				const picked = typeof item === 'object' ? item : this.allList[item]
 				if (!picked) return
 				let bigIndex = this.bigList.findIndex(card => card.id === picked.id)
+				let restored = false
 				if (bigIndex < 0) {
 					// 按 allList 的原始顺序插回，而不是追加到最后
 					const allIndex = this.allList.findIndex(card => card.id === picked.id)
@@ -244,6 +248,18 @@
 					if (insertAt < 0) insertAt = this.bigList.length
 					this.bigList.splice(insertAt, 0, JSON.parse(JSON.stringify(picked)))
 					bigIndex = insertAt
+					restored = true
+				}
+				if (restored) {
+					this.restoringCardId = ''
+					if (this.restoreTimer) clearTimeout(this.restoreTimer)
+					this.$nextTick(() => {
+						this.restoringCardId = picked.id
+						this.restoreTimer = setTimeout(() => {
+							this.restoringCardId = ''
+							this.restoreTimer = null
+						}, 760)
+					})
 				}
 				this.bigCardHidden = false
 				this.emptyBig = false
@@ -263,7 +279,7 @@
 				this.snapTimer = setTimeout(() => {
 					this.snapTimer = null
 					if (!this.flyingId) this.isAnimating = false
-				}, 320);
+				}, 480);
 			},
 			init() {
 				this.clearSnapTimer();
@@ -271,6 +287,8 @@
 				this.allList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.bigList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.activeCardId = this.allList[0] ? this.allList[0].id : ''
+				this.restoringCardId = ''
+				if (this.restoreTimer) { clearTimeout(this.restoreTimer); this.restoreTimer = null }
 				this.pos = 0
 				this.flyingId = null
 				this.deleteOffset = 0
@@ -477,7 +495,7 @@
 	}
 
 	.card-container .card-item {
-		transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease-out;
+		transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease-out;
 	}
 
 	/* 开盖放大期间，两侧其他卡片缓慢淡出并隐藏 */
@@ -1003,6 +1021,19 @@
 		48% { transform: scale(0.98); }
 		70% { transform: scale(1.035); }
 		100% { transform: scale(1); }
+	}
+
+
+	.card-item.is-restoring .card-inner,
+	.card-item.is-restoring .box-shell {
+		animation: restoreFlip 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		transform-origin: 50% 50%;
+	}
+	@keyframes restoreFlip {
+		0% { opacity: 0; transform: perspective(900rpx) rotateY(-78deg) scale(0.86); }
+		45% { opacity: 1; transform: perspective(900rpx) rotateY(10deg) scale(1.03); }
+		72% { transform: perspective(900rpx) rotateY(-4deg) scale(0.995); }
+		100% { opacity: 1; transform: perspective(900rpx) rotateY(0deg) scale(1); }
 	}
 
 </style>
