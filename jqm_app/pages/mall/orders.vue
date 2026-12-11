@@ -24,9 +24,9 @@
 					<view class="info">
 						<view class="name-row">
 							<text class="name">{{ item.goodsName }}</text>
-							<text class="status">{{ statusText(order.payState) }}</text>
+							<text class="status">{{ strategy(order).statusText(order) }}</text>
 						</view>
-						<text class="tags">AI交互 健康监测 蓝牙通话 多运动模式</text>
+						<text class="tags">{{ strategy(order).itemTags(order, item) }}</text>
 					</view>
 				</view>
 				<view class="amount-row">
@@ -42,22 +42,10 @@
 						<text class="more-txt">更多</text>
 					</view>
 					<view class="actions">
-						<block v-if="order.payState === 3">
-							<view class="act-btn" @click="onAction('查看物流')">
-								<text class="act-txt">查看物流</text>
-							</view>
-							<view class="act-btn" @click="onAction('申请售后')">
-								<text class="act-txt">申请售后</text>
-							</view>
-							<view class="act-btn primary" @click="onAction('确认收货')">
-								<text class="act-txt primary">确认收货</text>
-							</view>
-						</block>
-						<block v-else-if="order.payState === 2">
-							<view class="act-btn" @click="onAction('申请售后')">
-								<text class="act-txt">申请售后</text>
-							</view>
-						</block>
+						<view class="act-btn" :class="{ primary: act.primary }" v-for="act in strategy(order).actions(order)"
+							:key="act.key" @click="onAction(act.key)">
+							<text class="act-txt" :class="{ primary: act.primary }">{{ actText(act.key) }}</text>
+						</view>
 					</view>
 				</view>
 			</view>
@@ -77,6 +65,10 @@
 		getMyOrders
 	} from '@/api/mall.js'
 	import {
+		resolveOrderStrategy,
+		ACTION_TEXT
+	} from '@/utils/order-display.js'
+	import {
 		useUserStore
 	} from '@/store/user.js'
 
@@ -84,16 +76,6 @@
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M15 5l-7 7 7 7'/></svg>"
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
-
-	// 支付状态展示文案：1待支付 2支付成功待履约 3已履约 4退款中 5已退款 6已关闭
-	const STATUS_MAP = {
-		1: '待付款',
-		2: '待发货',
-		3: '待确认收货',
-		4: '退款中',
-		5: '已退款',
-		6: '已关闭'
-	}
 
 	export default {
 		data() {
@@ -113,8 +95,11 @@
 				if (isNaN(num)) return '0'
 				return num % 1 === 0 ? String(num) : num.toFixed(2)
 			},
-			statusText(payState) {
-				return STATUS_MAP[payState] || ''
+			strategy(order) {
+				return resolveOrderStrategy(order)
+			},
+			actText(key) {
+				return ACTION_TEXT[key] || key
 			},
 			totalCount(order) {
 				return (order.items || []).reduce((sum, i) => sum + (i.quantity || 0), 0)
@@ -151,7 +136,8 @@
 					})
 				}
 			},
-			onAction(name) {
+			onAction(key) {
+				const name = key === '更多' ? '更多' : (ACTION_TEXT[key] || key)
 				uni.showToast({
 					title: name + '开发中',
 					icon: 'none'
