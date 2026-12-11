@@ -45,6 +45,13 @@
 					</view>
 					<switch :checked="host.allowPrivate" color="#9b6bff" @change="onSetting('allowPrivate', $event)" />
 				</view>
+				<view class="setting-row">
+					<view>
+						<text class="setting-name">接收用户资料</text>
+						<text class="setting-desc">允许查看用户主动分享的星盘、生辰等内容</text>
+					</view>
+					<switch :checked="host.receiveUserData" color="#9b6bff" @change="onSetting('receiveUserData', $event)" />
+				</view>
 				<text class="tip">公开和私人至少开启一种；开播前设置会同步到首页列表。</text>
 			</view>
 
@@ -130,7 +137,11 @@
 			async load() {
 				try {
 					const host = await getMyLiveHost()
-					this.host = host || {}
+					if (!host || host.applyStatus !== 'approved') {
+						uni.redirectTo({ url: '/pages/live/apply' })
+						return
+					}
+					this.host = host
 					if (this.host.id) {
 						await this.loadState()
 						this.pollTimer = setInterval(() => this.loadState(true), 4000)
@@ -183,7 +194,8 @@
 					this.host = await updateLiveSettings(this.host.id, {
 						online: this.host.online,
 						allowPublic: this.host.allowPublic,
-						allowPrivate: this.host.allowPrivate
+						allowPrivate: this.host.allowPrivate,
+						receiveUserData: this.host.receiveUserData
 					})
 					await this.loadState(true)
 				} catch (e) {
@@ -199,7 +211,8 @@
 						this.host = await updateLiveSettings(this.host.id, {
 							online: false,
 							allowPublic: this.host.allowPublic,
-							allowPrivate: this.host.allowPrivate
+							allowPrivate: this.host.allowPrivate,
+							receiveUserData: this.host.receiveUserData
 						})
 					} catch (e) {
 						uni.showToast({ title: e.message || '停止直播失败', icon: 'none' })
@@ -215,7 +228,8 @@
 					this.host = await updateLiveSettings(this.host.id, {
 						online: true,
 						allowPublic: this.host.allowPublic,
-						allowPrivate: this.host.allowPrivate
+						allowPrivate: this.host.allowPrivate,
+						receiveUserData: this.host.receiveUserData
 					})
 					uni.hideLoading()
 					this.enterRoom()

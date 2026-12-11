@@ -246,6 +246,22 @@
 			}
 		},
 		{
+			"path": "pages/live/apply",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
+			"path": "pages/live/apply-agreement",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
 			"path": "pages/live/host-room",
 			"style": {
 				"navigationBarTitleText": "",

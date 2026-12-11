@@ -47,12 +47,12 @@
 					</view>
 
 					<view class="drawer-group">
-						<view class="drawer-item" @click="onMenu({ label: '主播申请入口', route: '/pages/live/host' })">
+						<view class="drawer-item" @click="onMenu({ label: '主播申请入口', route: '/pages/live/apply' })">
 							<text class="drawer-icon">♙</text>
 							<text class="drawer-label">主播申请入口</text>
 							<text class="drawer-badge">D</text>
 						</view>
-						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host?start=1' })">
+						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host' })">
 							<text class="drawer-icon">▣</text>
 							<text class="drawer-label">开播</text>
 						</view>
