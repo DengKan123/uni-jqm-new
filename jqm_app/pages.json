@@ -262,6 +262,54 @@
 			}
 		},
 		{
+			"path": "pages/live/apply-nickname",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
+			"path": "pages/live/apply-intro",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
+			"path": "pages/live/apply-experience",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
+			"path": "pages/live/apply-realname",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
+			"path": "pages/live/apply-qualification",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
+			"path": "pages/live/apply-status",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f4f4f4"
+			}
+		},
+		{
 			"path": "pages/live/host-room",
 			"style": {
 				"navigationBarTitleText": "",
