@@ -47,14 +47,14 @@
 					</view>
 
 					<view class="drawer-group">
-						<view class="drawer-item" @click="onMenu({ label: '主播申请入口', route: '/pages/live/apply' })">
+						<view v-if="hostStatusLoaded && hostApproved" class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host' })">
+							<text class="drawer-icon">▣</text>
+							<text class="drawer-label">开播</text>
+						</view>
+						<view v-else-if="hostStatusLoaded" class="drawer-item" @click="onMenu({ label: '主播申请入口', route: '/pages/live/apply' })">
 							<text class="drawer-icon">♙</text>
 							<text class="drawer-label">主播申请入口</text>
 							<text class="drawer-badge">D</text>
-						</view>
-						<view class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host' })">
-							<text class="drawer-icon">▣</text>
-							<text class="drawer-label">开播</text>
 						</view>
 						<view class="drawer-item" @click="onMenu({ label: '连线记录' })">
 							<text class="drawer-icon">▤</text>
@@ -81,6 +81,7 @@
 		useUserStore
 	} from '@/store/user.js'
 	import { getHomeCards } from '@/api/community.js'
+	import { getMyLiveHost } from '@/api/live.js'
 
 	export default {
 		components: {
@@ -94,6 +95,8 @@
 				cardImgArr: [],
 				originCardList: [],
 				drawerOpen: false,
+				hostApproved: false,
+				hostStatusLoaded: false,
 				starMenus: [
 					{ label: '星盘', icon: '✧' },
 					{ label: '星座', icon: '♈' },
@@ -128,8 +131,27 @@
 			} catch (e) {}
 			this.initCards()
 			this.loadHomeCards()
+			this.loadHostStatus()
+		},
+		onShow() {
+			this.loadHostStatus()
 		},
 		methods: {
+			async loadHostStatus() {
+				if (!useUserStore().isLogin) {
+					this.hostApproved = false
+					this.hostStatusLoaded = true
+					return
+				}
+				try {
+					const host = await getMyLiveHost()
+					this.hostApproved = !!host && host.applyStatus === 'approved'
+				} catch (e) {
+					this.hostApproved = false
+				} finally {
+					this.hostStatusLoaded = true
+				}
+			},
 			openDrawer() {
 				this.drawerOpen = true
 			},
