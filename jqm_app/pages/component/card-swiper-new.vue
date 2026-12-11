@@ -219,11 +219,16 @@
 				}
 			},
 			onArrowTap() {
-				// 箭头始终可用，避免开卡动画残留状态导致无法恢复
+				// 开卡动画残留状态清理，箭头始终可操作
 				this.opening = false
 				this.openingCardId = null
-				if (this.bigCardHidden || this.renderList.length === 0) {
-						this.bigCardHidden = false
+				if (this.bigCardHidden || this.renderList.length === 0 || this.bigList.length === 0) {
+					// 从完整 allList 恢复所有大卡片
+					this.bigList = JSON.parse(JSON.stringify(this.allList))
+					this.pos = 0
+					this.activeCardId = this.allList[0] ? this.allList[0].id : ''
+					this.selectCardIndex = 0
+					this.bigCardHidden = false
 					this.emptyBig = false
 					return
 				}
