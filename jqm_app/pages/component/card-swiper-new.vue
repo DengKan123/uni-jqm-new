@@ -39,7 +39,7 @@
 				<scroll-view class="mini-scroll" scroll-x :show-scrollbar="false">
 					<view class="mini-inner">
 						<view v-for="(item, idx) in allList" :key="'mini_' + item.id" class="mini-card"
-							:class="{ 'is-active': selectCardIndex === idx }" @click="selectCardFromList(idx)">
+							:class="{ 'is-active': activeCardId === item.id }" @click="selectCardFromList(item)">
 							<image :src="item.src" mode="aspectFill"></image>
 							<view class="mini-card-mask" v-if="!item.owned">
 								<text class="mini-lock">🔒</text>
@@ -125,6 +125,7 @@
 				jumpUrl,
 				isTabPage: false,
 				selectCardIndex: 0,
+				activeCardId: '',
 				snapTimer: null,
 				baseCardWidth: 624,
 				opening: false,
@@ -177,6 +178,8 @@
 		watch: {
 			focusCardIdx(newVal) {
 				this.selectCardIndex = newVal
+				const card = this.bigList[newVal]
+				if (card) this.activeCardId = card.id
 			},
 			imgList: {
 				handler() {
@@ -223,17 +226,18 @@
 				}
 				this.bigCardHidden = true
 			},
-			selectCardFromList(idx) {
+			selectCardFromList(item) {
 				if (this.opening) return
-				const picked = this.allList[idx]
+				const picked = typeof item === 'object' ? item : this.allList[item]
 				if (!picked) return
-				let bigIndex = this.bigList.findIndex(item => item.id === picked.id)
+				let bigIndex = this.bigList.findIndex(card => card.id === picked.id)
 				if (bigIndex < 0) {
 					this.bigList.push(JSON.parse(JSON.stringify(picked)))
 					bigIndex = this.bigList.length - 1
 				}
 				this.bigCardHidden = false
 				this.emptyBig = false
+				this.activeCardId = picked.id
 				this.selectCardIndex = bigIndex
 				this.animateTo(bigIndex)
 			},
@@ -256,6 +260,7 @@
 				this.clearOpenTimer();
 				this.allList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.bigList = JSON.parse(JSON.stringify(this.imgList || []))
+				this.activeCardId = this.allList[0] ? this.allList[0].id : ''
 				this.pos = 0
 				this.flyingId = null
 				this.deleteOffset = 0
@@ -421,6 +426,9 @@
 					const removeIndex = this.bigList.findIndex(item => item.id === focus.id)
 					if (removeIndex >= 0) this.bigList.splice(removeIndex, 1)
 					this.pos = Math.max(0, Math.min(this.pos, this.bigList.length - 1))
+					const remain = this.bigList[this.pos]
+					this.activeCardId = remain ? remain.id : ''
+					this.selectCardIndex = this.pos
 					if (!this.bigList.length) {
 						this.bigCardHidden = true
 						this.emptyBig = true
