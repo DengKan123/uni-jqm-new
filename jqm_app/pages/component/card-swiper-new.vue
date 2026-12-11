@@ -108,7 +108,7 @@
 				allList: [],
 				bigList: [],
 				pos: 0,
-				showMiniBar: false,
+				showMiniBar: true,
 				bigCardHidden: false,
 				emptyBig: false,
 				touchStartX: 0,
@@ -129,7 +129,7 @@
 				activeCardId: '',
 				restoringCardId: '',
 				snapTimer: null,
-				baseCardWidth: 624,
+				baseCardWidth: 580,
 				restoreTimer: null,
 				opening: false,
 				openingCardId: null,
@@ -371,9 +371,9 @@
 				const ar = Math.abs(r)
 				const sign = r < 0 ? -1 : 1
 
-				const x = sign * ((this.baseCardWidth - 20) * Math.min(ar, 1) + 119 * Math.max(ar - 1, 0))
-				const offsetY = ar * 22
-				const scale = Math.max(1 - 0.12 * Math.min(ar, 1) - 0.06 * Math.max(ar - 1, 0), 0.65)
+				const x = sign * (120 * Math.min(ar, 1) + 140 * Math.max(ar - 1, 0))
+				const offsetY = ar * 12
+				const scale = Math.max(1 - 0.08 * Math.min(ar, 1) - 0.04 * Math.max(ar - 1, 0), 0.78)
 				const z = 1000 - Math.round(ar * 100)
 
 				return {
@@ -483,21 +483,21 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: 70rpx;
-		padding-bottom: 40rpx;
+		padding-top: 34rpx;
+		padding-bottom: 20rpx;
 		overflow: visible !important;
 	}
 
 	.card-container {
 		width: 100%;
-		min-height: 624rpx;
+		min-height: 760rpx;
 		position: relative;
 		z-index: 2;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		transform: none !important;
-		margin-bottom: 30rpx;
+		margin-bottom: 6rpx;
 	}
 
 	.card-container .card-item {
@@ -538,12 +538,12 @@
 		 * 左右各收 (624-591)/2 = 16.5rpx，上下不收。
 		 */
 		--lid-top: 0rpx;
-		--lid-right: 16.5rpx;
+		--lid-right: 15rpx;
 		--lid-bottom: 0rpx;
-		--lid-left: 16.5rpx;
+		--lid-left: 15rpx;
 
-		width: 624rpx;
-		height: 624rpx;
+		width: 580rpx;
+		height: 760rpx;
 		position: absolute;
 		will-change: transform;
 		background: transparent;
@@ -780,17 +780,17 @@
 
 	.mini-card-bar-wrap {
 		width: 100%;
-		height: 180rpx;
+		height: 142rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
-		margin-bottom: 10rpx;
+		margin-bottom: 2rpx;
 	}
 
 	.mini-card-bar {
 		width: 60%;
-		height: 120rpx;
+		height: 112rpx;
 		position: relative;
 		overflow: hidden;
 	}
@@ -821,15 +821,15 @@
 
 	.mini-inner {
 		display: flex;
-		gap: 16rpx;
+		gap: 10rpx;
 		align-items: center;
 		height: 100%;
-		padding: 0 24rpx;
+		padding: 0 14rpx;
 	}
 
 	.mini-card {
-		width: 90rpx;
-		height: 90rpx;
+		width: 74rpx;
+		height: 74rpx;
 		border-radius: 14rpx;
 		overflow: hidden;
 		position: relative;
@@ -838,8 +838,8 @@
 
 	.mini-card.is-active {
 		border: 3rpx solid #fff;
-		width: 110rpx;
-		height: 110rpx;
+		width: 88rpx;
+		height: 88rpx;
 	}
 
 	.mini-card image {
@@ -862,14 +862,14 @@
 	}
 
 	.stash-bar {
-		width: 60%;
-		height: 110rpx;
+		width: 56%;
+		height: 120rpx;
 		background: #000;
-		border-radius: 30rpx;
+		border-radius: 32rpx;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0 24rpx;
+		padding: 0 20rpx;
 		box-sizing: border-box;
 		z-index: 10;
 	}

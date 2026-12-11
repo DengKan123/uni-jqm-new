@@ -11,7 +11,10 @@
 				<view class="bell-wrap" @click="onMessageClick">
 					<image class="bell-img" src="/static/top-nav-icon/msg-active.svg" mode="aspectFit"></image>
 				</view>
-				<image class="avatar-img" src="/static/top-nav-icon/hand.png" mode="aspectFill"></image>
+				<view class="scan-wrap">
+					<image class="scan-img" src="/static/top-nav-icon/scan.png" mode="aspectFit"></image>
+				</view>
+				<image class="avatar-img" :src="userAvatar" mode="aspectFill"></image>
 			</view>
 		</view>
 
@@ -122,6 +125,10 @@
 		computed: {
 			hasUnLockCard() {
 				return this.cardImgArr.some(item => item.owned === true)
+			},
+			userAvatar() {
+				const user = useUserStore().userInfo
+				return (user && user.avatar) || '/static/top-nav-icon/hand.png'
 			}
 		},
 		onLoad() {
@@ -316,7 +323,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 22rpx 32rpx 12rpx;
+		padding: 22rpx 28rpx 8rpx;
 	}
 
 	.header-left {
@@ -337,7 +344,7 @@
 
 	.header-right {
 		display: flex;
-		gap: 32rpx;
+		gap: 24rpx;
 		align-items: center;
 	}
 
@@ -348,13 +355,24 @@
 	}
 
 	.bell-img {
-		width: 60rpx;
-		height: 60rpx;
+		width: 54rpx;
+		height: 54rpx;
+	}
+
+	.scan-wrap {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.scan-img {
+		width: 50rpx;
+		height: 50rpx;
 	}
 
 	.avatar-img {
-		width: 64rpx;
-		height: 64rpx;
+		width: 62rpx;
+		height: 62rpx;
 		border-radius: 50%;
 		overflow: hidden;
 	}
@@ -369,15 +387,30 @@
 		border-radius: 50%;
 	}
 
+	.status-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin: 26rpx 28rpx 0;
+	}
+
 	.watch-status {
 		display: flex;
 		align-items: center;
-		gap: 12rpx;
-		margin: 34rpx 32rpx 24rpx;
-		padding: 12rpx 20rpx;
-		background: #F0F3F8	;
+		gap: 10rpx;
+		padding: 10rpx 16rpx;
+		background: #F0F3F8;
 		border-radius: 999rpx;
 		width: fit-content;
+	}
+
+	.weather-orb {
+		width: 58rpx;
+		height: 34rpx;
+		border-radius: 999rpx;
+		background:
+			radial-gradient(circle at 30% 45%, #ffd35c 0 30%, rgba(255, 211, 92, 0) 31%),
+			radial-gradient(circle at 70% 55%, #ff7a45 0 36%, rgba(255, 122, 69, 0) 37%);
 	}
 
 	.watch-icon {
@@ -386,7 +419,7 @@
 	}
 
 	.watch-text {
-		font-size: 28rpx;
+		font-size: 25rpx;
 		color: #333;
 	}
 
