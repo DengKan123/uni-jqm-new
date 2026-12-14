@@ -237,16 +237,18 @@
 				payChannel: '',
 				// 当前设备是否 iOS(非 iOS 不展示 platform=ios 的渠道)
 				isIos: false,
-				// 可用支付方式(后端配置，onShow 时拉取)
-				payOptions: []
+				// 可用支付方式(后端配置，打开支付弹窗时再拉取)
+				payOptions: [],
+				// 商品列表短缓存，先展示上次数据，再后台刷新
+				goodsReqId: 0
 			}
 		},
 		onShow() {
 			this.isIos = uni.getSystemInfoSync().platform === 'ios'
-			this.refreshFavIds()
+			// 优先渲染商品列表；余额和支付方式不再阻塞进入页面
 			this.fetchGoods()
-			this.fetchFlowBalance()
-			this.fetchPayOptions()
+			this.refreshFavIds()
+			if (this.catIndex === 1) this.fetchFlowBalance()
 		},
 		computed: {
 			columns() {
@@ -290,13 +292,23 @@
 			},
 			fetchGoods() {
 				const catIndex = this.catIndex
-				this.loading = true
+				const category = this.tabs[catIndex].category
+				const cacheKey = this.getGoodsCacheKey(category, this.keyword)
+				const cached = this.readGoodsCache(cacheKey)
+				if (cached) {
+					this.list = cached
+					this.loading = false
+				} else {
+					this.list = []
+					this.loading = true
+				}
+				const seq = ++this.goodsReqId
 				getGoodsPage({
-					goodsCategory: this.tabs[catIndex].category,
+					goodsCategory: category,
 					keyword: this.keyword
 				}).then(res => {
-					if (catIndex !== this.catIndex) return
-					this.list = ((res && res.records) || [])
+					if (seq !== this.goodsReqId || catIndex !== this.catIndex) return
+					const rows = ((res && res.records) || [])
 						.filter(g => !g.saleState || g.saleState === 1)
 						.map(g => ({
 							id: g.id,
@@ -305,17 +317,38 @@
 							price: g.price,
 							fav: this.favIds.includes(g.id)
 						}))
+					this.list = rows
+					this.writeGoodsCache(cacheKey, rows)
 					if (catIndex === 1) {
-						// 切换分类后不保留旧选中项
 						this.selectedPkgId = null
 					}
 				}).catch(() => {
-					if (catIndex !== this.catIndex) return
-					this.list = []
+					if (seq !== this.goodsReqId || catIndex !== this.catIndex) return
+					// 请求失败时保留缓存数据，避免页面闪空
+					if (!cached) this.list = []
 				}).then(() => {
-					if (catIndex !== this.catIndex) return
-					this.loading = false
+					if (seq === this.goodsReqId && catIndex === this.catIndex) this.loading = false
 				})
+			},
+			getGoodsCacheKey(category, keyword) {
+				return 'mall_goods_v1:' + category + ':' + (keyword || '')
+			},
+			readGoodsCache(key) {
+				try {
+					const raw = uni.getStorageSync(key)
+					if (!raw) return null
+					const data = typeof raw === 'string' ? JSON.parse(raw) : raw
+					if (!data || !Array.isArray(data.list)) return null
+					if (Date.now() - (data.ts || 0) > 2 * 60 * 1000) return null
+					return data.list
+				} catch (e) {
+					return null
+				}
+			},
+			writeGoodsCache(key, list) {
+				try {
+					uni.setStorageSync(key, JSON.stringify({ ts: Date.now(), list }))
+				} catch (e) {}
 			},
 			switchTab(index) {
 				if (this.catIndex === index) return
@@ -324,6 +357,10 @@
 				if (index === 1) this.fetchFlowBalance()
 			},
 			fetchFlowBalance() {
+				if (!useUserStore().isLogin) {
+					this.flowBalance = 0
+					return
+				}
 				getCurrencyBalance('TOKEN').then(res => {
 					this.flowBalance = Number(res) || 0
 				}).catch(() => {})
@@ -332,11 +369,15 @@
 			refreshFavIds() {
 				if (!useUserStore().isLogin) {
 					this.favIds = []
-					return
+					return Promise.resolve([])
 				}
-				getFavoriteIds().then(ids => {
+				return getFavoriteIds().then(ids => {
 					this.favIds = ids || []
-				}).catch(() => {})
+					this.list.forEach(item => {
+						item.fav = this.favIds.includes(item.id)
+					})
+					return this.favIds
+				}).catch(() => [])
 			},
 			onSearch() {
 				this.fetchGoods()
@@ -382,6 +423,7 @@
 					return
 				}
 				// 打开选择支付方式弹窗
+				if (!this.payOptions.length) this.fetchPayOptions()
 				this.payShow = true
 			},
 			// 关闭弹窗：播放滑出动画后再隐藏
@@ -489,7 +531,13 @@
 				// #endif
 			},
 			onGoodsClick(item) {
-				uni.navigateTo({
+				if (this.catIndex === 2) {
+					uni.redirectTo({
+						url: '/pages/mall/gacha-detail?id=' + item.id + '&name=' + encodeURIComponent(item.name || '神秘盲盒')
+					})
+					return
+				}
+				uni.redirectTo({
 					url: '/pages/mall/goods-detail?id=' + item.id
 				})
 			},
