@@ -120,7 +120,8 @@
 					const host = await getMyLiveHost()
 					this.host = host || {}
 					if (host && (host.applyStatus === 'pending' || host.applyStatus === 'approved')) {
-						uni.redirectTo({ url: '/pages/live/apply-status' })
+						const task = uni.redirectTo({ url: '/pages/live/apply-status' })
+						if (task && typeof task.catch === 'function') task.catch(() => {})
 						return
 					}
 				} catch (e) {}
@@ -161,16 +162,18 @@
 				}
 			},
 			go(path) {
-				uni.navigateTo({
+				const task = uni.navigateTo({
 					url: path,
 					fail: () => uni.showToast({ title: '页面打开失败', icon: 'none' })
 				})
+				if (task && typeof task.catch === 'function') task.catch(() => {})
 			},
 			openAgreement(type) {
-				uni.navigateTo({
+				const task = uni.navigateTo({
 					url: '/pages/live/apply-agreement?type=' + type,
 					fail: () => uni.showToast({ title: '页面打开失败', icon: 'none' })
 				})
+				if (task && typeof task.catch === 'function') task.catch(() => {})
 			},
 			validate() {
 				const d = this.draft
@@ -217,7 +220,8 @@
 					const store = useUserStore()
 					if (store.userInfo) store.setUser({ ...store.userInfo, nickname: this.draft.name.trim() })
 					uni.hideLoading()
-					uni.redirectTo({ url: '/pages/live/apply-status' })
+					const task = uni.redirectTo({ url: '/pages/live/apply-status' })
+					if (task && typeof task.catch === 'function') task.catch(() => {})
 				} catch (e) {
 					uni.hideLoading()
 					uni.showToast({ title: e.message || '提交失败', icon: 'none' })
