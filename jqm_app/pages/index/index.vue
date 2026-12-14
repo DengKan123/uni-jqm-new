@@ -82,6 +82,7 @@
 	} from '@/store/user.js'
 	import { getHomeCards } from '@/api/community.js'
 	import { getMyLiveHost } from '@/api/live.js'
+	import { refreshUserProfile } from '@/utils/userProfile.js'
 
 	export default {
 		components: {
@@ -134,6 +135,7 @@
 			this.loadHostStatus()
 		},
 		onShow() {
+			refreshUserProfile()
 			this.loadHostStatus()
 		},
 		methods: {

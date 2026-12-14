@@ -86,6 +86,7 @@
 	import {
 		useUserStore
 	} from '@/store/user.js'
+	import { refreshUserProfile } from '@/utils/userProfile.js'
 
 	const ROUTES = {
 		video: '/pages/community/video-detail?id=',
@@ -144,6 +145,7 @@
 			}
 		},
 		onShow() {
+			refreshUserProfile()
 			this.fetchMine()
 		},
 		computed: {

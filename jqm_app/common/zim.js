@@ -39,10 +39,11 @@ const utsAdapter = {
 			appSign: ''
 		})
 	},
-	login(instance, userID, userName, token) {
+	login(instance, userID, userName, token, userAvatarUrl) {
 		return instance.login(userID, {
 			token,
 			userName,
+			userAvatarUrl: userAvatarUrl || '',
 			customStatus: '',
 			isOfflineLogin: false
 		})
@@ -152,7 +153,8 @@ export function getZimUser() {
 	if (!user || !user.userID) {
 		user = {
 			userID: 'guest_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-			userName: '我'
+			userName: '我',
+			userAvatarUrl: ''
 		}
 		try {
 			uni.setStorageSync('zim_user', user)
@@ -162,15 +164,44 @@ export function getZimUser() {
 }
 
 /** 允许业务层在登录成功后设置真实身份 */
-export function setZimUser(userID, userName) {
+export function setZimUser(userID, userName, userAvatarUrl) {
 	const user = {
 		userID: String(userID),
-		userName: userName || '我'
+		userName: userName || '我',
+		userAvatarUrl: userAvatarUrl || ''
 	}
 	try {
 		uni.setStorageSync('zim_user', user)
 	} catch (e) {}
 	return user
+}
+
+/**
+ * 个人中心修改资料后同步 ZIM 身份；已登录时直接更新 SDK，未登录时写入本地供下次登录使用。
+ */
+export async function updateZimProfile(userName, userAvatarUrl) {
+	const current = getZimUser()
+	const next = {
+		...current,
+		userName: userName || current.userName || '我',
+		userAvatarUrl: userAvatarUrl || current.userAvatarUrl || ''
+	}
+	try {
+		uni.setStorageSync('zim_user', next)
+	} catch (e) {}
+	if (zim) {
+		try {
+			if (userName && typeof zim.updateUserName === 'function') await zim.updateUserName(next.userName)
+		} catch (e) {
+			console.warn('[zim] update userName failed', e)
+		}
+		try {
+			if (userAvatarUrl && typeof zim.updateUserAvatarUrl === 'function') await zim.updateUserAvatarUrl(next.userAvatarUrl)
+		} catch (e) {
+			console.warn('[zim] update avatar failed', e)
+		}
+	}
+	return next
 }
 
 function pickToken(res) {
@@ -252,7 +283,7 @@ export function ensureZimLogin() {
 			bindEvents(zim)
 		}
 
-		await adapter.login(zim, me.userID, me.userName, token)
+		await adapter.login(zim, me.userID, me.userName, token, me.userAvatarUrl)
 		setStatus('connected')
 		return me
 	})()

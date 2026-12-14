@@ -22,7 +22,7 @@
 		<!-- 表单 -->
 		<view class="form">
 			<text class="label">昵称</text>
-			<input class="ipt" v-model="form.nickname" placeholder="请输入昵称" placeholder-class="ph" />
+			<input class="ipt" v-model="form.nickname" maxlength="16" placeholder="请输入昵称" placeholder-class="ph" />
 
 			<text class="label gap">ID</text>
 			<input class="ipt" v-model="form.username" placeholder="请输入ID" placeholder-class="ph" />
@@ -50,6 +50,8 @@
 	import {
 		request
 	} from '@/utils/request.js'
+	import { uploadCommunityFile } from '@/api/community.js'
+	import { updateZimProfile } from '@/common/zim.js'
 
 	const SVG_CAMERA =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='#000000'/><rect x='5' y='8' width='11' height='8' rx='1.8' fill='#ffffff'/><circle cx='10.5' cy='12' r='2.2' fill='none' stroke='#000000' stroke-width='1.4'/><path d='M17.5 10.5l3.5-2v7l-3.5-2z' fill='#ffffff'/></svg>"
@@ -72,7 +74,7 @@
 				return useUserStore().userInfo
 			},
 			avatar() {
-				return (this.userInfo && this.userInfo.avatar) || '/static/icon/avatar.png'
+				return this.form.avatar || (this.userInfo && this.userInfo.avatar) || '/static/icon/avatar.png'
 			},
 			genderLabel() {
 				return ['未知', '男', '女'][this.form.gender] || '未知'
@@ -81,6 +83,7 @@
 		onLoad() {
 			this.form.nickname = (this.userInfo && this.userInfo.nickname) || ''
 			this.form.username = (this.userInfo && this.userInfo.username) || ''
+			this.form.avatar = (this.userInfo && this.userInfo.avatar) || ''
 			this.form.gender = this.userInfo && this.userInfo.gender != null ? this.userInfo.gender : 0
 			this.loadProfile()
 		},
@@ -101,6 +104,8 @@
 						url: '/user/user_profile/mine'
 					})
 					if (res && res.username) this.form.username = res.username
+					if (res && res.nickname) this.form.nickname = res.nickname
+					if (res && res.avatar) this.form.avatar = res.avatar
 					if (res && res.gender != null) this.form.gender = res.gender
 				} catch (e) {}
 			},
@@ -108,26 +113,42 @@
 				uni.navigateBack()
 			},
 			onChooseAvatar() {
+				if (this.uploadingAvatar) return
 				uni.chooseImage({
 					count: 1,
 					sizeType: ['compressed'],
-					success: (res) => {
+					success: async (res) => {
 						const path = res.tempFilePaths && res.tempFilePaths[0]
 						if (!path) return
-						const userStore = useUserStore()
-						userStore.setUser(Object.assign({}, this.userInfo || {}, {
-							avatar: path
-						}))
+						const previous = this.form.avatar
+						this.form.avatar = path
+						this.uploadingAvatar = true
+						uni.showLoading({ title: '上传中', mask: true })
+						try {
+							const uploaded = await uploadCommunityFile({ filePath: path, type: 'image' })
+							if (!uploaded || !uploaded.url) throw new Error('上传失败')
+							this.form.avatar = uploaded.url
+						} catch (e) {
+							this.form.avatar = previous
+							uni.showToast({ title: e.message || '头像上传失败', icon: 'none' })
+						} finally {
+							this.uploadingAvatar = false
+							uni.hideLoading()
+						}
 					}
 				})
 			},
 			async onSave() {
 				const nickname = this.form.nickname.trim()
-				if (!nickname) {
+				if (nickname.length < 2 || nickname.length > 16) {
 					uni.showToast({
-						title: '请输入昵称',
+						title: '昵称需为2-16个字符',
 						icon: 'none'
 					})
+					return
+				}
+				if (this.uploadingAvatar) {
+					uni.showToast({ title: '头像正在上传，请稍候', icon: 'none' })
 					return
 				}
 				const username = this.form.username.trim()
@@ -143,16 +164,22 @@
 					url: '/user/user_profile/update',
 					data: {
 						username,
+						nickname,
+						avatar: this.form.avatar,
 						gender: this.form.gender
 					}
 				})
-				// 昵称后端暂无接口，仍存本地
+				const avatar = (res && res.avatar) || this.form.avatar
 				const userStore = useUserStore()
 				userStore.setUser(Object.assign({}, this.userInfo || {}, {
-					nickname,
+					nickname: (res && res.nickname) || nickname,
+					avatar,
 					username: (res && res.username) || username,
 					gender: (res && res.gender) != null ? res.gender : this.form.gender
 				}))
+				try {
+					await updateZimProfile((res && res.nickname) || nickname, avatar)
+				} catch (e) {}
 				uni.showToast({
 					title: '保存成功',
 					icon: 'success'

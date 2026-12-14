@@ -91,6 +91,7 @@
 	import { uploadCommunityFile } from '@/api/community.js'
 	import { HOST_TAGS, HOST_TAG_IMAGES, loadDraft, saveDraft, clearDraft } from '@/common/hostApplyDraft.js'
 	import { useUserStore } from '@/store/user.js'
+	import { refreshUserProfile } from '@/utils/userProfile.js'
 
 	export default {
 		data() {
@@ -114,6 +115,7 @@
 		},
 		methods: {
 			async load() {
+				await refreshUserProfile()
 				try {
 					const host = await getMyLiveHost()
 					this.host = host || {}
@@ -124,6 +126,9 @@
 				} catch (e) {}
 				const account = useUserStore().userInfo || {}
 				this.draft = loadDraft(this.host, account.nickname || '', account.avatar || '')
+				// 账号昵称/头像始终优先，避免旧申请草稿覆盖个人中心修改
+				this.draft.name = account.nickname || this.draft.name
+				this.draft.avatar = account.avatar || this.draft.avatar
 				saveDraft(this.draft)
 				this.loaded = true
 			},
