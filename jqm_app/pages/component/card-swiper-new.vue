@@ -483,9 +483,8 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: 70rpx;
-		padding-bottom: 40rpx;
 		overflow: visible !important;
+		margin-bottom: 20rpx;
 	}
 
 	.card-container {
@@ -497,7 +496,7 @@
 		align-items: center;
 		justify-content: center;
 		transform: none !important;
-		margin-bottom: 30rpx;
+		margin-top: 6vh;
 	}
 
 	.card-container .card-item {
@@ -785,7 +784,7 @@
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
-		margin-bottom: 10rpx;
+		margin-top: 6vh;
 	}
 
 	.mini-card-bar {
@@ -828,8 +827,8 @@
 	}
 
 	.mini-card {
-		width: 90rpx;
-		height: 90rpx;
+		width: 78rpx;
+		height: 78rpx;
 		border-radius: 14rpx;
 		overflow: hidden;
 		position: relative;
@@ -838,8 +837,8 @@
 
 	.mini-card.is-active {
 		border: 3rpx solid #fff;
-		width: 110rpx;
-		height: 110rpx;
+		width: 98rpx;
+		height: 98rpx;
 	}
 
 	.mini-card image {
