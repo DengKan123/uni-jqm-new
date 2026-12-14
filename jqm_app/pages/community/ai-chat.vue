@@ -1,6 +1,6 @@
 <template>
 	<view class="page">
-		<image v-if="character" class="page-bg" :src="character.cover" mode="aspectFill"></image>
+		<image class="page-bg" :src="pageBgSrc" mode="aspectFill"></image>
 		<view class="page-shade"></view>
 
 		<view class="status-bar"></view>
@@ -19,15 +19,15 @@
 			</view>
 			<view v-if="character" class="nav-actions">
 				<view class="nav-action" hover-class="hover-dim" @click="onSearch">
-					<view class="search-icon"></view>
+					<image class="nav-icon" src="/static/community/search.svg" mode="aspectFit"></image>
 					<text class="nav-label">搜索</text>
 				</view>
 				<view class="nav-action" hover-class="hover-dim" @click="toggleLike">
-					<text class="nav-heart" :class="{ liked: character.liked }">{{ character.liked ? '♥' : '♡' }}</text>
+					<view class="nav-heart" :class="{ liked: character.liked }"></view>
 					<text class="nav-label">{{ likesText }}</text>
 				</view>
 				<view class="nav-action" hover-class="hover-dim" @click="onHistory">
-					<view class="clock-icon"></view>
+					<image class="nav-icon" src="/static/community/history.svg" mode="aspectFit"></image>
 					<text class="nav-label">历史</text>
 				</view>
 			</view>
@@ -76,6 +76,62 @@
 			<text class="record-text">正在聆听 {{ recordSeconds }}s，松开发送</text>
 		</view>
 
+		<!-- 角色详情弹层：整屏背景同聊天页一样铺满图片 -->
+		<view v-if="profileVisible && character" class="profile-mask" @click="closeProfile">
+			<view class="profile-sheet" @click.stop>
+				<image class="profile-bg" :src="character.cover" mode="aspectFill"></image>
+				<view class="profile-shade"></view>
+				<view class="profile-nav">
+					<view class="profile-back" hover-class="hover-dim" @click="closeProfile">
+						<view class="profile-back-arrow"></view>
+					</view>
+					<view class="profile-more" hover-class="hover-dim" @click="onMore">
+						<view class="profile-dot"></view>
+						<view class="profile-dot"></view>
+						<view class="profile-dot"></view>
+					</view>
+				</view>
+				<scroll-view class="profile-body" scroll-y :show-scrollbar="false">
+					<view class="hero">
+						<view class="hero-line"></view>
+						<text class="hero-name">{{ displayName }}</text>
+						<view class="hero-line"></view>
+					</view>
+					<image class="hero-star" src="/static/community/profile_star_divider.png" mode="scaleToFill"></image>
+
+					<view class="info-row">
+						<image class="info-icon" src="/static/community/icon_author.png" mode="aspectFit"></image>
+						<text class="info-label">原创作者</text>
+						<view class="info-divider"></view>
+						<text class="info-value creator">{{ creatorName }}</text>
+					</view>
+					<view class="info-row">
+						<image class="info-icon" src="/static/community/icon_voice.png" mode="aspectFit"></image>
+						<text class="info-label">角色音色</text>
+						<view class="info-divider"></view>
+						<text class="info-value">{{ character.voice || '暂无音色说明' }}</text>
+					</view>
+					<view class="info-row">
+						<image class="info-icon" src="/static/community/icon_setting.png" mode="aspectFit"></image>
+						<text class="info-label">设定</text>
+						<view class="info-divider"></view>
+						<text class="info-value clamp-4">{{ settingText }}</text>
+					</view>
+					<view class="info-row">
+						<image class="info-icon" src="/static/community/icon_quote.png" mode="aspectFit"></image>
+						<text class="info-label">开场白</text>
+						<view class="info-divider"></view>
+						<text class="info-value clamp-4">{{ character.opening || '暂无开场白' }}</text>
+					</view>
+
+					<view v-if="settingText" class="view-setting" hover-class="hover-dim" @click="goProfilePage">
+						<text class="view-setting-text">查看设定</text>
+						<text class="view-setting-arrow">›</text>
+					</view>
+				</scroll-view>
+			</view>
+		</view>
+
 		<!-- 底部输入 -->
 		<view v-if="character" class="input-bar">
 			<view class="input-pill">
@@ -94,17 +150,10 @@
 					<text class="send-text">发送</text>
 				</view>
 				<view class="round-btn" hover-class="hover-dim" @click="toggleInputMode">
-					<view v-if="inputMode === 'text'" class="mic-icon"></view>
-					<view v-else class="kb-icon">
-						<view class="kb-dots"></view>
-						<view class="kb-bar"></view>
-					</view>
+					<image class="round-icon" src="/static/community/keyboard.svg" mode="aspectFit"></image>
 				</view>
 				<view class="round-btn" hover-class="hover-dim" @click="onAdd">
-					<view class="plus-icon">
-						<view class="plus-h"></view>
-						<view class="plus-v"></view>
-					</view>
+					<image class="round-icon" src="/static/community/add.svg" mode="aspectFit"></image>
 				</view>
 			</view>
 		</view>
@@ -139,6 +188,7 @@
 		getZimUser,
 		ZIM_CONV
 	} from '@/common/zim.js'
+	import * as communityMock from '@/api/mock/community.mock.js'
 
 	/**
 	 * AI 对话页
@@ -150,6 +200,10 @@
 		data() {
 			return {
 				characterId: '',
+				// 页面背景：首页内容元素（卡片）传入的图片，优先于角色 cover
+				bgImage: '',
+				// 角色接口不可用时回退演示角色，消息收发同步走本地 mock
+				useMockChat: false,
 				character: null,
 				messages: [],
 				showPersona: true,
@@ -162,6 +216,7 @@
 				recordStartAt: 0,
 				recordSeconds: 0,
 				recordTimer: null,
+				profileVisible: false,
 				scrollTarget: '',
 				audioCtx: null,
 				androidTts: null,
@@ -180,6 +235,22 @@
 			likesText() {
 				return this.character ? formatCount(this.character.stats.likes) : '0'
 			},
+			pageBgSrc() {
+				if (this.bgImage) return this.bgImage
+				if (this.character && this.character.cover) return this.character.cover
+				return '/static/community/thumb_cover_ai.jpg'
+			},
+			displayName() {
+				const name = (this.character && this.character.name) || ''
+				return name.replace(/[（(].*$/, '').trim() || name
+			},
+			creatorName() {
+				return (this.character && this.character.creator && this.character.creator.name) || '官方'
+			},
+			settingText() {
+				if (!this.character) return ''
+				return this.character.setting || this.character.intro || ''
+			},
 			timeLabel() {
 				const first = this.messages.find(item => item.time)
 				return first ? first.time : ''
@@ -193,6 +264,7 @@
 		},
 		onLoad(options = {}) {
 			this.characterId = String(options.id || options.characterId || '')
+			this.bgImage = decodeURIComponent(String(options.bg || ''))
 			if (!this.characterId) {
 				uni.showToast({
 					title: '缺少角色 ID',
@@ -229,22 +301,50 @@
 						characterId: this.characterId
 					})
 				]).then(res => {
-					const character = res[0] || {}
+					this.applyCharacter(res[0] || {}, res[1] || [])
+				}).catch(err => {
+					// 首页内容元素暂未接入 AI 角色接口：带卡片背景时回退演示角色，保证页面可用
+					if (!this.bgImage) {
+						uni.showToast({
+							title: (err && err.message) || '角色加载失败',
+							icon: 'none'
+						})
+						return
+					}
+					Promise.all([
+						communityMock.fetchAiCharacter({
+							id: 'ai_qiye'
+						}),
+						communityMock.fetchAiMessages({
+							characterId: 'ai_qiye'
+						})
+					]).then(res => {
+						this.useMockChat = true
+						this.applyCharacter(res[0] || {}, res[1] || [])
+					}).catch(() => {
+						uni.showToast({
+							title: '角色加载失败',
+							icon: 'none'
+						})
+					})
+				})
+			},
+			applyCharacter(character, messages) {
+				if (this.bgImage) {
+					// 背景与头像兜底使用内容元素的图片
+					character.cover = this.bgImage
+					if (!character.avatar) character.avatar = this.bgImage
+				} else {
 					if (!character.cover) character.cover = '/static/community/thumb_cover_ai.jpg'
 					if (!character.avatar) character.avatar = '/static/role/role1.png'
-					this.character = character
-					this.messages = res[1] || []
-					this.zimBotId = (this.character && this.character.zimBotId) || ''
-					this.zimMode = (this.character && this.character.zimMode) || 'http'
-					this.initZimChat()
-					this.$nextTick(() => {
-						this.scrollToBottom()
-					})
-				}).catch(err => {
-					uni.showToast({
-						title: (err && err.message) || '角色加载失败',
-						icon: 'none'
-					})
+				}
+				this.character = character
+				this.messages = messages
+				this.zimBotId = (this.character && this.character.zimBotId) || ''
+				this.zimMode = (this.character && this.character.zimMode) || 'http'
+				this.initZimChat()
+				this.$nextTick(() => {
+					this.scrollToBottom()
 				})
 			},
 			initZimChat() {
@@ -458,10 +558,17 @@
 			},
 			sendViaHttp(text) {
 				this.zimAwaitReply = false
-				sendAiMessage({
-					characterId: this.characterId,
-					content: text
-				}).then(reply => {
+				// 回退演示角色时消息走本地 mock，真实角色走后端接口
+				const request = this.useMockChat
+					? communityMock.createAiMessage({
+						characterId: 'ai_qiye',
+						content: text
+					})
+					: sendAiMessage({
+						characterId: this.characterId,
+						content: text
+					})
+				request.then(reply => {
 					if (reply) {
 						this.messages.push(reply)
 						this.playReply(reply)
@@ -587,8 +694,28 @@
 				this.playReply(message)
 			},
 			openProfile() {
+				this.profileVisible = true
+			},
+			closeProfile() {
+				this.profileVisible = false
+			},
+			goProfilePage() {
+				// 查看设定：进入完整角色介绍页；回退演示角色时用演示角色 id
+				const id = this.useMockChat ? 'ai_qiye' : this.characterId
+				this.profileVisible = false
 				uni.navigateTo({
-					url: '/pages/community/ai-profile?id=' + encodeURIComponent(this.characterId)
+					url: '/pages/community/ai-profile?id=' + encodeURIComponent(id)
+				})
+			},
+			onMore() {
+				uni.showActionSheet({
+					itemList: ['分享角色', '举报'],
+					success: () => {
+						uni.showToast({
+							title: '功能开发中',
+							icon: 'none'
+						})
+					}
 				})
 			},
 			goCall() {
@@ -771,77 +898,22 @@
 		color: rgba(255, 255, 255, 0.6);
 	}
 
+	.nav-icon {
+		width: 34rpx;
+		height: 34rpx;
+	}
+
+	/* 心形用 mask 着色：默认白色，点赞后变红 */
 	.nav-heart {
-		font-size: 38rpx;
-		line-height: 1;
-		color: #ffffff;
+		width: 38rpx;
+		height: 32rpx;
+		background-color: #ffffff;
+		-webkit-mask: url('/static/community/like.svg') no-repeat center / contain;
+		mask: url('/static/community/like.svg') no-repeat center / contain;
 	}
 
 	.nav-heart.liked {
-		color: #ff3b5c;
-	}
-
-	.search-icon {
-		position: relative;
-		width: 34rpx;
-		height: 34rpx;
-	}
-
-	.search-icon::before {
-		content: '';
-		position: absolute;
-		left: 2rpx;
-		top: 2rpx;
-		width: 22rpx;
-		height: 22rpx;
-		border: 3rpx solid #ffffff;
-		border-radius: 50%;
-		box-sizing: border-box;
-	}
-
-	.search-icon::after {
-		content: '';
-		position: absolute;
-		right: 1rpx;
-		bottom: 4rpx;
-		width: 12rpx;
-		height: 3rpx;
-		border-radius: 2rpx;
-		background: #ffffff;
-		transform: rotate(45deg);
-	}
-
-	.clock-icon {
-		position: relative;
-		width: 34rpx;
-		height: 34rpx;
-		border: 3rpx solid #ffffff;
-		border-radius: 50%;
-		box-sizing: border-box;
-	}
-
-	.clock-icon::before {
-		content: '';
-		position: absolute;
-		left: 50%;
-		top: 7rpx;
-		width: 3rpx;
-		height: 9rpx;
-		margin-left: -1.5rpx;
-		border-radius: 2rpx;
-		background: #ffffff;
-	}
-
-	.clock-icon::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 8rpx;
-		height: 3rpx;
-		border-radius: 2rpx;
-		background: #ffffff;
-		transform: translateY(-50%);
+		background-color: #ff3b5c;
 	}
 
 	.ai-mark {
@@ -1138,6 +1210,10 @@
 		height: 88rpx;
 		font-size: 26rpx;
 		color: #ffffff;
+		/* 去掉 input 默认白色底，避免在玻璃胶囊里发白突兀 */
+		background-color: transparent;
+		border: none;
+		outline: none;
 	}
 
 	.chat-ph {
@@ -1172,91 +1248,223 @@
 
 	.round-btn {
 		flex-shrink: 0;
-		width: 60rpx;
-		height: 60rpx;
+		width: 44rpx;
+		height: 44rpx;
 		margin-left: 12rpx;
-		border-radius: 50%;
-		background: #ffffff;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 	}
 
-	.kb-icon {
-		position: relative;
-		width: 34rpx;
-		height: 26rpx;
-		border: 2rpx solid #111111;
-		border-radius: 4rpx;
-		box-sizing: border-box;
+	.round-icon {
+		width: 44rpx;
+		height: 44rpx;
 	}
 
-	.kb-dots {
-		position: absolute;
-		left: 5rpx;
-		top: 5rpx;
-		width: 3rpx;
-		height: 3rpx;
-		border-radius: 1rpx;
-		background: #111111;
-		box-shadow: 7rpx 0 0 #111111, 14rpx 0 0 #111111, 7rpx 6rpx 0 #111111, 14rpx 6rpx 0 #111111;
+	/* ---------- 角色详情弹层 ---------- */
+	.profile-mask {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		z-index: 40;
+		background: rgba(2, 5, 10, 0.6);
 	}
 
-	.kb-bar {
-		position: absolute;
-		left: 6rpx;
-		right: 6rpx;
-		bottom: 4rpx;
-		height: 3rpx;
-		border-radius: 2rpx;
-		background: #111111;
-	}
-
-	.mic-icon {
-		position: relative;
-		width: 14rpx;
-		height: 22rpx;
-		border-radius: 8rpx;
-		background: #111111;
-	}
-
-	.mic-icon::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		bottom: -10rpx;
-		width: 22rpx;
-		height: 12rpx;
-		margin-left: -11rpx;
-		border: 3rpx solid #111111;
-		border-top: none;
-		border-radius: 0 0 12rpx 12rpx;
-	}
-
-	.plus-icon {
-		position: relative;
-		width: 26rpx;
-		height: 26rpx;
-	}
-
-	.plus-h {
+	.profile-sheet {
 		position: absolute;
 		left: 0;
-		top: 11rpx;
-		width: 26rpx;
-		height: 4rpx;
-		border-radius: 2rpx;
-		background: #111111;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		background: #0a0e15;
+		overflow: hidden;
+		animation: profile-sheet-in 0.28s ease-out;
 	}
 
-	.plus-v {
+	@keyframes profile-sheet-in {
+		from {
+			opacity: 0;
+			transform: translateY(60rpx);
+		}
+
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	.profile-bg {
 		position: absolute;
-		left: 11rpx;
+		left: 0;
 		top: 0;
-		width: 4rpx;
-		height: 26rpx;
-		border-radius: 2rpx;
-		background: #111111;
+		width: 100%;
+		height: 100%;
+		z-index: 0;
+	}
+
+	/* 遮罩与聊天页背景同款：上下压暗、中部透出图片 */
+	.profile-shade {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		z-index: 1;
+		background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 22%, rgba(0, 0, 0, 0.08) 45%, rgba(5, 5, 7, 0.72) 88%, #050507 100%);
+	}
+
+	.profile-nav {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		z-index: 3;
+		height: calc(var(--status-bar-height, 0px) + 96rpx);
+		padding: var(--status-bar-height, 0) 32rpx 0;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.profile-back {
+		width: 60rpx;
+		height: 60rpx;
+		display: flex;
+		align-items: center;
+	}
+
+	.profile-back-arrow {
+		width: 20rpx;
+		height: 20rpx;
+		border-left: 3rpx solid rgba(255, 255, 255, 0.86);
+		border-bottom: 3rpx solid rgba(255, 255, 255, 0.86);
+		transform: rotate(45deg);
+	}
+
+	.profile-more {
+		display: flex;
+		align-items: center;
+		height: 60rpx;
+	}
+
+	.profile-dot {
+		width: 7rpx;
+		height: 7rpx;
+		margin: 0 3rpx;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.8);
+	}
+
+	.profile-body {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 48vh;
+		bottom: 0;
+		z-index: 2;
+		box-sizing: border-box;
+		padding: 0 40rpx calc(50rpx + env(safe-area-inset-bottom));
+	}
+
+	.hero {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.hero-line {
+		width: 90rpx;
+		height: 1px;
+		background: rgba(255, 255, 255, 0.45);
+	}
+
+	.hero-name {
+		margin: 0 24rpx;
+		font-size: 52rpx;
+		line-height: 1.1;
+		font-weight: 500;
+		letter-spacing: 6rpx;
+		color: #f5f8ff;
+	}
+
+	.hero-star {
+		display: block;
+		width: 600rpx;
+		height: 30rpx;
+		margin: 0 auto;
+		opacity: 0.9;
+	}
+
+	.info-row {
+		display: flex;
+		align-items: flex-start;
+		margin-top: 26rpx;
+	}
+
+	.info-icon {
+		width: 28rpx;
+		height: 30rpx;
+		margin-top: 8rpx;
+		opacity: 0.92;
+	}
+
+	.info-label {
+		width: 148rpx;
+		margin-left: 14rpx;
+		font-size: 24rpx;
+		line-height: 40rpx;
+		color: rgba(255, 255, 255, 0.72);
+	}
+
+	.info-divider {
+		width: 1px;
+		height: 30rpx;
+		margin: 5rpx 22rpx 0 0;
+		background: rgba(255, 255, 255, 0.28);
+	}
+
+	.info-value {
+		flex: 1;
+		font-size: 24rpx;
+		line-height: 40rpx;
+		color: rgba(255, 255, 255, 0.94);
+		word-break: break-all;
+	}
+
+	.creator {
+		color: #ffffff;
+	}
+
+	.clamp-4 {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-line-clamp: 4;
+		-webkit-box-orient: vertical;
+		max-height: 160rpx;
+	}
+
+	.view-setting {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-top: 40rpx;
+		padding: 16rpx 0;
+	}
+
+	.view-setting-text {
+		font-size: 24rpx;
+		letter-spacing: 2rpx;
+		color: rgba(255, 255, 255, 0.92);
+	}
+
+	.view-setting-arrow {
+		margin-left: 10rpx;
+		font-size: 30rpx;
+		line-height: 30rpx;
+		color: rgba(255, 255, 255, 0.8);
 	}
 
 	.hover-dim {

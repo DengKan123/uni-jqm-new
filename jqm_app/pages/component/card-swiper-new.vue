@@ -81,6 +81,10 @@
 </template>
 
 <script>
+	// 开盖后点击内容元素的跳转页（暂定统一进入 AI 聊天对话页）
+	// 原数字人页入口：APP-PLUS 为 /pages/my-igital-human/my-igital-human，其他端为 /pages/web-human/web-human
+	const OPEN_CHAT_URL = '/pages/community/ai-chat'
+
 	export default {
 		props: {
 			imgList: {
@@ -102,10 +106,6 @@
 			}
 		},
 		data() {
-			let jumpUrl = "/pages/web-human/web-human"
-			// #ifdef APP-PLUS
-			jumpUrl = "/pages/my-igital-human/my-igital-human"
-			// #endif
 			return {
 				allList: [],
 				bigList: [],
@@ -126,7 +126,6 @@
 				speedThreshold: 0.75,
 				speedYThreshold: 0.22,
 				downThreshold: 120,
-				jumpUrl,
 				isTabPage: false,
 				selectCardIndex: 0,
 				activeCardId: '',
@@ -359,10 +358,10 @@
 				// 合盖倒放中不接受点击，避免动画状态冲突
 				if (this.closingCardId) return
 
-				// 开盖动效已结束、卡片定格：再次点击进入数字人页面
+				// 开盖动效已结束、卡片定格：再次点击进入 AI 聊天对话页
 				if (this.openingCardId === item.id) {
 					if (this.opening) return
-					this.enterWebHuman()
+					this.enterAiChat()
 					return
 				}
 
@@ -377,11 +376,17 @@
 					this.opening = false
 				}, this.openDuration);
 			},
-			enterWebHuman() {
+			enterAiChat() {
 				if (this.navigating) return
+				// 背景使用内容元素（卡片）的图片，角色 ID 暂用卡片 id
+				const card = this.bigList.find(c => c.id === this.openingCardId) ||
+					this.renderList.find(c => c.id === this.openingCardId) || {}
+				const url = OPEN_CHAT_URL +
+					'?id=' + encodeURIComponent(card.id || '') +
+					'&bg=' + encodeURIComponent(card.src || '')
 				this.navigating = true
 				uni.navigateTo({
-					url: this.jumpUrl,
+					url,
 					success: () => {
 						// 进入成功后再复位，避免跳转瞬间盖子闪回
 						this.openingCardId = null
