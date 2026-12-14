@@ -198,7 +198,7 @@
 						id: c.id,
 						goodsId: c.goodsId,
 						name: c.goodsName,
-						cover: c.coverUrl || '/static/sq/1.png',
+						cover: c.coverUrl,
 						price: c.price,
 						quantity: c.quantity || 1,
 						checked: false,
@@ -216,7 +216,7 @@
 						id: f.id,
 						goodsId: f.goodsId,
 						name: f.goodsName,
-						cover: f.coverUrl || '/static/sq/1.png',
+						cover: f.coverUrl,
 						price: f.price
 					}))
 				}).catch(() => {

@@ -214,6 +214,15 @@
 			}
 		},
 		{
+			"path": "pages/mall/confirm-order",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f6f8",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/mall/cart-favorites",
 			"style": {
 				"navigationBarTitleText": "",
@@ -247,6 +256,17 @@
 				"navigationStyle": "custom",
 				"backgroundColor": "#f5f6f8",
 				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/service",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f6f8",
+				"navigationBarTextStyle": "black",
+				"disableScroll": true,
+				"softinputMode": "adjustResize"
 			}
 		},
 		{

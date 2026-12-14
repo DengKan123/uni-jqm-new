@@ -1,11 +1,12 @@
 <template>
-	<view class="card-wrap" :class="{ 'has-opened': !!openingCardId }">
+	<view class="card-wrap" :class="{ 'has-opened': !!openingCardId || !!closingCardId }" @click="onBlankTap">
 		<view class="card-container" :class="{ 'is-scrubbing': scrubbing, 'is-opening': opening, 'is-collapsed': bigCardHidden, 'is-empty': emptyBig }">
 			<view v-for="item in renderList" :key="item.renderKey" class="card-item" :class="{
 					'is-flying': flyingId === item.id,
 					'is-opening-card': openingCardId === item.id,
-					'is-dim': !!openingCardId && openingCardId !== item.id,
-					'is-restoring': restoringCardId === item.id
+					'is-dim': (!!openingCardId || !!closingCardId) && openingCardId !== item.id && closingCardId !== item.id,
+					'is-restoring': restoringCardId === item.id,
+					'is-closing': closingCardId === item.id
 				}" :style="getCardStyle(item)" @touchstart.stop="handleTouchStart"
 				@touchmove.stop.prevent="handleTouchMove" @touchend.stop="handleTouchEnd"
 				@touchcancel.stop="handleTouchEnd" @mousedown.stop="handleTouchStart"
@@ -51,13 +52,13 @@
 			</view>
 		</view>
 
-		<view class="stash-bar">
+		<view class="stash-bar" :class="{ 'is-glass': !!openingCardId }">
 			<view class="stash-left" @click.stop="toggleMiniBar">
 				<view class="stash-stack">
 					<view v-for="(item, idx) in originFirstThree" :key="'stack_' + item.id" class="stash-stack-card"
 						:style="{
-							zIndex: originFirstThree.length - idx,
-							transform: `translateX(${idx * 10}rpx)`
+							zIndex: idx + 1,
+							transform: `translate(${idx * 10}rpx, ${idx * -10}rpx)`
 						}">
 						<image :src="item.src" mode="aspectFill"></image>
 						<view class="stash-stack-lock" v-if="!item.owned">🔒</view>
@@ -65,7 +66,7 @@
 				</view>
 				<view class="stash-info">
 					<text class="stash-name">卡堆</text>
-					<text class="stash-count">{{ ownedTotalCount }} 张</text>
+					<text class="stash-count"><text class="stash-count-num">{{ ownedTotalCount }}</text> 张</text>
 				</view>
 			</view>
 			<view class="stash-arrow" @click.stop="onArrowTap">
@@ -96,7 +97,8 @@
 			},
 			openDuration: {
 				type: Number,
-				default: 1400
+				// 与开盖动画总时长对齐：盖子消失 1064ms + 内容放大 900ms ≈ 1950ms
+				default: 2000
 			}
 		},
 		data() {
@@ -108,12 +110,13 @@
 				allList: [],
 				bigList: [],
 				pos: 0,
-				showMiniBar: false,
+				showMiniBar: true,
 				bigCardHidden: false,
 				emptyBig: false,
 				touchStartX: 0,
 				touchStartY: 0,
 				touchStartTime: 0,
+				touchActive: false,
 				dragStartPos: 0,
 				scrubbing: false,
 				isAnimating: false,
@@ -134,7 +137,10 @@
 				opening: false,
 				openingCardId: null,
 				openTimer: null,
-				navigating: false
+				closingCardId: '',
+				closeTimer: null,
+				navigating: false,
+				openBgSrc: ''
 			}
 		},
 		computed: {
@@ -179,6 +185,12 @@
 			}
 		},
 		watch: {
+			openingCardId() {
+				this.emitOpenBg()
+			},
+			closingCardId() {
+				this.emitOpenBg()
+			},
 			focusCardIdx(newVal) {
 				this.selectCardIndex = newVal
 				const card = this.bigList[newVal]
@@ -197,6 +209,7 @@
 		beforeUnmount() {
 			this.clearSnapTimer();
 			this.clearOpenTimer();
+			this.clearCloseTimer();
 		},
 		methods: {
 			clearSnapTimer() {
@@ -211,6 +224,33 @@
 					this.openTimer = null;
 				}
 			},
+			clearCloseTimer() {
+				if (this.closeTimer) {
+					clearTimeout(this.closeTimer);
+					this.closeTimer = null;
+				}
+			},
+			emitOpenBg() {
+				// 开盖或合盖倒放期间保持模糊背景，全部结束后再还原
+				this.$emit('open-bg', (this.openingCardId || this.closingCardId) ? this.openBgSrc : '')
+			},
+			closeOpeningCard() {
+				if (!this.openingCardId || this.closingCardId) return
+				this.opening = false
+				this.clearOpenTimer()
+				this.closingCardId = this.openingCardId
+				this.openingCardId = null
+				this.clearCloseTimer()
+				// 倒放总时长与 CSS 合盖动画对齐：元素缩回 850ms → 底座淡入 → 盖子 450ms 后合上，共 1250ms
+				this.closeTimer = setTimeout(() => {
+					this.closingCardId = ''
+					this.closeTimer = null
+				}, 1250)
+			},
+			onBlankTap() {
+				// 点击卡片之外的空白区域取消选择，倒放合盖（卡片自身点击已 stop 冒泡不会进入这里）
+				this.closeOpeningCard()
+			},
 			toggleMiniBar() {
 				if (this.opening) return
 				this.showMiniBar = !this.showMiniBar
@@ -219,9 +259,11 @@
 				}
 			},
 			onArrowTap() {
-				// 开卡动画残留状态清理，箭头始终可操作
-				this.opening = false
-				this.openingCardId = null
+				// 开盖/合盖期间箭头点击只做倒放合盖，不收起卡片
+				if (this.openingCardId || this.closingCardId) {
+					this.closeOpeningCard()
+					return
+				}
 				if (this.bigCardHidden || this.renderList.length === 0 || this.bigList.length === 0) {
 					// 从完整 allList 恢复所有大卡片
 					this.bigList = JSON.parse(JSON.stringify(this.allList))
@@ -236,11 +278,15 @@
 			},
 			selectCardFromList(item) {
 				// 小卡片点击始终允许，并重新播放大卡片开卡动画
-				this.opening = false
-				this.openingCardId = null
-				this.clearOpenTimer()
 				const picked = typeof item === 'object' ? item : this.allList[item]
 				if (!picked) return
+				// 若该卡正处于合盖倒放中，先打断倒放再重新开盖
+				if (this.closingCardId === picked.id) {
+					this.closingCardId = ''
+					this.clearCloseTimer()
+				}
+				this.closeOpeningCard()
+				this.clearOpenTimer()
 				let bigIndex = this.bigList.findIndex(card => card.id === picked.id)
 				let restored = false
 				if (bigIndex < 0) {
@@ -289,6 +335,7 @@
 			init() {
 				this.clearSnapTimer();
 				this.clearOpenTimer();
+				this.clearCloseTimer();
 				this.allList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.bigList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.activeCardId = this.allList[0] ? this.allList[0].id : ''
@@ -298,15 +345,19 @@
 				this.flyingId = null
 				this.deleteOffset = 0
 				this.scrubbing = false
+				this.touchActive = false
 				this.isAnimating = false
-				this.showMiniBar = false
+				this.showMiniBar = true
 				this.selectCardIndex = 0
 				this.opening = false
 				this.openingCardId = null
+				this.closingCardId = ''
 				this.emptyBig = false
 			},
 			onCardClick(item) {
 				if (item.absIdx !== this.focusCardIdx) return
+				// 合盖倒放中不接受点击，避免动画状态冲突
+				if (this.closingCardId) return
 
 				// 开盖动效已结束、卡片定格：再次点击进入数字人页面
 				if (this.openingCardId === item.id) {
@@ -319,6 +370,7 @@
 
 				this.opening = true
 				this.openingCardId = item.id
+				this.openBgSrc = item.src
 				this.clearOpenTimer()
 				// 动画结束后只解除交互锁，保留 openingCardId 使画面定格在放大后的状态
 				this.openTimer = setTimeout(() => {
@@ -372,7 +424,8 @@
 				const sign = r < 0 ? -1 : 1
 
 				const x = sign * ((this.baseCardWidth - 20) * Math.min(ar, 1) + 119 * Math.max(ar - 1, 0))
-				const offsetY = ar * 22
+				// 两侧卡片与主卡垂直居中对齐，不再逐级下移
+				const offsetY = 0
 				const scale = Math.max(1 - 0.12 * Math.min(ar, 1) - 0.06 * Math.max(ar - 1, 0), 0.65)
 				const z = 1000 - Math.round(ar * 100)
 
@@ -390,6 +443,8 @@
 			},
 			handleTouchStart(e) {
 				if (this.flyingId) return
+				// 合盖倒放中锁定交互，动画结束后才能滚动查看其他元素
+				if (this.closingCardId) return
 				const point = this.pointOf(e)
 				if (!point) return
 				this.clearSnapTimer()
@@ -399,20 +454,25 @@
 				this.touchStartX = x
 				this.touchStartY = y
 				this.touchStartTime = Date.now()
+				this.touchActive = true
 				this.dragStartPos = this.pos
 				this.scrubbing = true
 			},
 			handleTouchMove(e) {
 				if (this.flyingId) return
+				// 鼠标未按下时移动（悬停）不触发拖动
+				if (!this.touchActive) return
+				// 合盖倒放中不允许滚动查看其他元素
+				if (this.closingCardId) return
 				const point = this.pointOf(e)
 				const x = point.x
 				const y = point.y
 				const dx = x - this.touchStartX
 				if (Math.abs(x - this.touchStartX) >= Math.abs(y - this.touchStartY)) {
-					// 拖动卡片时才收起开盖定格，轻点保留给「进入数字人」
+					// 开盖状态下拖动：只倒放合盖动画，不滚动，动画结束后重新拖动才能切换
 					if (this.openingCardId) {
-						this.openingCardId = null
-						this.opening = false
+						this.closeOpeningCard()
+						return
 					}
 					let p = this.dragStartPos + -dx / this.unitPx
 					p = Math.max(0, Math.min(this.totalLen - 1, p))
@@ -421,6 +481,16 @@
 			},
 			handleTouchEnd(e) {
 				if (this.flyingId) return
+				// 无按下状态的 mouseleave/悬停结束不触发滑动逻辑
+				if (!this.touchActive) {
+					this.scrubbing = false
+					return
+				}
+				this.touchActive = false
+				if (this.closingCardId) {
+					this.scrubbing = false
+					return
+				}
 				this.scrubbing = false
 				const point = this.pointOf(e)
 				const x = point.x
@@ -440,6 +510,11 @@
 				}
 				this.animateTo(this.focusCardIdx);
 				if (dy > this.downThreshold || (dy > 60 && speedY > this.speedYThreshold)) {
+					// 开盖状态下下滑视为取消选择，倒放合盖而不是把卡片飞走
+					if (this.openingCardId) {
+						this.closeOpeningCard()
+						return
+					}
 					this.playFlyAwayAnim();
 				}
 			},
@@ -510,14 +585,13 @@
 		transition: opacity 500ms ease;
 	}
 
-	/* 开盖放大期间，下方迷你卡条与卡堆栏缓慢淡出 */
+	/* 开盖放大期间，下方迷你卡条淡出；卡堆容器保留展示 */
 	.mini-card-bar-wrap,
 	.stash-bar {
 		transition: opacity 500ms ease;
 	}
 
-	.card-wrap.has-opened .mini-card-bar-wrap,
-	.card-wrap.has-opened .stash-bar {
+	.card-wrap.has-opened .mini-card-bar-wrap {
 		opacity: 0;
 		pointer-events: none;
 	}
@@ -577,11 +651,39 @@
 	}
 
 	/*
-	 * 开盖时内容图缓慢放大：盖子完全打开（lidOpen 的 45% ≈ 1260ms）后才开始
-	 * 延迟 1260ms，用剩余的 1540ms 完成放大
+	 * 开盖时内容图缓慢放大：等壳子（盖子）完全消失（lidOpen 1400ms 的 76% ≈ 1064ms）
+	 * 后才开始放大，延迟 1050ms，用 900ms 完成放大
 	 */
 	.card-inner.is-open .card-img {
-		animation: imgZoom 900ms cubic-bezier(0.3, 0.5, 0.35, 1) 600ms forwards;
+		animation: imgZoom 900ms cubic-bezier(0.3, 0.5, 0.35, 1) 1050ms forwards;
+		/* 开盖后的元素：圆角 + 投影（光泽由 .card-inner.is-open::after 的渐变描边环提供） */
+		border-radius: 40rpx;
+		box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.16);
+	}
+
+	/*
+	 * 开盖后元素的毛玻璃描边环：垫在图片下方、四周比图片大 12rpx，
+	 * 图片盖住中间后只露出一条连续的渐变边框，四角自然衔接无断口
+	 */
+	.card-inner.is-open::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 524rpx;
+		height: 614rpx;
+		transform: translate(calc(-50% + 20rpx), -50%);
+		border-radius: 52rpx;
+		/* 左上高光 → 中段暗 → 右下次高光，模拟玻璃反光带 */
+		background: linear-gradient(135deg,
+				rgba(255, 255, 255, 0.75) 0%,
+				rgba(255, 255, 255, 0.15) 28%,
+				rgba(255, 255, 255, 0.05) 50%,
+				rgba(255, 255, 255, 0.3) 78%,
+				rgba(255, 255, 255, 0.55) 100%);
+		pointer-events: none;
+		z-index: 1;
+		animation: imgZoom 900ms cubic-bezier(0.3, 0.5, 0.35, 1) 1050ms forwards;
 	}
 
 	@keyframes imgZoom {
@@ -592,28 +694,21 @@
 		100% {
 			/*
 			 * 500rpx × 1.34 = 670rpx，屏宽 750rpx，两侧各留 40rpx 间隙。
-			 * 源图内容偏右，放大后视觉右边隙偏小，这里在终态向左补偿 40rpx 拉平两侧间隙
+			 * 源图内容偏右，放大后视觉右边隙偏小，这里在终态向左补偿 40rpx 拉平两侧间隙，
+			 * 终态整体下移 40rpx，让选中的元素略微偏下
 			 */
-			transform: translate(-50%, -50%) scale(1.2);
+			transform: translate(-50%, calc(-50% + 40rpx)) scale(1.2);
 		}
 	}
 
-	/* 盖子完全打开后底座才开始渐隐 */
+	/* 底座与盖子同步消失：跟随 lidOpen 57%→76% 的淡出区间（798-1064ms） */
 	.card-inner.is-open .card-base {
-		animation: baseHide 900ms ease-out 600ms forwards;
+		animation: baseHide 280ms ease-out 790ms forwards;
 	}
 
 	@keyframes baseHide {
 		0% {
 			opacity: 1;
-		}
-
-		30% {
-			opacity: 1;
-		}
-
-		85% {
-			opacity: 0;
 		}
 
 		100% {
@@ -706,38 +801,39 @@
 	 */
 	@keyframes lidOpen {
 		0% {
-			transform: rotateY(0deg);
+			transform: translateX(0rpx) rotateY(0deg);
 			opacity: 1;
 			animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.5);
 		}
 
 		10% {
-			transform: rotateY(-12deg);
+			transform: translateX(0rpx) rotateY(-12deg);
 			animation-timing-function: linear;
 		}
 
 		30% {
-			transform: rotateY(-102deg);
+			transform: translateX(8rpx) rotateY(-102deg);
 			animation-timing-function: cubic-bezier(0.15, 0.55, 0.35, 1);
 		}
 
 		45% {
-			transform: rotateY(-160deg);
+			/* 翻转的同时整体右移，让翻过去的壳子左缘与底座盒子的左缘闭合 */
+			transform: translateX(20rpx) rotateY(-160deg);
 			opacity: 1;
 		}
 
 		57% {
-			transform: rotateY(-160deg);
+			transform: translateX(20rpx) rotateY(-160deg);
 			opacity: 1;
 		}
 
 		76% {
-			transform: rotateY(-160deg);
+			transform: translateX(20rpx) rotateY(-160deg);
 			opacity: 0;
 		}
 
 		100% {
-			transform: rotateY(-160deg);
+			transform: translateX(20rpx) rotateY(-160deg);
 			opacity: 0;
 		}
 	}
@@ -779,7 +875,7 @@
 
 	.mini-card-bar-wrap {
 		width: 100%;
-		height: 180rpx;
+		height: 140rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -789,7 +885,7 @@
 
 	.mini-card-bar {
 		width: 60%;
-		height: 120rpx;
+		height: 92rpx;
 		position: relative;
 		overflow: hidden;
 	}
@@ -798,19 +894,25 @@
 		position: absolute;
 		top: 0;
 		bottom: 0;
-		width: 35rpx;
-		z-index: 2;
+		width: 110rpx;
+		z-index: 3;
 		pointer-events: none;
 	}
 
 	.fade-left {
 		left: 0;
-		background: linear-gradient(to right, #f5f5f5, transparent);
+		background: linear-gradient(to right,
+				#f7f7f7 0%,
+				rgba(247, 247, 247, 0.85) 30%,
+				rgba(247, 247, 247, 0) 100%);
 	}
 
 	.fade-right {
 		right: 0;
-		background: linear-gradient(to left, #f5f5f5, transparent);
+		background: linear-gradient(to left,
+				#f7f7f7 0%,
+				rgba(247, 247, 247, 0.85) 30%,
+				rgba(247, 247, 247, 0) 100%);
 	}
 
 	.mini-scroll {
@@ -820,25 +922,27 @@
 
 	.mini-inner {
 		display: flex;
-		gap: 16rpx;
-		align-items: center;
+		gap: 14rpx;
+		align-items: flex-end;
 		height: 100%;
 		padding: 0 24rpx;
+		box-sizing: border-box;
 	}
 
 	.mini-card {
-		width: 78rpx;
-		height: 78rpx;
-		border-radius: 14rpx;
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: 12rpx;
 		overflow: hidden;
 		position: relative;
 		flex-shrink: 0;
+		transition: width 0.25s ease, height 0.25s ease;
 	}
 
 	.mini-card.is-active {
 		border: 3rpx solid #fff;
-		width: 98rpx;
-		height: 98rpx;
+		width: 84rpx;
+		height: 84rpx;
 	}
 
 	.mini-card image {
@@ -861,41 +965,77 @@
 	}
 
 	.stash-bar {
+		position: relative;
 		width: 60%;
-		height: 110rpx;
+		height: 112rpx;
+		/* 默认纯黑，开盖选中时底色淡出为透明，由 ::before 玻璃层接管 */
 		background: #000;
 		border-radius: 30rpx;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0 24rpx;
+		padding: 0 20rpx 0 0;
 		box-sizing: border-box;
 		z-index: 10;
+		margin-top: 60rpx;
+		transition: background-color 1400ms ease;
+	}
+
+	/* 选中时底色必须透明，否则玻璃层透出的仍是黑色底色 */
+	.stash-bar.is-glass {
+		background-color: rgba(0, 0, 0, 0);
+	}
+
+	/* 白色高透玻璃层：开盖选中时淡入，取消选择后淡出 */
+	.stash-bar::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		border-radius: 30rpx;
+		background: linear-gradient(120deg,
+				rgba(255, 255, 255, 0.3) 0%,
+				rgba(255, 255, 255, 0.14) 45%,
+				rgba(255, 255, 255, 0.24) 100%);
+		border: 1rpx solid rgba(255, 255, 255, 0.45);
+		box-shadow:
+			inset 0 1rpx 0 rgba(255, 255, 255, 0.55),
+			inset 0 -1rpx 0 rgba(255, 255, 255, 0.18);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 1400ms ease;
+	}
+
+	.stash-bar.is-glass::before {
+		opacity: 1;
 	}
 
 	.stash-left {
 		display: flex;
 		align-items: center;
-		gap: 20rpx;
+		gap: 30rpx;
 	}
 
 	.stash-stack {
 		position: relative;
-		width: 72rpx;
-		height: 64rpx;
+		width: 108rpx;
+		height: 112rpx;
 		flex-shrink: 0;
 	}
 
 	.stash-stack-card {
 		position: absolute;
-		left: 0;
-		top: 0;
-		width: 52rpx;
-		height: 64rpx;
+		left: 12rpx;
+		bottom: 12rpx;
+		width: 80rpx;
+		height: 88rpx;
 		border-radius: 12rpx;
 		overflow: hidden;
 		background: #222;
 		border: 1rpx solid rgba(255, 255, 255, 0.25);
+		box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.4);
 	}
 
 	.stash-stack-card image {
@@ -917,23 +1057,33 @@
 	.stash-info {
 		display: flex;
 		flex-direction: column;
+		gap: 10rpx;
 	}
 
 	.stash-name {
 		color: #fff;
-		font-size: 28rpx;
+		font-size: 20rpx;
+		line-height: 26rpx;
 	}
 
 	.stash-count {
-		color: #aaa;
-		font-size: 24rpx;
+		color: rgba(255, 255, 255, 0.85);
+		font-size: 18rpx;
+		line-height: 24rpx;
+	}
+
+	.stash-count-num {
+		color: #fff;
+		font-size: 28rpx;
+		font-weight: 400;
+		line-height: 24rpx;
+		vertical-align: -2rpx;
 	}
 
 	.stash-arrow {
 		width: 48rpx;
 		height: 48rpx;
 		border-radius: 50%;
-		background: rgba(255, 255, 255, 0.12);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -1033,6 +1183,108 @@
 		45% { opacity: 1; transform: perspective(900rpx) rotateY(10deg) scale(1.03); }
 		72% { transform: perspective(900rpx) rotateY(-4deg) scale(0.995); }
 		100% { opacity: 1; transform: perspective(900rpx) rotateY(0deg) scale(1); }
+	}
+
+	/*
+	 * 取消选择：开盖动画倒放，像把元素放回盒子里
+	 * 顺序：底座最先淡入（0-480ms）接住元素 → 元素从放大终态缩回盒内原位（0-850ms）
+	 * → 盖子在 450ms 后淡入并合拢（1250ms 全部结束）
+	 */
+	.card-item.is-closing .card-img {
+		animation: imgZoomBack 850ms cubic-bezier(0.4, 0, 0.6, 1) both;
+		border-radius: 40rpx;
+		box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.16);
+	}
+
+	/* 玻璃描边环跟随元素一起缩回 */
+	.card-item.is-closing .card-inner::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 524rpx;
+		height: 614rpx;
+		border-radius: 52rpx;
+		background: linear-gradient(135deg,
+				rgba(255, 255, 255, 0.75) 0%,
+				rgba(255, 255, 255, 0.15) 28%,
+				rgba(255, 255, 255, 0.05) 50%,
+				rgba(255, 255, 255, 0.3) 78%,
+				rgba(255, 255, 255, 0.55) 100%);
+		pointer-events: none;
+		z-index: 1;
+		animation: imgZoomBack 850ms cubic-bezier(0.4, 0, 0.6, 1) both;
+	}
+
+	/* 底座最先回来接住缩回的元素，之后盖子才淡入合拢 */
+	.card-item.is-closing .card-base {
+		animation: baseShow 600ms ease both;
+	}
+
+	/* 盖子：先在翻开位置淡入，再沿原轨迹合拢 */
+	.card-item.is-closing .lid {
+		animation: lidClose 800ms linear 450ms both;
+	}
+
+	.card-item.is-closing .lid-shadow {
+		animation: shadowIn 800ms linear 450ms both;
+	}
+
+	@keyframes imgZoomBack {
+		0% {
+			transform: translate(-50%, calc(-50% + 40rpx)) scale(1.2);
+		}
+
+		100% {
+			transform: translate(calc(-50% + 20rpx), -50%) scale(1);
+		}
+	}
+
+	@keyframes baseShow {
+		0% {
+			opacity: 0;
+		}
+
+		15% {
+			opacity: 0;
+		}
+
+		80% {
+			opacity: 1;
+		}
+
+		100% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes lidClose {
+		0% {
+			transform: translateX(20rpx) rotateY(-160deg);
+			opacity: 0;
+			animation-timing-function: linear;
+		}
+
+		18% {
+			transform: translateX(20rpx) rotateY(-160deg);
+			opacity: 1;
+			animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.5);
+		}
+
+		45% {
+			transform: translateX(8rpx) rotateY(-102deg);
+			animation-timing-function: linear;
+		}
+
+		85% {
+			transform: translateX(0rpx) rotateY(-12deg);
+			animation-timing-function: cubic-bezier(0.15, 0.55, 0.35, 1);
+		}
+
+		100% {
+			transform: translateX(0rpx) rotateY(0deg);
+			opacity: 1;
+		}
 	}
 
 </style>

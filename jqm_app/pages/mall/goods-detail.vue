@@ -41,10 +41,10 @@
 				<!-- 商品描述（后端暂无字段，先展示内置文案） -->
 				<text class="desc">{{ desc }}</text>
 
+				<!-- 服务承诺(后端返回，兜底内置文案) -->
 				<view class="srv-row">
 					<text class="srv-label">服务</text>
-					<text class="srv-item">正品保证</text>
-					<text class="srv-item">后日达</text>
+					<text class="srv-item" v-for="s in serviceItems" :key="s">{{ s }}</text>
 				</view>
 			</view>
 
@@ -53,8 +53,8 @@
 			<!-- 商品详情 -->
 			<view class="detail-sec">
 				<text class="sec-title">商品详情</text>
-				<view class="detail-media">
-					<image class="detail-img" :src="goods.cover" mode="aspectFit" />
+				<view class="detail-media" v-for="(img, i) in detailImages" :key="img">
+					<image class="detail-img" :src="img" mode="aspectFit" />
 				</view>
 			</view>
 		</template>
@@ -132,10 +132,17 @@
 	const SVG_CART_PLUS =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 4.5h2l2.4 10.3a1.6 1.6 0 0 0 1.6 1.2h7.7a1.6 1.6 0 0 0 1.6-1.2l1.7-7.3H6'/><circle cx='10' cy='20' r='1.4'/><circle cx='17' cy='20' r='1.4'/><path d='M11 7.5h4M13 5.5v4'/></svg>"
 
-	// 卖点标签与描述为设计稿内置文案，待后端补充商品扩展字段后替换
+	// 卖点标签/描述/服务承诺为设计稿内置文案兜底，后端配置了对应字段后优先展示后端数据
 	const DEFAULT_TAGS = ['AI交互', '健康监测', '蓝牙通话', '多运动模式']
 	const DEFAULT_DESC =
 		'RORO智能手表 采用 1.91 英寸方屏高清表盘，金属拉丝壳搭配亲肤硅胶表带，商务与运动场景都能搭。支持蓝牙通话、心率与血氧监测、多运动模式、热量 / 步数 / 海拔记录、天气推送与消息提醒，续航持久、日常佩戴轻盈。一块表，覆盖健康追踪与智能提醒的全部所需。'
+	const DEFAULT_SERVICES = ['正品保证', '后日达']
+
+	// 逗号分隔字符串转数组，空值回退兜底文案
+	const splitOrDefault = (value, fallback) => {
+		const arr = (value || '').split(',').map(t => t.trim()).filter(Boolean)
+		return arr.length ? arr : fallback
+	}
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
@@ -151,11 +158,14 @@
 				goods: {
 					id: null,
 					name: '',
-					cover: '/static/sq/1.png',
+					cover: '',
 					price: 0
 				},
 				tags: DEFAULT_TAGS,
 				desc: DEFAULT_DESC,
+				serviceItems: DEFAULT_SERVICES,
+				// 商品详情图列表(后端配置，空时回退封面图)
+				detailImages: [],
 				fav: false,
 				loading: true,
 				// 支付方式弹窗（同商城购买）
@@ -216,22 +226,29 @@
 						this.goods = {
 							id: null,
 							name: '',
-							cover: '/static/sq/1.png',
+							cover: '',
 							price: 0
 						}
 						return
 					}
+					// 主图轮播优先取后端配置的第一张，未配置回退封面图
+					const cover = (g.subImages && g.subImages.length) ? g.subImages[0] : g.coverUrl
 					this.goods = {
 						id: g.id,
 						name: g.goodsName,
-						cover: g.coverUrl || '/static/sq/1.png',
-						price: g.price
+						cover: cover,
+						price: g.price,
+						goodsCategory: g.goodsCategory
 					}
+					this.tags = splitOrDefault(g.sellTags, DEFAULT_TAGS)
+					this.desc = g.description || DEFAULT_DESC
+					this.serviceItems = splitOrDefault(g.serviceTags, DEFAULT_SERVICES)
+					this.detailImages = (g.detailImages && g.detailImages.length) ? g.detailImages : [cover]
 				}).catch(() => {
 					this.goods = {
 						id: null,
 						name: '',
-						cover: '/static/sq/1.png',
+						cover: '',
 						price: 0
 					}
 				}).then(() => {
@@ -300,6 +317,13 @@
 				if (!useUserStore().isLogin) {
 					uni.navigateTo({
 						url: '/pages/login/login'
+					})
+					return
+				}
+				// 手表等实物商品：跳转确认购买页(收货地址/数量/金额明细/支付方式)
+				if (this.goods.goodsCategory === 1) {
+					uni.navigateTo({
+						url: '/pages/mall/confirm-order?data=' + encodeURIComponent(JSON.stringify(this.goods))
 					})
 					return
 				}

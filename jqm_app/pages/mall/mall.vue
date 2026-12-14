@@ -301,7 +301,7 @@
 						.map(g => ({
 							id: g.id,
 							name: g.goodsName,
-							cover: g.coverUrl || '/static/sq/1.png',
+							cover: g.coverUrl,
 							price: g.price,
 							fav: this.favIds.includes(g.id)
 						}))

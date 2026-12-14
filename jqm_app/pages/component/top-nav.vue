@@ -21,7 +21,7 @@
 		<view class="watch-status" @click="onWatchClick">
 			<image class="watch-icon" src="/static/top-nav-icon/watch.svg" mode="aspectFit"></image>
 			<text class="watch-text">腕表已连接 | 90%</text>
-			<image class="arrow-right" src="/static/top-nav-icon/dl.png" mode="aspectFit"></image>
+			<image class="arrow-right" src="/static/top-nav-icon/dl.svg" mode="aspectFit"></image>
 		</view>
 
 

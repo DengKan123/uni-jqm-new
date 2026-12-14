@@ -12,7 +12,7 @@
 		<view v-else-if="orders.length" class="list">
 			<view class="order-card" v-for="order in orders" :key="order.id" @click="openDetail(order)">
 				<view class="item" v-for="(item, idx) in order.items" :key="item.id">
-					<image class="cover" :src="item.coverUrl || '/static/sq/1.png'" mode="aspectFill" />
+					<image class="cover" :src="item.coverUrl" mode="aspectFill" />
 					<view class="info">
 						<view class="top-group">
 							<view class="name-row">

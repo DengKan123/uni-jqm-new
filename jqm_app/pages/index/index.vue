@@ -1,29 +1,36 @@
 <template>
-	<view class="page-wrap">
+	<view class="page-wrap" :class="{ 'is-glass': !!openBgSrc }">
+		<!-- 首页页面背景：开盖时切换为对应元素的模糊图 -->
+		<view class="page-open-bg" :class="{ 'is-show': !!openBgSrc }">
+			<image class="page-open-bg-img" :src="openBgSrc" mode="aspectFill"></image>
+		</view>
 		<view class="status-bar" :style="{ height: statusBarHeight + 'px' }"></view>
 		<!-- 顶部栏 -->
 		<view class="page-header">
 			<view class="header-left">
 				<image class="menu-img" src="/static/top-nav-icon/menu.svg" mode="aspectFit" @click="openDrawer"></image>
-				<image class="logo-img" src="/static/top-nav-icon/rikalm.png" mode="aspectFit"></image>
+				<image class="logo-img" src="/static/top-nav-icon/rikalm.svg" mode="aspectFit"></image>
 			</view>
 			<view class="header-right">
 				<view class="bell-wrap" @click="onMessageClick">
-					<image class="bell-img" src="/static/top-nav-icon/msg-active.svg" mode="aspectFit"></image>
+					<image class="bell-img" src="/static/top-nav-icon/msg.svg" mode="aspectFit"></image>
+					<view class="red-dot"></view>
 				</view>
 				<image class="avatar-img" src="/static/top-nav-icon/hand.png" mode="aspectFill"></image>
 			</view>
 		</view>
 
 		<!-- 腕表状态条 -->
-		<view class="watch-status" @click="onWatchClick">
+		<view class="watch-status" :class="{ 'is-glass': !!openBgSrc }" @click="onWatchClick">
 			<image class="watch-icon" src="/static/top-nav-icon/watch.svg" mode="aspectFit"></image>
-			<text class="watch-text">腕表已连接 | 90%</text>
-			<image class="arrow-right" src="/static/top-nav-icon/dl.png" mode="aspectFit"></image>
+			<text class="watch-text">腕表已连接 |</text>
+			<image class="arrow-right" src="/static/top-nav-icon/dl.svg" mode="aspectFit"></image>
+			<text class="watch-text">90%</text>
+			<image class="more-icon" src="/static/top-nav-icon/more.svg" mode="aspectFit"></image>
 		</view>
 
 		<!-- 卡片区域：统一使用支持滑动、开卡和卡堆交互的组件 -->
-		<card-swiper :imgList="cardImgArr"></card-swiper>
+		<card-swiper :imgList="cardImgArr" @open-bg="onOpenBg"></card-swiper>
 
 		<!-- 底部tab -->
 		<custom-tabbar :current="tabIndex" @change="onTabChange"></custom-tabbar>
@@ -95,6 +102,7 @@
 				statusBarHeight: 0,
 				cardImgArr: [],
 				originCardList: [],
+				openBgSrc: '',
 				drawerOpen: false,
 				hostApproved: false,
 				hostStatusLoaded: false,
@@ -156,6 +164,9 @@
 			},
 			openDrawer() {
 				this.drawerOpen = true
+			},
+			onOpenBg(src) {
+				this.openBgSrc = src || ''
 			},
 			closeDrawer() {
 				this.drawerOpen = false
@@ -308,13 +319,43 @@
 		padding-top: 0;
 	}
 
+	/* 首页页面背景层：模糊图铺满全屏，页面内容通过各自的 z-index 抬到其上方 */
+	.page-open-bg {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		z-index: 0;
+		opacity: 0;
+		overflow: hidden;
+		pointer-events: none;
+		transition: opacity 1400ms ease;
+	}
+
+	.page-open-bg.is-show {
+		opacity: 1;
+	}
+
+	.page-open-bg-img {
+		width: 100%;
+		height: 100%;
+		/* 静态模糊只光栅化一次，过渡仅做 opacity，无逐帧 blur 开销 */
+		filter: blur(48px);
+		transform: scale(1.25);
+	}
+
 	.status-bar {
+		position: relative;
+		z-index: 1;
 		width: 100%;
 		height: var(--status-bar-height, 0px);
 		background: #f7f7f7;
 	}
 
 	.page-header {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
@@ -330,11 +371,23 @@
 	.menu-img {
 		width: 36rpx;
 		height: 36rpx;
+		/* menu.svg 为纯黑填充，选中时翻白，与状态条图标同步过渡 */
+		filter: brightness(0);
+		transition: filter 1400ms ease;
 	}
 
 	.logo-img {
 		height: 52rpx;
 		width: 180rpx;
+		/* rikalm.svg 为纯黑填充，选中时翻白，与状态条图标同步过渡 */
+		filter: brightness(0);
+		transition: filter 1400ms ease;
+	}
+
+	/* 开盖时整页进入玻璃态：菜单/logo 一并翻白 */
+	.page-wrap.is-glass .menu-img,
+	.page-wrap.is-glass .logo-img {
+		filter: brightness(0) invert(1);
 	}
 
 	.header-right {
@@ -350,8 +403,16 @@
 	}
 
 	.bell-img {
-		width: 60rpx;
-		height: 60rpx;
+		width: 44rpx;
+		height: 44rpx;
+		/* msg.svg 为纯黑填充，选中时翻白，与 menu/logo 同步过渡 */
+		filter: brightness(0);
+		transition: filter 1400ms ease;
+	}
+
+	/* 开盖时整页进入玻璃态：铃铛一并翻白 */
+	.page-wrap.is-glass .bell-img {
+		filter: brightness(0) invert(1);
 	}
 
 	.avatar-img {
@@ -367,35 +428,103 @@
 		right: -4rpx;
 		width: 16rpx;
 		height: 16rpx;
-		background: #ff3b30;
+		/* 径向渐变：中心亮红、边缘深红，带高光更有立体感 */
+		background: radial-gradient(circle at 30% 30%,
+				#ff6b60 0%,
+				#ff3b30 55%,
+				#e0281e 100%);
 		border-radius: 50%;
 	}
 
 	.watch-status {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		align-items: center;
 		gap: 12rpx;
 		margin: 34rpx 32rpx 24rpx;
 		padding: 12rpx 20rpx;
-		background: #F0F3F8	;
+		/* 默认浅灰实底，开盖选中时底色淡出为透明，由 ::before 玻璃层接管 */
+		background: #F0F3F8;
 		border-radius: 999rpx;
 		width: fit-content;
+		transition: background-color 1400ms ease;
+	}
+
+	/* 选中时底色必须透明，否则玻璃层透出的仍是浅灰底色 */
+	.watch-status.is-glass {
+		background-color: rgba(240, 243, 248, 0);
+	}
+
+	/* 白色高透玻璃层：开盖选中时淡入，取消选择后淡出（与卡堆容器同款） */
+	.watch-status::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		border-radius: 999rpx;
+		background: linear-gradient(120deg,
+				rgba(255, 255, 255, 0.3) 0%,
+				rgba(255, 255, 255, 0.14) 45%,
+				rgba(255, 255, 255, 0.24) 100%);
+		border: 1rpx solid rgba(255, 255, 255, 0.45);
+		box-shadow:
+			inset 0 1rpx 0 rgba(255, 255, 255, 0.55),
+			inset 0 -1rpx 0 rgba(255, 255, 255, 0.18);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 1400ms ease;
+	}
+
+	.watch-status.is-glass::before {
+		opacity: 1;
 	}
 
 	.watch-icon {
 		width: 30rpx;
 		height: 30rpx;
+		/* watch.svg 为纯黑填充，选中时用 filter 翻白，与文字同步过渡 */
+		transition: filter 1400ms ease;
+	}
+
+	.watch-status.is-glass .watch-icon {
+		filter: brightness(0) invert(1);
 	}
 
 	.watch-text {
-		font-size: 28rpx;
+		font-size: 22rpx;
 		color: #333;
+		transition: color 1400ms ease;
+	}
+
+	.watch-status.is-glass .watch-text {
+		color: #fff;
 	}
 
 	.arrow-right {
-		width: 22rpx;
-		height: 22rpx;
-		opacity: 0.6;
+		width: 30rpx;
+		height: 30rpx;
+		/* 默认纯黑（svg 自带渐变透明尾），选中时翻纯白，同步过渡 */
+		filter: brightness(0);
+		transition: filter 1400ms ease;
+	}
+
+	.watch-status.is-glass .arrow-right {
+		filter: brightness(0) invert(1);
+	}
+
+	.more-icon {
+		width: 24rpx;
+		height: 24rpx;
+		/* more.svg 为纯黑填充，选中时翻白，与 watch/dl 同步过渡 */
+		filter: brightness(0);
+		transition: filter 1400ms ease;
+	}
+
+	.watch-status.is-glass .more-icon {
+		filter: brightness(0) invert(1);
 	}
 
 	.drawer-mask {

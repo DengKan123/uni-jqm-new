@@ -37,7 +37,7 @@
 			<!-- 商品与金额 -->
 			<view class="card goods-card">
 				<view class="item" v-for="item in order.items" :key="item.id">
-					<image class="cover" :src="item.coverUrl || '/static/sq/1.png'" mode="aspectFill" />
+					<image class="cover" :src="item.coverUrl" mode="aspectFill" />
 					<view class="info">
 						<text class="name">{{ item.goodsName }}</text>
 						<text class="tags">{{ strategy.itemTags(order, item) }}</text>
@@ -291,9 +291,8 @@
 				})
 			},
 			onService() {
-				uni.showToast({
-					title: '客服功能开发中',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/mall/service'
 				})
 			},
 			onAction(key) {
