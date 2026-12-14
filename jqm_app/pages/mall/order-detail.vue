@@ -114,6 +114,9 @@
 		resolveOrderStrategy,
 		ACTION_TEXT
 	} from '@/utils/order-display.js'
+	import {
+		getPayChannels
+	} from '@/api/mall.js'
 	import pageNav from '@/pages/component/page-nav.vue'
 
 	const SVG_STATUS =
@@ -163,10 +166,12 @@
 		}
 	}
 
+	/** 各支付渠道名称兜底映射(优先以后端 /pay/channels 配置为准) */
 	const PAY_CHANNEL_TEXT = {
 		1: '微信支付',
 		2: '支付宝',
-		3: '云闪付'
+		3: '云闪付',
+		4: '直接支付'
 	}
 
 	export default {
@@ -178,7 +183,9 @@
 				statusIconSrc: toSrc(SVG_STATUS),
 				truckSrc: toSrc(SVG_TRUCK),
 				locationSrc: toSrc(SVG_LOCATION),
-				order: null
+				order: null,
+				// 支付方式名称映射(渠道编码->名称，后端 /pay/channels 配置)
+				payChannelMap: {}
 			}
 		},
 		computed: {
@@ -196,7 +203,12 @@
 				return tips[this.order.payState] || ''
 			},
 			payChannelText() {
-				return PAY_CHANNEL_TEXT[this.order.payChannel] || '-'
+				// 优先展示后端返回的支付方式名称(pay.channel-options 配置)
+				if (this.order.payChannelName) {
+					return this.order.payChannelName
+				}
+				const map = Object.keys(this.payChannelMap).length ? this.payChannelMap : PAY_CHANNEL_TEXT
+				return map[this.order.payChannel] || '-'
 			},
 			// 流量/盲盒/会员为虚拟商品，无需收货信息
 			needAddress() {
@@ -245,8 +257,22 @@
 					uni.navigateBack()
 				}, 1500)
 			}
+			this.fetchPayChannelMap()
 		},
 		methods: {
+			// 拉取支付方式名称映射(名称由后端 pay.channel-options 配置维护)
+			async fetchPayChannelMap() {
+				try {
+					const res = await getPayChannels()
+					const map = {}
+					;(res || []).forEach(p => {
+						if (p.code != null) {
+							map[p.code] = p.name
+						}
+					})
+					this.payChannelMap = map
+				} catch (e) {}
+			},
 			fmtPrice(p) {
 				return Number(p || 0).toFixed(2)
 			},
