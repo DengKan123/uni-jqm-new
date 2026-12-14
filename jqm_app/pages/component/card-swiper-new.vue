@@ -1187,8 +1187,8 @@
 
 	/*
 	 * 取消选择：开盖动画倒放，像把元素放回盒子里
-	 * 顺序：底座最先淡入（0-480ms）接住元素 → 元素从放大终态缩回盒内原位（0-850ms）
-	 * → 盖子在 450ms 后淡入并合拢（1250ms 全部结束）
+	 * 顺序：元素从放大终态缩回盒内原位（0-850ms），底座与盖子同步淡入（450-594ms），
+	 * 盖子随后沿原轨迹合拢（1250ms 全部结束）
 	 */
 	.card-item.is-closing .card-img {
 		animation: imgZoomBack 850ms cubic-bezier(0.4, 0, 0.6, 1) both;
@@ -1216,9 +1216,9 @@
 		animation: imgZoomBack 850ms cubic-bezier(0.4, 0, 0.6, 1) both;
 	}
 
-	/* 底座最先回来接住缩回的元素，之后盖子才淡入合拢 */
+	/* 底座与盖子同步淡入：跟随 lidClose 0%→18% 的淡入区间（450-594ms），接住缩回的元素 */
 	.card-item.is-closing .card-base {
-		animation: baseShow 600ms ease both;
+		animation: baseShow 800ms linear 450ms both;
 	}
 
 	/* 盖子：先在翻开位置淡入，再沿原轨迹合拢 */
@@ -1245,11 +1245,7 @@
 			opacity: 0;
 		}
 
-		15% {
-			opacity: 0;
-		}
-
-		80% {
+		18% {
 			opacity: 1;
 		}
 
