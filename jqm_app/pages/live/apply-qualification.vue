@@ -50,9 +50,9 @@
 			save() {
 				saveDraft({ qualifications: this.urls })
 				uni.showToast({ title: '材料已保存', icon: 'none' })
-				setTimeout(() => uni.navigateBack(), 350)
+				setTimeout(() => uni.redirectTo({ url: '/pages/live/apply' }), 350)
 			},
-			back() { uni.navigateBack() }
+			back() { uni.redirectTo({ url: '/pages/live/apply' }) }
 		}
 	}
 </script>

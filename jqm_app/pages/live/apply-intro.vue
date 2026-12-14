@@ -34,9 +34,9 @@
 				if (value.length < 10) return uni.showToast({ title: '简介至少10个字', icon: 'none' })
 				saveDraft({ intro: value })
 				uni.showToast({ title: '已保存', icon: 'none' })
-				setTimeout(() => uni.navigateBack(), 350)
+				setTimeout(() => uni.redirectTo({ url: '/pages/live/apply' }), 350)
 			},
-			back() { uni.navigateBack() }
+			back() { uni.redirectTo({ url: '/pages/live/apply' }) }
 		}
 	}
 </script>
