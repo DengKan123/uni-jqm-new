@@ -221,3 +221,14 @@ export function applyAfterSale(params = {}) {
 		}
 	})
 }
+
+
+/** 闪币充值记录 */
+export function getCoinRechargeRecords(status = 'all') {
+	return request({ url: '/mall/coin/records', method: 'GET', data: { status } })
+}
+
+/** 闪币收支明细 */
+export function getCoinFlows() {
+	return request({ url: '/mall/coin/flows', method: 'GET' })
+}

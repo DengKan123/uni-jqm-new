@@ -222,6 +222,10 @@
 					{
 						name: '盲盒',
 						category: 3
+					},
+					{
+						name: '闪币',
+						category: 4
 					}
 				],
 				list: [],
@@ -351,6 +355,10 @@
 				} catch (e) {}
 			},
 			switchTab(index) {
+				if (index === 3) {
+					uni.redirectTo({ url: '/pages/mall/coin-recharge' })
+					return
+				}
 				if (this.catIndex === index) return
 				this.catIndex = index
 				this.fetchGoods()
