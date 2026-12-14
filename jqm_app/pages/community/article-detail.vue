@@ -21,11 +21,11 @@
 							<text class="nav-count">{{ collectsText }}</text>
 						</view>
 						<view class="nav-action" hover-class="hover-dim" @click="toggleLike">
-							<text class="nav-heart" :class="{ liked: post.liked }">{{ post.liked ? '♥' : '♡' }}</text>
+							<view class="nav-heart" :class="{ liked: post.liked }"></view>
 							<text class="nav-count">{{ likesText }}</text>
 						</view>
 						<view class="nav-action" hover-class="hover-dim" @click="share">
-							<view class="share-icon"></view>
+							<image class="nav-icon" src="/static/icon/share.svg" mode="aspectFit"></image>
 							<text class="nav-count"></text>
 						</view>
 					</view>
@@ -98,17 +98,10 @@
 					<text class="send-text">发送</text>
 				</view>
 				<view class="round-btn" hover-class="hover-dim" @click="toggleInputMode">
-					<view v-if="inputMode === 'text'" class="mic-icon"></view>
-					<view v-else class="kb-icon">
-						<view class="kb-dots"></view>
-						<view class="kb-bar"></view>
-					</view>
+					<image class="round-icon" src="/static/community/keyboard.svg" mode="aspectFit"></image>
 				</view>
 				<view class="round-btn" hover-class="hover-dim" @click="onAdd">
-					<view class="plus-icon">
-						<view class="plus-h"></view>
-						<view class="plus-v"></view>
-					</view>
+					<image class="round-icon" src="/static/community/add.svg" mode="aspectFit"></image>
 				</view>
 			</view>
 		</view>
@@ -172,8 +165,8 @@
 			},
 			collectIcon() {
 				return this.post && this.post.collected ?
-					'/static/community/vector_4.png' :
-					'/static/community/star-outline-dark.png'
+					'/static/icon/shoucang-active.svg' :
+					'/static/icon/shoucang.svg'
 			}
 		},
 		onLoad(options = {}) {
@@ -583,14 +576,17 @@
 		height: 34rpx;
 	}
 
+	/* 心形用 mask 着色(与AI聊天页同款 like.svg)：默认黑色，点赞后变红 */
 	.nav-heart {
-		font-size: 38rpx;
-		line-height: 1;
-		color: #8f8f8f;
+		width: 38rpx;
+		height: 32rpx;
+		background-color: #111111;
+		-webkit-mask: url('/static/community/like.svg') no-repeat center / contain;
+		mask: url('/static/community/like.svg') no-repeat center / contain;
 	}
 
 	.nav-heart.liked {
-		color: #ff3b5c;
+		background-color: #ff3b5c;
 	}
 
 	.nav-count {
@@ -599,37 +595,6 @@
 		line-height: 1.2;
 		color: #9a9a9a;
 		min-height: 22rpx;
-	}
-
-	.share-icon {
-		position: relative;
-		width: 36rpx;
-		height: 36rpx;
-		margin-top: 4rpx;
-	}
-
-	.share-icon::before {
-		content: '';
-		position: absolute;
-		left: 4rpx;
-		bottom: 9rpx;
-		width: 26rpx;
-		height: 4rpx;
-		border-radius: 2rpx;
-		background: #333333;
-		transform: rotate(-38deg);
-	}
-
-	.share-icon::after {
-		content: '';
-		position: absolute;
-		right: 3rpx;
-		top: 5rpx;
-		width: 12rpx;
-		height: 12rpx;
-		border-top: 4rpx solid #333333;
-		border-right: 4rpx solid #333333;
-		transform: rotate(12deg);
 	}
 
 	/* ---------- 正文 ---------- */
@@ -792,7 +757,7 @@
 		z-index: 40;
 		padding: 16rpx 24rpx;
 		padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-		background: #ffffff;
+		/* 背景透明，胶囊悬空于内容之上(参考AI聊天页输入区) */
 	}
 
 	.recording-tip {
@@ -826,7 +791,12 @@
 		height: 88rpx;
 		padding: 0 14rpx 0 32rpx;
 		border-radius: 999rpx;
-		background: #0b0b0b;
+		background: rgba(11, 11, 11, 0.55);
+		border: 1rpx solid rgba(255, 255, 255, 0.22);
+		-webkit-backdrop-filter: blur(24rpx);
+		backdrop-filter: blur(24rpx);
+		box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.14);
+		box-sizing: border-box;
 	}
 
 	.text-input {
@@ -834,6 +804,10 @@
 		height: 88rpx;
 		font-size: 26rpx;
 		color: #ffffff;
+		/* 去掉 input 默认白色底，避免在玻璃胶囊里发白突兀 */
+		background-color: transparent;
+		border: none;
+		outline: none;
 	}
 
 	.text-ph {
@@ -868,91 +842,17 @@
 
 	.round-btn {
 		flex-shrink: 0;
-		width: 60rpx;
-		height: 60rpx;
+		width: 44rpx;
+		height: 44rpx;
 		margin-left: 12rpx;
-		border-radius: 50%;
-		background: #ffffff;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 	}
 
-	.kb-icon {
-		position: relative;
-		width: 34rpx;
-		height: 26rpx;
-		border: 2rpx solid #111111;
-		border-radius: 4rpx;
-		box-sizing: border-box;
-	}
-
-	.kb-dots {
-		position: absolute;
-		left: 5rpx;
-		top: 5rpx;
-		width: 3rpx;
-		height: 3rpx;
-		border-radius: 1rpx;
-		background: #111111;
-		box-shadow: 7rpx 0 0 #111111, 14rpx 0 0 #111111, 7rpx 6rpx 0 #111111, 14rpx 6rpx 0 #111111;
-	}
-
-	.kb-bar {
-		position: absolute;
-		left: 6rpx;
-		right: 6rpx;
-		bottom: 4rpx;
-		height: 3rpx;
-		border-radius: 2rpx;
-		background: #111111;
-	}
-
-	.mic-icon {
-		position: relative;
-		width: 14rpx;
-		height: 22rpx;
-		border-radius: 8rpx;
-		background: #111111;
-	}
-
-	.mic-icon::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		bottom: -10rpx;
-		width: 22rpx;
-		height: 12rpx;
-		margin-left: -11rpx;
-		border: 3rpx solid #111111;
-		border-top: none;
-		border-radius: 0 0 12rpx 12rpx;
-	}
-
-	.plus-icon {
-		position: relative;
-		width: 26rpx;
-		height: 26rpx;
-	}
-
-	.plus-h {
-		position: absolute;
-		left: 0;
-		top: 11rpx;
-		width: 26rpx;
-		height: 4rpx;
-		border-radius: 2rpx;
-		background: #111111;
-	}
-
-	.plus-v {
-		position: absolute;
-		left: 11rpx;
-		top: 0;
-		width: 4rpx;
-		height: 26rpx;
-		border-radius: 2rpx;
-		background: #111111;
+	.round-icon {
+		width: 44rpx;
+		height: 44rpx;
 	}
 
 	.hover-dim {

@@ -6,7 +6,7 @@
 				<text class="page-title">社区</text>
 			</view>
 			<view class="search-box" @click="onSearch">
-				<text class="search-icon">🔍</text>
+				<view class="search-icon"></view>
 				<text class="search-placeholder">搜索感兴趣的内容</text>
 			</view>
 		</view>
@@ -34,28 +34,8 @@
 		</view>
 		<view v-else class="card-list">
 			<view class="card-col" v-for="(col, colIndex) in columns" :key="colIndex">
-				<view class="card" v-for="item in col" :key="item.id" @click="onCardClick(item)">
-					<view class="card-cover">
-						<image class="cover-img" :src="cardCover(item)" mode="aspectFill"></image>
-						<view class="badge" :class="'badge-' + item.type">
-							<view v-if="item.type === 'video'" class="badge-play"></view>
-							<text v-else class="badge-text">{{ item.type === 'ai' ? 'AI' : '图文' }}</text>
-						</view>
-					</view>
-					<view class="card-body">
-						<text class="card-title">{{ item.title }}</text>
-						<view class="card-footer">
-							<view class="author">
-								<image class="author-avatar" :src="item.author.avatar" mode="aspectFill"></image>
-								<text class="author-name">{{ item.author.name }}</text>
-							</view>
-							<view class="like" @click.stop="onLike(item)">
-								<text class="like-icon" :class="{ liked: item.liked }">{{ item.liked ? '♥' : '♡' }}</text>
-								<text class="like-num">{{ formatLikes(item.stats.likes) }}</text>
-							</view>
-						</view>
-					</view>
-				</view>
+				<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
+					@like="onLike(item)"></community-card>
 			</view>
 		</view>
 		<custom-tabbar :current="globalTab" @change="onTabChange"></custom-tabbar>
@@ -63,28 +43,16 @@
 </template>
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
+	import communityCard from '@/pages/component/community-card.vue'
 	import {
 		getFeed,
 		likePost
 	} from '@/api/community.js'
-	import {
-		formatCount
-	} from '@/common/format.js'
 
 	const ROUTES = {
 		video: '/pages/community/video-detail?id=',
 		article: '/pages/community/article-detail?id=',
 		ai: '/pages/community/ai-chat?id='
-	}
-
-	// 首屏使用 360x360 缩略图，避免一进社区就加载 1.5MB 大图
-	const THUMB_MAP = {
-		'/static/community/cover_video.png': '/static/community/thumb_cover_video.jpg',
-		'/static/community/cover_article.png': '/static/community/thumb_cover_article.jpg',
-		'/static/community/thumb_cover_ai.jpg': '/static/community/thumb_cover_ai.jpg',
-		'/static/card/card2.png': '/static/card/thumb_card2.jpg',
-		'/static/card/card4.png': '/static/card/thumb_card4.jpg',
-		'/static/card/card6.png': '/static/card/thumb_card6.jpg'
 	}
 
 	const AI_RECORD = {
@@ -113,7 +81,8 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 	} from '@/store/user.js'
 	export default {
 		components: {
-			customTabbar
+			customTabbar,
+			communityCard
 		},
 		data() {
 			return {
@@ -179,11 +148,6 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 					})
 				} catch (e) {}
 			},
-			cardCover(item) {
-				const cover = THUMB_MAP[item.cover] || item.cover
-				if (!cover || /\.mp4($|\?)/i.test(cover)) return '/static/community/thumb_cover_video.jpg'
-				return cover
-			},
 			fetchFeed(silent = false) {
 				const tab = this.activeTab
 				this.lastFetchAt = Date.now()
@@ -220,9 +184,6 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 					if (tab !== this.activeTab) return
 					this.loading = false
 				})
-			},
-			formatLikes(value) {
-				return formatCount(value)
 			},
 			switchTab(index) {
 				if (this.activeTab === index) return
@@ -362,8 +323,11 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 	}
 
 	.search-icon {
-		font-size: 26rpx;
-		color: #fff;
+		width: 30rpx;
+		height: 30rpx;
+		background-image: url('/static/icon/search.svg');
+		background-size: 100% 100%;
+		background-repeat: no-repeat;
 	}
 
 	.search-placeholder {
@@ -386,20 +350,22 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 	.publish-entry {
 		display: flex;
 		align-items: center;
-		padding: 10rpx 20rpx;
+		gap: 10rpx;
+		padding: 14rpx 32rpx;
 		border-radius: 999rpx;
-		background: #111;
+		background: #333;
 	}
 
 	.publish-plus {
-		font-size: 26rpx;
-		line-height: 26rpx;
+		font-size: 28rpx;
+		line-height: 28rpx;
+		font-weight: 500;
 		color: #fff;
-		margin-right: 8rpx;
 	}
 
 	.publish-text {
-		font-size: 22rpx;
+		font-size: 26rpx;
+		line-height: 26rpx;
 		color: #fff;
 	}
 
@@ -451,122 +417,5 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 		display: flex;
 		flex-direction: column;
 		gap: 24rpx;
-	}
-
-	.card {
-		background: #fff;
-		border-radius: 28rpx;
-		overflow: hidden;
-		box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.06);
-	}
-
-	.card-cover {
-		position: relative;
-		width: 100%;
-		height: 360rpx;
-		background: #eceef2;
-	}
-
-	.cover-img {
-		width: 100%;
-		height: 100%;
-	}
-
-	.badge {
-		position: absolute;
-		top: 20rpx;
-		right: 20rpx;
-		min-width: 48rpx;
-		height: 48rpx;
-		padding: 0 12rpx;
-		border-radius: 14rpx;
-		background: rgba(0, 0, 0, 0.42);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.badge-play {
-		width: 0;
-		height: 0;
-		margin-left: 4rpx;
-		border-left: 16rpx solid #fff;
-		border-top: 10rpx solid transparent;
-		border-bottom: 10rpx solid transparent;
-	}
-
-	.badge-text {
-		font-size: 20rpx;
-		font-weight: 600;
-		color: #fff;
-		letter-spacing: 1rpx;
-	}
-
-	.badge-ai {
-		background: rgba(0, 0, 0, 0.62);
-	}
-
-	.card-body {
-		padding: 20rpx 22rpx 24rpx;
-	}
-
-	.card-title {
-		font-size: 28rpx;
-		color: #111;
-		line-height: 1.5;
-		display: block;
-		margin-bottom: 18rpx;
-	}
-
-	.card-footer {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.author {
-		display: flex;
-		align-items: center;
-		gap: 10rpx;
-		min-width: 0;
-	}
-
-	.author-avatar {
-		flex-shrink: 0;
-		width: 36rpx;
-		height: 36rpx;
-		border-radius: 50%;
-		background: #f0f1f4;
-	}
-
-	.author-name {
-		font-size: 24rpx;
-		color: #666;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.like {
-		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		gap: 8rpx;
-		margin-left: 12rpx;
-	}
-
-	.like-icon {
-		font-size: 30rpx;
-		line-height: 1;
-		color: #ccc;
-	}
-
-	.like-icon.liked {
-		color: #ff4d4f;
-	}
-
-	.like-num {
-		font-size: 24rpx;
-		color: #666;
 	}
 </style>

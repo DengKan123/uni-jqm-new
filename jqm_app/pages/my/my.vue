@@ -62,7 +62,7 @@
 					<text class="state-text">还没有发布过动态</text>
 				</view>
 				<view v-else class="card-list">
-					<view class="card-col" v-for="col in columns" :key="col[0].id">
+					<view class="card-col" v-for="(col, ci) in columns" :key="ci">
 						<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
 							@like="onLike(item)"></community-card>
 					</view>
@@ -86,7 +86,8 @@
 	import {
 		useUserStore
 	} from '@/store/user.js'
-	import { refreshUserProfile } from '@/utils/userProfile.js'
+	import { refreshUserProfile, fetchUserProfileStats } from '@/utils/userProfile.js'
+	import { getCurrencyBalance } from '@/api/mall.js'
 
 	const ROUTES = {
 		video: '/pages/community/video-detail?id=',
@@ -123,21 +124,23 @@
 				tabs: ['最近动态', '作品', '收藏'],
 				stats: [{
 						label: '粉丝',
-						value: 12,
+						value: 0,
 						key: 'fans'
 					},
 					{
 						label: '关注',
-						value: 450,
+						value: 0,
 						key: 'follow'
 					},
 					{
 						label: '获赞',
-						value: 25
+						value: 0,
+						key: 'likes'
 					},
 					{
 						label: '流量',
-						value: 25113
+						value: 0,
+						key: 'token'
 					}
 				],
 				list: [],
@@ -147,6 +150,7 @@
 		onShow() {
 			refreshUserProfile()
 			this.fetchMine()
+			this.fetchStats()
 		},
 		computed: {
 			userInfo() {
@@ -177,18 +181,7 @@
 					tab: 'mine',
 					size: 20
 				}).then(res => {
-					this.list = ((res && res.list) || []).map(item => ({
-						id: item.id,
-						type: item.type,
-						characterId: item.characterId,
-						cover: item.cover || '/static/sq/1.png',
-						avatar: (item.author && item.author.avatar) || '/static/icon/avatar.png',
-						name: (item.author && item.author.name) || this.nickname,
-						title: item.title,
-						likes: (item.stats && item.stats.likes) || 0,
-						liked: !!item.liked,
-						badge: item.type === 'video' ? 'play' : (item.type === 'ai' ? 'ai' : 'camera')
-					}))
+					this.list = (res && res.list) || []
 				}).catch(err => {
 					uni.showToast({
 						title: (err && err.message) || '动态加载失败',
@@ -198,24 +191,41 @@
 					this.loading = false
 				})
 			},
+			fetchStats() {
+				fetchUserProfileStats().then(stats => {
+					if (!stats) return
+					this.setStatValue('fans', stats.followMeCount)
+					this.setStatValue('follow', stats.followOtherCount)
+					this.setStatValue('likes', stats.likesCount)
+				})
+				if (useUserStore().isLogin) {
+					getCurrencyBalance('TOKEN').then(res => {
+						this.setStatValue('token', Number(res) || 0)
+					}).catch(() => {})
+				}
+			},
+			setStatValue(key, value) {
+				const stat = this.stats.find(s => s.key === key)
+				if (stat) stat.value = value || 0
+			},
 			switchTab(index) {
 				this.tabIndex = index
 			},
 			onLike(item) {
 				const liked = !item.liked
 				item.liked = liked
-				item.likes += liked ? 1 : -1
+				item.stats.likes += liked ? 1 : -1
 				likePost({
 					id: item.id,
 					liked
 				}).then(res => {
 					if (res) {
 						item.liked = res.liked
-						if (res.stats) item.likes = res.stats.likes
+						if (res.stats) item.stats = res.stats
 					}
 				}).catch(() => {
 					item.liked = !liked
-					item.likes += liked ? -1 : 1
+					item.stats.likes += liked ? -1 : 1
 				})
 			},
 			onCardClick(item) {
@@ -528,7 +538,7 @@
 		flex-direction: row;
 		gap: 20rpx;
 		margin-top: 20rpx;
-		padding: 0 24rpx;
+		padding: 0 30rpx;
 	}
 
 	.card-col {

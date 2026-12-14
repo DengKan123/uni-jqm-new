@@ -1,27 +1,19 @@
 <template>
 	<view class="card" @click="$emit('click', item)">
 		<view class="card-cover">
-			<image class="cover-img" :src="item.cover" mode="aspectFill"></image>
-			<view v-if="item.badge === 'play'" class="badge badge-play">
-				<text class="badge-icon">▶</text>
-			</view>
-			<view v-else-if="item.badge === 'camera'" class="badge badge-camera">
-				<text class="badge-icon">📷</text>
-			</view>
-			<view v-else-if="item.badge === 'ai'" class="badge badge-ai">
-				<text>AI</text>
-			</view>
+			<image class="cover-img" :src="cover" mode="aspectFill"></image>
+			<view class="badge" :class="badgeClass(item.type)"></view>
 		</view>
 		<view class="card-body">
 			<text class="card-title">{{ item.title }}</text>
 			<view class="card-footer">
 				<view class="author">
-					<image class="author-avatar" :src="item.avatar" mode="aspectFill"></image>
-					<text class="author-name">{{ item.name }}</text>
+					<image class="author-avatar" :src="item.author && item.author.avatar" mode="aspectFill"></image>
+					<text class="author-name">{{ item.author && item.author.name }}</text>
 				</view>
 				<view class="like" @click.stop="$emit('like', item)">
-					<text class="like-icon" :class="{ liked: item.liked }">{{ item.liked ? '❤' : '♡' }}</text>
-					<text class="like-num">{{ item.likes }}</text>
+					<text class="like-icon" :class="{ liked: item.liked }">{{ item.liked ? '♥' : '♡' }}</text>
+					<text class="like-num">{{ formatLikes(item.stats && item.stats.likes) }}</text>
 				</view>
 			</view>
 		</view>
@@ -30,10 +22,23 @@
 
 <script>
 	/**
-	 * 社区内容卡片（双列瀑布流单卡）
-	 * 数据外部传入：item = { id, cover, avatar, name, title, likes, liked, badge: 'play'|'camera'|'ai' }
+	 * 社区内容卡片（双列瀑布流单卡），社区页与个人中心「最近动态」共用
+	 * 数据为 /community/feed 返回的原始 item 结构：
+	 * { id, type: 'video'|'article'|'ai', title, cover, author: { avatar, name }, stats: { likes }, liked }
 	 * 事件：click(item) 点击卡片；like(item) 点击点赞(父级负责改数据)
 	 */
+	import { formatCount } from '@/common/format.js'
+
+	// 首屏使用 360x360 缩略图，避免一进社区就加载 1.5MB 大图
+	const THUMB_MAP = {
+		'/static/community/cover_video.png': '/static/community/thumb_cover_video.jpg',
+		'/static/community/cover_article.png': '/static/community/thumb_cover_article.jpg',
+		'/static/community/thumb_cover_ai.jpg': '/static/community/thumb_cover_ai.jpg',
+		'/static/card/card2.png': '/static/card/thumb_card2.jpg',
+		'/static/card/card4.png': '/static/card/thumb_card4.jpg',
+		'/static/card/card6.png': '/static/card/thumb_card6.jpg'
+	}
+
 	export default {
 		name: 'communityCard',
 		props: {
@@ -42,7 +47,22 @@
 				required: true
 			}
 		},
-		emits: ['click', 'like']
+		emits: ['click', 'like'],
+		computed: {
+			cover() {
+				const cover = THUMB_MAP[this.item.cover] || this.item.cover
+				if (!cover || /\.mp4($|\?)/i.test(cover)) return '/static/community/thumb_cover_video.jpg'
+				return cover
+			}
+		},
+		methods: {
+			formatLikes(value) {
+				return formatCount(value)
+			},
+			badgeClass(type) {
+				return type === 'video' || type === 'ai' ? 'badge-' + type : 'badge-article'
+			}
+		}
 	}
 </script>
 
@@ -58,6 +78,7 @@
 		position: relative;
 		width: 100%;
 		height: 360rpx;
+		background: #eceef2;
 	}
 
 	.cover-img {
@@ -71,23 +92,20 @@
 		right: 20rpx;
 		width: 48rpx;
 		height: 48rpx;
-		border-radius: 16rpx;
-		background: rgba(0, 0, 0, 0.35);
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		background-size: 100% 100%;
+		background-repeat: no-repeat;
 	}
 
-	.badge-icon {
-		color: #fff;
-		font-size: 24rpx;
+	.badge-video {
+		background-image: url('/static/icon/page_tag_video.svg');
 	}
 
 	.badge-ai {
-		background: rgba(0, 0, 0, 0.55);
-		color: #fff;
-		font-size: 22rpx;
-		font-weight: 700;
+		background-image: url('/static/icon/page_tag_ai_role.svg');
+	}
+
+	.badge-article {
+		background-image: url('/static/icon/page_tag_image.svg');
 	}
 
 	.card-body {
@@ -112,27 +130,36 @@
 		display: flex;
 		align-items: center;
 		gap: 10rpx;
+		min-width: 0;
 	}
 
 	.author-avatar {
+		flex-shrink: 0;
 		width: 36rpx;
 		height: 36rpx;
 		border-radius: 50%;
+		background: #f0f1f4;
 	}
 
 	.author-name {
 		font-size: 24rpx;
 		color: #666;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.like {
+		flex-shrink: 0;
 		display: flex;
 		align-items: center;
 		gap: 8rpx;
+		margin-left: 12rpx;
 	}
 
 	.like-icon {
 		font-size: 30rpx;
+		line-height: 1;
 		color: #ccc;
 	}
 
