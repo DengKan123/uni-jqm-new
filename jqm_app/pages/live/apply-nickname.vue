@@ -41,13 +41,13 @@
 					saveDraft({ name: value })
 					uni.hideLoading()
 					uni.showToast({ title: '昵称已同步', icon: 'none' })
-					setTimeout(() => uni.navigateBack(), 350)
+					setTimeout(() => uni.redirectTo({ url: '/pages/live/apply' }), 350)
 				} catch (e) {
 					uni.hideLoading()
 					uni.showToast({ title: e.message || '保存失败', icon: 'none' })
 				}
 			},
-			back() { uni.navigateBack() }
+			back() { uni.redirectTo({ url: '/pages/live/apply' }) }
 		}
 	}
 </script>

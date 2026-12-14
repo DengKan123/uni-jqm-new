@@ -86,9 +86,9 @@
 				if (!this.agreed) return uni.showToast({ title: '请同意实名认证服务协议', icon: 'none' })
 				saveDraft({ realName: this.realName.trim(), idCard: this.idCard.trim().toUpperCase(), idCardFront: this.front, idCardBack: this.back, realnameAgreed: true })
 				uni.showToast({ title: '实名信息已保存', icon: 'none' })
-				setTimeout(() => uni.navigateBack(), 350)
+				setTimeout(() => uni.redirectTo({ url: '/pages/live/apply' }), 350)
 			},
-			back() { uni.navigateBack() }
+			back() { uni.redirectTo({ url: '/pages/live/apply' }) }
 		}
 	}
 </script>

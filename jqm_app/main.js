@@ -13,6 +13,22 @@ if (typeof JSON !== 'undefined' && typeof JSON.parseObject !== 'function') {
 	}
 }
 
+// 默认页面跳转关闭当前页面，避免页面栈持续堆积。
+// 仍保留 navigateBack 用于返回，栈为空时回到首页，避免返回失效。
+const rawNavigateTo = uni.navigateTo
+uni.navigateTo = function(options = {}) {
+	const task = uni.redirectTo(options)
+	if (task && typeof task.catch === 'function') task.catch(() => {})
+	return task
+}
+
+const rawNavigateBack = uni.navigateBack
+uni.navigateBack = function(options = {}) {
+	const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+	if (stack && stack.length > 1) return rawNavigateBack(options)
+	return uni.reLaunch({ url: '/pages/index/index' })
+}
+
 // #ifndef VUE3
 import Vue from 'vue'
 import './uni.promisify.adaptor'

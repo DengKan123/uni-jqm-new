@@ -51,7 +51,7 @@
 			this.title = doc.title
 			this.sections = doc.sections
 		},
-		methods: { goBack() { uni.navigateBack() } }
+		methods: { goBack() { uni.redirectTo({ url: '/pages/live/apply' }) } }
 	}
 </script>
 
