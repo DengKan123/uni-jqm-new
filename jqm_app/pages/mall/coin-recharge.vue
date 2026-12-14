@@ -52,16 +52,16 @@
 </template>
 
 <script>
-	import { getGoodsPage, getCurrencyBalance, getPayChannels, buyGoods } from '@/api/mall.js'
+	import { getCoinPackages, getCurrencyBalance, getPayChannels, buyGoods } from '@/api/mall.js'
 	import { useUserStore } from '@/store/user.js'
 
 	const FALLBACK_PACKAGES = [
-		{ id: 7, name: '60闪币', price: 6, coin: 60 },
-		{ id: 8, name: '180闪币', price: 18, coin: 180 },
-		{ id: 9, name: '300闪币', price: 30, coin: 300 },
-		{ id: 10, name: '680闪币', price: 68, coin: 680 },
-		{ id: 11, name: '1280闪币', price: 128, coin: 1280 },
-		{ id: 12, name: '3280闪币', price: 328, coin: 3280 }
+		{ id: 1, goodsId: 7, name: '60闪币', price: 6, coin: 60 },
+		{ id: 2, goodsId: 8, name: '180闪币', price: 18, coin: 180 },
+		{ id: 3, goodsId: 9, name: '300闪币', price: 30, coin: 300 },
+		{ id: 4, goodsId: 10, name: '680闪币', price: 68, coin: 680 },
+		{ id: 5, goodsId: 11, name: '1280闪币', price: 128, coin: 1280 },
+		{ id: 6, goodsId: 12, name: '3280闪币', price: 328, coin: 3280 }
 	]
 
 	export default {
@@ -96,12 +96,13 @@
 			},
 			async loadPackages() {
 				try {
-					const res = await getGoodsPage({ goodsCategory: 4, pageSize: 20 })
-					const rows = ((res && res.records) || []).map(g => ({
-						id: g.id,
-						name: g.goodsName,
-						price: Number(g.price || 0),
-						coin: Number(g.goodsValue || 0)
+					const res = await getCoinPackages()
+					const rows = (res || []).map(p => ({
+						id: p.id,
+						goodsId: p.goodsId,
+						name: p.name,
+						price: Number(p.price || 0),
+						coin: Number(p.coins || 0) + Number(p.bonusCoins || 0)
 					}))
 					this.packages = rows.length ? rows : FALLBACK_PACKAGES
 				} catch (e) {
@@ -164,7 +165,7 @@
 				this.paying = true
 				uni.showLoading({ title: '正在创建订单', mask: true })
 				try {
-					const res = await buyGoods(this.selectedPackage.id, this.payChannel.code, this.getClientType())
+					const res = await buyGoods(this.selectedPackage.goodsId, this.payChannel.code, this.getClientType())
 					if (res && res.payType === 4) {
 						uni.hideLoading()
 						uni.showToast({ title: '充值成功', icon: 'success' })

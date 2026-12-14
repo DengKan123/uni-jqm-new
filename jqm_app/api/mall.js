@@ -232,3 +232,9 @@ export function getCoinRechargeRecords(status = 'all') {
 export function getCoinFlows() {
 	return request({ url: '/mall/coin/flows', method: 'GET' })
 }
+
+
+/** 闪币充值套餐 */
+export function getCoinPackages() {
+	return request({ url: '/mall/coin/packages', method: 'GET' })
+}
