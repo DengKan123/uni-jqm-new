@@ -160,8 +160,18 @@
 					uni.hideLoading()
 				}
 			},
-			go(path) { uni.navigateTo({ url: path }) },
-			openAgreement(type) { uni.navigateTo({ url: '/pages/live/apply-agreement?type=' + type }) },
+			go(path) {
+				uni.navigateTo({
+					url: path,
+					fail: () => uni.showToast({ title: '页面打开失败', icon: 'none' })
+				})
+			},
+			openAgreement(type) {
+				uni.navigateTo({
+					url: '/pages/live/apply-agreement?type=' + type,
+					fail: () => uni.showToast({ title: '页面打开失败', icon: 'none' })
+				})
+			},
 			validate() {
 				const d = this.draft
 				if (d.name.trim().length < 2) return '请先填写主播昵称'
