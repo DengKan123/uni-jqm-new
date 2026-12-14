@@ -1,15 +1,7 @@
 <template>
 	<view class="page">
-		<view class="status-bar"></view>
-
-		<!-- 顶部栏 -->
-		<view class="header">
-			<view class="back" @click="onBack">
-				<image class="back-icon" :src="toSrc(SVG_BACK)" mode="aspectFit" />
-			</view>
-			<text class="title">订单</text>
-			<view class="header-right"></view>
-		</view>
+		<!-- 固定顶部导航 -->
+		<page-nav title="订单" fallback="/pages/mall/mall" />
 
 		<!-- 加载态 -->
 		<view v-if="loading" class="state">
@@ -18,32 +10,41 @@
 
 		<!-- 订单列表 -->
 		<view v-else-if="orders.length" class="list">
-			<view class="order-card" v-for="order in orders" :key="order.id">
-				<view class="item" v-for="item in order.items" :key="item.id">
+			<view class="order-card" v-for="order in orders" :key="order.id" @click="openDetail(order)">
+				<view class="item" v-for="(item, idx) in order.items" :key="item.id">
 					<image class="cover" :src="item.coverUrl || '/static/sq/1.png'" mode="aspectFill" />
 					<view class="info">
-						<view class="name-row">
-							<text class="name">{{ item.goodsName }}</text>
-							<text class="status">{{ strategy(order).statusText(order) }}</text>
+						<view class="top-group">
+							<view class="name-row">
+								<text class="name">{{ item.goodsName }}</text>
+								<text class="status">{{ strategy(order).statusText(order) }}</text>
+							</view>
+							<text class="tags">{{ strategy(order).itemTags(order, item) }}</text>
 						</view>
-						<text class="tags">{{ strategy(order).itemTags(order, item) }}</text>
-					</view>
-				</view>
-				<view class="amount-row">
-					<text class="count">共{{ totalCount(order) }}件</text>
-					<view class="pay">
-						<text class="pay-label">实付</text>
-						<text class="pay-symbol">¥</text>
-						<text class="pay-num">{{ fmtPrice(order.payAmount) }}</text>
+						<view class="amount-inline" v-if="idx === 0">
+							<text class="count">共{{ totalCount(order) }}件</text>
+							<view class="pay">
+								<text class="pay-label">实付</text>
+								<text class="pay-symbol">¥</text>
+								<text class="pay-num">{{ fmtPrice(order.payAmount) }}</text>
+							</view>
+						</view>
 					</view>
 				</view>
 				<view class="action-row">
-					<view class="more-btn" @click="onAction('更多')">
-						<text class="more-txt">更多</text>
+					<view class="more-wrap">
+						<view class="more-btn" @click.stop="togglePopover(order.id)">
+							<text class="more-txt">更多</text>
+						</view>
+						<view class="popover" v-if="popoverOrderId === order.id">
+							<view class="popover-item" @click.stop="onDeleteOrder(order)">
+								<text class="popover-txt">删除订单</text>
+							</view>
+						</view>
 					</view>
 					<view class="actions">
 						<view class="act-btn" :class="{ primary: act.primary }" v-for="act in strategy(order).actions(order)"
-							:key="act.key" @click="onAction(act.key)">
+							:key="act.key" @click.stop="onAction(act.key, order)">
 							<text class="act-txt" :class="{ primary: act.primary }">{{ actText(act.key) }}</text>
 						</view>
 					</view>
@@ -55,6 +56,9 @@
 		<view v-else class="state">
 			<text class="state-text">暂无订单</text>
 		</view>
+
+		<!-- 冒泡弹窗外点击遮罩：关闭弹窗 -->
+		<view class="pop-mask" v-if="popoverOrderId" @click="closePopover"></view>
 
 		<view class="list-bottom-space"></view>
 	</view>
@@ -71,25 +75,23 @@
 	import {
 		useUserStore
 	} from '@/store/user.js'
-
-	const SVG_BACK =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M15 5l-7 7 7 7'/></svg>"
-
-	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+	import pageNav from '@/pages/component/page-nav.vue'
 
 	export default {
+		components: {
+			pageNav
+		},
 		data() {
 			return {
-				SVG_BACK,
 				orders: [],
-				loading: true
+				loading: true,
+				popoverOrderId: null
 			}
 		},
 		onShow() {
 			this.fetchOrders()
 		},
 		methods: {
-			toSrc,
 			fmtPrice(value) {
 				const num = parseFloat(value)
 				if (isNaN(num)) return '0'
@@ -126,21 +128,59 @@
 					this.loading = false
 				})
 			},
-			onBack() {
-				const pages = getCurrentPages()
-				if (pages.length > 1) {
-					uni.navigateBack()
-				} else {
-					uni.reLaunch({
-						url: '/pages/mall/mall'
-					})
-				}
+			togglePopover(orderId) {
+				this.popoverOrderId = this.popoverOrderId === orderId ? null : orderId
 			},
-			onAction(key) {
-				const name = key === '更多' ? '更多' : (ACTION_TEXT[key] || key)
-				uni.showToast({
-					title: name + '开发中',
-					icon: 'none'
+			closePopover() {
+				this.popoverOrderId = null
+			},
+			openDetail(order) {
+				uni.navigateTo({
+					url: '/pages/mall/order-detail?data=' + encodeURIComponent(JSON.stringify(order))
+				})
+			},
+			onDeleteOrder(order) {
+				this.popoverOrderId = null
+				uni.showModal({
+					title: '删除订单',
+					content: '删除后不可恢复，确定删除该订单吗？',
+					confirmText: '删除',
+					confirmColor: '#e34d59',
+					cancelText: '再想想',
+					success: (res) => {
+						if (res.confirm) {
+							// 后端删除接口待接入，先本地移除
+							this.orders = this.orders.filter(o => o.id !== order.id)
+							uni.showToast({
+								title: '订单已删除',
+								icon: 'none'
+							})
+						}
+					}
+				})
+			},
+			onAction(key, order) {
+				// 申请售后：携带订单数据进入售后申请页
+				if (key === 'aftersale' && order) {
+					uni.navigateTo({
+						url: '/pages/mall/after-sale?data=' + encodeURIComponent(JSON.stringify(order))
+					})
+					return
+				}
+				const name = ACTION_TEXT[key] || key
+				uni.showModal({
+					title: '操作确认',
+					content: '确定要' + name + '吗？',
+					confirmText: '确定',
+					cancelText: '再想想',
+					success: (res) => {
+						if (res.confirm) {
+							uni.showToast({
+								title: name + '开发中',
+								icon: 'none'
+							})
+						}
+					}
 				})
 			}
 		}
@@ -158,43 +198,6 @@
 		min-height: 100vh;
 		background-color: #f5f6f8;
 		box-sizing: border-box;
-	}
-
-	.status-bar {
-		width: 100%;
-		height: var(--status-bar-height, 0px);
-	}
-
-	/* 顶部栏 */
-	.header {
-		display: flex;
-		align-items: center;
-		padding: 16rpx 30rpx;
-	}
-
-	.back {
-		width: 64rpx;
-		height: 64rpx;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.back-icon {
-		width: 40rpx;
-		height: 40rpx;
-	}
-
-	.title {
-		flex: 1;
-		text-align: center;
-		font-size: 34rpx;
-		font-weight: 700;
-		color: #111;
-	}
-
-	.header-right {
-		width: 64rpx;
 	}
 
 	/* 订单列表 */
@@ -217,7 +220,7 @@
 
 	.item {
 		display: flex;
-		align-items: flex-start;
+		align-items: stretch;
 		gap: 20rpx;
 	}
 
@@ -232,9 +235,16 @@
 	.info {
 		flex: 1;
 		min-width: 0;
+		min-height: 160rpx;
 		display: flex;
 		flex-direction: column;
+		justify-content: space-between;
 		padding-top: 4rpx;
+	}
+
+	.top-group {
+		display: flex;
+		flex-direction: column;
 	}
 
 	.name-row {
@@ -265,10 +275,13 @@
 		line-height: 1.4;
 	}
 
-	.amount-row {
+	/* 共x件(左) + 实付价格(右)：对齐商品图片底部 */
+	.amount-inline {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
+		gap: 16rpx;
+		margin-top: 12rpx;
 	}
 
 	.count {
@@ -306,6 +319,10 @@
 		justify-content: space-between;
 	}
 
+	.more-wrap {
+		position: relative;
+	}
+
 	.more-btn {
 		height: 64rpx;
 		padding: 0 20rpx;
@@ -316,6 +333,51 @@
 	.more-txt {
 		font-size: 26rpx;
 		color: #333;
+	}
+
+	/* 「更多」冒泡弹窗 */
+	.popover {
+		position: absolute;
+		top: -70rpx;
+		left: 4rpx;
+		min-width: 176rpx;
+		background: #2b2b30;
+		border-radius: 14rpx;
+		padding: 6rpx 0;
+		z-index: 91;
+		box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.25);
+	}
+
+	.popover::after {
+		content: '';
+		position: absolute;
+		bottom: -10rpx;
+		left: 36rpx;
+		width: 0;
+		height: 0;
+		border-left: 10rpx solid transparent;
+		border-right: 10rpx solid transparent;
+		border-top: 10rpx solid #2b2b30;
+	}
+
+	.popover-item {
+		padding: 18rpx 30rpx;
+	}
+
+	.popover-txt {
+		font-size: 26rpx;
+		color: #ffffff;
+	}
+
+	/* 冒泡弹窗透明遮罩：点击弹窗外区域关闭 */
+	.pop-mask {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 90;
+		background: transparent;
 	}
 
 	.actions {

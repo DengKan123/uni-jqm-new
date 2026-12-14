@@ -147,29 +147,39 @@ const STRATEGIES = {
 }
 
 /**
- * 按订单解析展示策略
+ * 按订单解析展示策略类型key
  *
  * @param {Object} order 订单对象(含orderType与items)
- * @return {Object} 策略实例{statusText,itemTags,actions}
+ * @return {String} physical|flow|box|vip
  */
-export function resolveOrderStrategy(order) {
+export function resolveOrderKey(order) {
 	if (!order) {
-		return physicalStrategy
+		return 'physical'
 	}
 	const firstItem = (order.items && order.items[0]) || {}
 	const category = firstItem.goodsCategory
 	const orderType = order.orderType
 
 	if (category === 2 || orderType === 6) {
-		return STRATEGIES.flow
+		return 'flow'
 	}
 	if (category === 3 || orderType === 2) {
-		return STRATEGIES.box
+		return 'box'
 	}
 	if (orderType === 3) {
-		return STRATEGIES.vip
+		return 'vip'
 	}
-	return STRATEGIES.physical
+	return 'physical'
+}
+
+/**
+ * 按订单解析展示策略
+ *
+ * @param {Object} order 订单对象(含orderType与items)
+ * @return {Object} 策略实例{statusText,itemTags,actions}
+ */
+export function resolveOrderStrategy(order) {
+	return STRATEGIES[resolveOrderKey(order)] || physicalStrategy
 }
 
 /** 操作按钮文案 */

@@ -115,6 +115,9 @@
 		request
 	} from '@/utils/request.js'
 	import {
+		getPayChannels
+	} from '@/api/mall.js'
+	import {
 		useUserStore
 	} from '@/store/user.js'
 
@@ -167,25 +170,11 @@
 				// 支付方式弹窗
 				payShow: false,
 				payClosing: false,
-				payChannel: 'wechat',
-				// 当前设备是否 iOS(非 iOS 不展示 Apple Pay)
+				payChannel: '',
+				// 当前设备是否 iOS(非 iOS 不展示 platform=ios 的渠道)
 				isIos: false,
-				payOptions: [{
-						key: 'wechat',
-						name: '微信支付',
-						icon: '/static/pay/wechat_pay.png'
-					},
-					{
-						key: 'alipay',
-						name: '支付宝',
-						icon: '/static/pay/ali_pay.png'
-					},
-					{
-						key: 'apple',
-						name: 'Apple Pay',
-						icon: '/static/pay/apply_pay.png'
-					}
-				]
+				// 可用支付方式(后端配置，onShow 时拉取)
+				payOptions: []
 			}
 		},
 		computed: {
@@ -197,18 +186,29 @@
 				const plan = this.plans[this.planIndex] || {}
 				return plan.days || 0
 			},
-			// 展示的支付方式：非 iOS 设备剔除 Apple Pay
+			// 展示的支付方式：仅 iOS 展示的渠道(platform=ios)在非 iOS 设备剔除
 			visiblePayOptions() {
-				return this.payOptions.filter(p => p.key !== 'apple' || this.isIos)
+				return this.payOptions.filter(p => !p.platform || p.platform === 'all' || this.isIos)
 			}
 		},
 		onShow() {
 			this.isIos = uni.getSystemInfoSync().platform === 'ios'
 			this.loadPlans()
 			this.loadVipStatus()
+			this.fetchPayOptions()
 		},
 		methods: {
 			toSrc,
+			// 拉取可用支付方式(名称/图标由后端配置)，默认选中第一项
+			async fetchPayOptions() {
+				try {
+					const res = await getPayChannels()
+					this.payOptions = res || []
+					if (!this.payOptions.some(p => p.key === this.payChannel)) {
+						this.payChannel = this.payOptions.length ? this.payOptions[0].key : ''
+					}
+				} catch (e) {}
+			},
 			// 会员套餐列表(完全依赖接口，失败时清空，不保留本地兜底数据)
 			async loadPlans() {
 				try {
@@ -285,8 +285,9 @@
 				}, 250)
 			},
 			async confirmPay() {
-				// 目前后端仅对接支付宝，其余渠道提示暂未开放
-				if (this.payChannel !== 'alipay') {
+				const opt = this.payOptions.find(p => p.key === this.payChannel)
+				// 客户端当前仅支持支付宝与直接支付，其余渠道提示暂未开放
+				if (!opt || (opt.key !== 'alipay' && opt.key !== 'direct')) {
 					uni.showToast({
 						title: '该支付方式暂未开放',
 						icon: 'none'
@@ -295,7 +296,7 @@
 				}
 				this.closePay()
 				const plan = this.plans[this.planIndex]
-				// 订阅下单：返回支付宝收银台表单HTML
+				// 订阅下单：按所选渠道路由，直接支付渠道服务端下单即完成支付履约
 				uni.showLoading({
 					title: '正在唤起支付'
 				})
@@ -304,9 +305,19 @@
 						url: '/mall/mall_vip_plan/subscribe',
 						data: {
 							planId: plan.id,
+							payChannel: opt.code,
 							clientType: this.getClientType()
 						}
 					})
+					if (res && res.payType === 4) {
+						uni.hideLoading()
+						uni.showToast({
+							title: '支付成功',
+							icon: 'success'
+						})
+						this.loadVipStatus()
+						return
+					}
 					this.launchAlipay(res && res.payBody)
 				} catch (e) {}
 				uni.hideLoading()

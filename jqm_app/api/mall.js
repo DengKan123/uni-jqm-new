@@ -169,9 +169,21 @@ export function getMyOrders(pageNum = 1, pageSize = 20) {
 }
 
 /**
+ * 可用支付方式列表(后端 pay.channel-options 配置)
+ * GET /pay/channels
+ * 返回 [{ key, code, name, icon, platform }]，platform: all全部端 ios仅iOS
+ */
+export function getPayChannels() {
+	return request({
+		url: '/pay/channels',
+		method: 'GET'
+	})
+}
+
+/**
  * 商品购买下单（同会员订阅链路：创建订单+渠道下单）
  * POST /mall/mall_goods/buy { goodsId, payChannel, clientType }
- * payChannel：1微信 2支付宝
+ * payChannel：后端支付渠道编码(1微信 2支付宝 4直接支付，见 /pay/channels 返回的 code)
  * clientType：h5-手机网站支付(返回收银台表单HTML) app-原生APP支付(返回order字符串)
  * 返回 { orderId, orderNo, payType, payBody, qrCode }
  */
@@ -183,6 +195,27 @@ export function buyGoods(goodsId, payChannel, clientType = 'h5') {
 			goodsId,
 			payChannel,
 			clientType
+		}
+	})
+}
+
+/**
+ * 提交售后申请
+ * POST /mall/mall_after_sale/app/apply
+ * afterSaleType：1仅退款 2退货退款 3换货
+ * 返回：申请结果(成功后订单进入退款中，等待商家审核)
+ */
+export function applyAfterSale(params = {}) {
+	return request({
+		url: '/mall/mall_after_sale/app/apply',
+		method: 'POST',
+		data: {
+			orderId: params.orderId,
+			afterSaleType: params.afterSaleType,
+			reason: params.reason,
+			refundAmount: params.refundAmount,
+			description: params.description || '',
+			voucherImages: params.voucherImages || []
 		}
 	})
 }

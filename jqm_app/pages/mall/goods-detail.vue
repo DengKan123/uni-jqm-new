@@ -114,7 +114,8 @@
 		addCart,
 		addFavorite,
 		removeFavorite,
-		getFavoriteIds
+		getFavoriteIds,
+		getPayChannels
 	} from '@/api/mall.js'
 	import {
 		useUserStore
@@ -160,25 +161,11 @@
 				// 支付方式弹窗（同商城购买）
 				payShow: false,
 				payClosing: false,
-				payChannel: 'alipay',
-				// 当前设备是否 iOS(非 iOS 不展示 Apple Pay)
+				payChannel: '',
+				// 当前设备是否 iOS(非 iOS 不展示 platform=ios 的渠道)
 				isIos: false,
-				payOptions: [{
-						key: 'wechat',
-						name: '微信支付',
-						icon: '/static/pay/wechat_pay.png'
-					},
-					{
-						key: 'alipay',
-						name: '支付宝',
-						icon: '/static/pay/ali_pay.png'
-					},
-					{
-						key: 'apple',
-						name: 'Apple Pay',
-						icon: '/static/pay/apply_pay.png'
-					}
-				]
+				// 可用支付方式(后端配置，onShow 时拉取)
+				payOptions: []
 			}
 		},
 		onLoad(options) {
@@ -188,18 +175,29 @@
 			this.isIos = uni.getSystemInfoSync().platform === 'ios'
 			this.fetchDetail()
 			this.refreshFavState()
+			this.fetchPayOptions()
 		},
 		computed: {
 			payAmount() {
 				return Number(this.goods.price || 0).toFixed(2)
 			},
-			// 展示的支付方式：非 iOS 设备剔除 Apple Pay
+			// 展示的支付方式：仅 iOS 展示的渠道(platform=ios)在非 iOS 设备剔除
 			visiblePayOptions() {
-				return this.payOptions.filter(p => p.key !== 'apple' || this.isIos)
+				return this.payOptions.filter(p => !p.platform || p.platform === 'all' || this.isIos)
 			}
 		},
 		methods: {
 			toSrc,
+			// 拉取可用支付方式(名称/图标由后端配置)，默认选中第一项
+			async fetchPayOptions() {
+				try {
+					const res = await getPayChannels()
+					this.payOptions = res || []
+					if (!this.payOptions.some(p => p.key === this.payChannel)) {
+						this.payChannel = this.payOptions.length ? this.payOptions[0].key : ''
+					}
+				} catch (e) {}
+			},
 			fmtPrice(value) {
 				const num = parseFloat(value)
 				if (isNaN(num)) return '0'
@@ -318,8 +316,9 @@
 				}, 250)
 			},
 			async confirmPay() {
-				// 目前后端仅对接支付宝，其余渠道提示暂未开放（同商城购买）
-				if (this.payChannel !== 'alipay') {
+				const opt = this.payOptions.find(p => p.key === this.payChannel)
+				// 客户端当前仅支持支付宝与直接支付，其余渠道提示暂未开放（同商城购买）
+				if (!opt || (opt.key !== 'alipay' && opt.key !== 'direct')) {
 					uni.showToast({
 						title: '该支付方式暂未开放',
 						icon: 'none'
@@ -327,12 +326,20 @@
 					return
 				}
 				this.closePay()
-				// 商品下单：按端返回支付宝收银台表单HTML(h5)或order字符串(app)
+				// 商品下单：按所选渠道路由，直接支付渠道服务端下单即完成支付履约
 				uni.showLoading({
 					title: '正在唤起支付'
 				})
 				try {
-					const res = await buyGoods(this.goodsId, 2, this.getClientType())
+					const res = await buyGoods(this.goodsId, opt.code, this.getClientType())
+					if (res && res.payType === 4) {
+						uni.hideLoading()
+						uni.showToast({
+							title: '支付成功',
+							icon: 'success'
+						})
+						return
+					}
 					this.launchAlipay(res && res.payBody)
 				} catch (e) {}
 				uni.hideLoading()

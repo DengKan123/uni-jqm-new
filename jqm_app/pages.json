@@ -97,6 +97,24 @@
 			}
 		},
 		{
+			"path": "pages/my/address",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f2f2f4",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/my/address-edit",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f2f2f4",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/my/feedback",
 			"style": {
 				"navigationBarTitleText": "",
@@ -206,6 +224,24 @@
 		},
 		{
 			"path": "pages/mall/orders",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f6f8",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/order-detail",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f6f8",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/after-sale",
 			"style": {
 				"navigationBarTitleText": "",
 				"navigationStyle": "custom",

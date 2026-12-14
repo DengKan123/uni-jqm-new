@@ -1,18 +1,14 @@
 <template>
 	<view class="page">
-		<view class="status-bar"></view>
-
-		<!-- 顶部导航 -->
-		<view class="nav">
-			<view class="back" @click="onBack">
-				<text class="back-ico">←</text>
-			</view>
-			<text class="nav-title">设置</text>
-			<view class="nav-placeholder"></view>
-		</view>
+		<!-- 固定顶部导航 -->
+		<page-nav title="设置" bg="#f2f2f4" />
 
 		<!-- 分组1 -->
 		<view class="group">
+			<view class="cell" hover-class="cell-hover" @click="onAddress">
+				<text class="cell-txt">收货地址</text>
+				<text class="cell-arrow">›</text>
+			</view>
 			<view class="cell" hover-class="cell-hover" @click="onFeedback">
 				<text class="cell-txt">意见与反馈</text>
 				<text class="cell-arrow">›</text>
@@ -56,11 +52,17 @@
 	import {
 		useUserStore
 	} from '@/store/user.js'
+	import pageNav from '@/pages/component/page-nav.vue'
 
 	export default {
+		components: {
+			pageNav
+		},
 		methods: {
-			onBack() {
-				uni.navigateBack()
+			onAddress() {
+				uni.navigateTo({
+					url: '/pages/my/address'
+				})
 			},
 			onFeedback() {
 				uni.navigateTo({
@@ -129,51 +131,6 @@
 		color: #0b0b0c;
 		font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
 			'Microsoft YaHei', sans-serif;
-	}
-
-	.status-bar {
-		height: var(--status-bar-height);
-		flex-shrink: 0;
-	}
-
-	/* 顶部导航 */
-	.nav {
-		flex-shrink: 0;
-		position: relative;
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		height: 88rpx;
-		padding: 0 36rpx;
-	}
-
-	.back {
-		width: 64rpx;
-		height: 64rpx;
-		display: flex;
-		align-items: center;
-		justify-content: flex-start;
-	}
-
-	.back-ico {
-		font-size: 48rpx;
-		line-height: 1;
-		color: #0b0b0c;
-	}
-
-	.nav-title {
-		position: absolute;
-		left: 0;
-		right: 0;
-		text-align: center;
-		font-size: 32rpx;
-		font-weight: 700;
-		color: #0b0b0c;
-		pointer-events: none;
-	}
-
-	.nav-placeholder {
-		width: 64rpx;
 	}
 
 	/* 分组卡片 */
