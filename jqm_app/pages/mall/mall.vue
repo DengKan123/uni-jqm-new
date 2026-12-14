@@ -34,10 +34,13 @@
 
 		<!-- 分类 Tabs -->
 		<view class="tabs">
-			<view class="tab-item" v-for="(t, i) in tabs" :key="t.name" :class="{ active: catIndex === i }"
-				@click="switchTab(i)">
-				<text>{{ t.name }}</text>
+			<view class="tab-list">
+				<view class="tab-item" v-for="(t, i) in tabs" :key="t.name" :class="{ active: catIndex === i }"
+					@click="switchTab(i)">
+					<text>{{ t.name }}</text>
+				</view>
 			</view>
+			<text v-if="catIndex === 3" class="records-link" @click="goCoinRecords">充值记录 ›</text>
 		</view>
 
 		<!-- 加载态 -->
@@ -134,6 +137,10 @@
 			</view>
 		</view>
 
+		<view v-else-if="catIndex === 3">
+			<coin-recharge-panel />
+		</view>
+
 		<view class="list-bottom-space"></view>
 
 		<!-- 底部 tabbar -->
@@ -178,9 +185,8 @@
 		getFavoriteIds,
 		getPayChannels
 	} from '@/api/mall.js'
-	import {
-		useUserStore
-	} from '@/store/user.js'
+	import { useUserStore } from '@/store/user.js'
+	import CoinRechargePanel from '@/pages/component/CoinRechargePanel.vue'
 
 	const SVG_STAR =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='1.8' stroke-linejoin='round'><path d='M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'/></svg>"
@@ -199,7 +205,8 @@
 
 	export default {
 		components: {
-			customTabbar
+			customTabbar,
+			CoinRechargePanel
 		},
 		data() {
 			return {
@@ -250,6 +257,10 @@
 		onShow() {
 			this.isIos = uni.getSystemInfoSync().platform === 'ios'
 			// 优先渲染商品列表；余额和支付方式不再阻塞进入页面
+			if (this.catIndex === 3) {
+				this.loading = false
+				return
+			}
 			this.fetchGoods()
 			this.refreshFavIds()
 			if (this.catIndex === 1) this.fetchFlowBalance()
@@ -355,15 +366,16 @@
 				} catch (e) {}
 			},
 			switchTab(index) {
-				if (index === 3) {
-					uni.redirectTo({ url: '/pages/mall/coin-recharge' })
-					return
-				}
 				if (this.catIndex === index) return
 				this.catIndex = index
+				if (index === 3) {
+					this.loading = false
+					return
+				}
 				this.fetchGoods()
 				if (index === 1) this.fetchFlowBalance()
 			},
+			goCoinRecords() { uni.redirectTo({ url: '/pages/mall/coin-records' }) },
 			fetchFlowBalance() {
 				if (!useUserStore().isLogin) {
 					this.flowBalance = 0
@@ -724,8 +736,19 @@
 	/* 分类 Tabs */
 	.tabs {
 		display: flex;
-		gap: 40rpx;
+		align-items: center;
+		justify-content: space-between;
 		padding: 20rpx 30rpx;
+	}
+
+	.tab-list {
+		display: flex;
+		gap: 40rpx;
+	}
+
+	.records-link {
+		font-size: 19rpx;
+		color: #999;
 	}
 
 	.tab-item {
