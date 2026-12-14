@@ -229,9 +229,9 @@
 						},
 						{
 							id: 5,
-							src: '/static/role/role2.png',
-							owned: true,
-							starCount: 4
+							src: '/static/role/role5.png',
+							owned: false,
+							starCount: 0
 						}
 					];
 				} else {

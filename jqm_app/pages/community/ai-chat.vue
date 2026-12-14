@@ -91,13 +91,23 @@
 						<view class="profile-dot"></view>
 					</view>
 				</view>
-				<scroll-view class="profile-body" scroll-y :show-scrollbar="false">
-					<view class="hero">
-						<view class="hero-line"></view>
-						<text class="hero-name">{{ displayName }}</text>
-						<view class="hero-line"></view>
+				<!-- 角色名固定展示，不参与内容滚动 -->
+				<view class="profile-hero">
+					<image class="hero-line" src="/static/community/name-left.svg" mode="aspectFit"></image>
+					<text class="hero-name">{{ displayName }}</text>
+					<image class="hero-line" src="/static/community/name-right.svg" mode="aspectFit"></image>
+				</view>
+				<!-- 分隔装饰固定展示，不参与内容滚动 -->
+				<image class="hero-star" src="/static/community/split.svg" mode="aspectFit"></image>
+				<!-- 查看设定固定在底部，不参与内容滚动 -->
+				<view v-if="settingText" class="profile-footer">
+					<view class="view-setting" hover-class="hover-dim" @click="openCard">
+						<text class="view-setting-text">查看设定</text>
+						<text class="view-setting-arrow">›</text>
 					</view>
-					<image class="hero-star" src="/static/community/profile_star_divider.png" mode="scaleToFill"></image>
+					<image class="view-setting-split" src="/static/community/split_2.svg" mode="aspectFit"></image>
+				</view>
+				<scroll-view class="profile-body" scroll-y :show-scrollbar="false">
 
 					<view class="info-row">
 						<image class="info-icon" src="/static/community/icon_author.png" mode="aspectFit"></image>
@@ -106,7 +116,7 @@
 						<text class="info-value creator">{{ creatorName }}</text>
 					</view>
 					<view class="info-row">
-						<image class="info-icon" src="/static/community/icon_voice.png" mode="aspectFit"></image>
+							<image class="info-icon" src="/static/community/icon_voice.png" mode="aspectFit"></image>
 						<text class="info-label">角色音色</text>
 						<view class="info-divider"></view>
 						<text class="info-value">{{ character.voice || '暂无音色说明' }}</text>
@@ -122,11 +132,6 @@
 						<text class="info-label">开场白</text>
 						<view class="info-divider"></view>
 						<text class="info-value clamp-4">{{ character.opening || '暂无开场白' }}</text>
-					</view>
-
-					<view v-if="settingText" class="view-setting" hover-class="hover-dim" @click="goProfilePage">
-						<text class="view-setting-text">查看设定</text>
-						<text class="view-setting-arrow">›</text>
 					</view>
 				</scroll-view>
 			</view>
@@ -699,12 +704,11 @@
 			closeProfile() {
 				this.profileVisible = false
 			},
-			goProfilePage() {
-				// 查看设定：进入完整角色介绍页；回退演示角色时用演示角色 id
-				const id = this.useMockChat ? 'ai_qiye' : this.characterId
+			openCard() {
+				// 查看设定：打开角色图片的 3D 闪卡效果页
 				this.profileVisible = false
 				uni.navigateTo({
-					url: '/pages/community/ai-profile?id=' + encodeURIComponent(id)
+					url: '/pages/community/ai-card?img=' + encodeURIComponent(this.pageBgSrc)
 				})
 			},
 			onMore() {
@@ -826,9 +830,9 @@
 	.profile-pill {
 		flex: 1;
 		min-width: 0;
-		height: 84rpx;
+		height: 68rpx;
 		margin-left: 8rpx;
-		padding: 6rpx 26rpx 6rpx 6rpx;
+		padding: 4rpx 22rpx 4rpx 4rpx;
 		display: flex;
 		align-items: center;
 		border-radius: 999rpx;
@@ -843,8 +847,8 @@
 	}
 
 	.pill-avatar {
-		width: 68rpx;
-		height: 68rpx;
+		width: 60rpx;
+		height: 60rpx;
 		border-radius: 50%;
 		background: #2a2a2e;
 	}
@@ -879,7 +883,7 @@
 	.nav-actions {
 		flex-shrink: 0;
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		margin-left: 14rpx;
 	}
 
@@ -1312,7 +1316,16 @@
 		top: 0;
 		bottom: 0;
 		z-index: 1;
-		background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 22%, rgba(0, 0, 0, 0.08) 45%, rgba(5, 5, 7, 0.72) 88%, #050507 100%);
+		background: linear-gradient(180deg,
+				rgba(0, 0, 0, 0.42) 0%,
+				rgba(0, 0, 0, 0.18) 15%,
+				rgba(0, 0, 0, 0.2) 30%,
+				rgba(5, 5, 7, 0.28) 38%,
+				rgba(5, 5, 7, 0.4) 46%,
+				rgba(5, 5, 7, 0.55) 54%,
+				rgba(5, 5, 7, 0.75) 62%,
+				rgba(5, 5, 7, 0.88) 70%,
+				rgba(5, 5, 7, 0.92) 78%);
 	}
 
 	.profile-nav {
@@ -1362,11 +1375,47 @@
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: 48vh;
-		bottom: 0;
+		/* 顶部让出固定角色名 + 分隔装饰的高度，底部让出固定查看设定的高度 */
+		top: calc(44vh + 170rpx);
+		bottom: calc(200rpx + env(safe-area-inset-bottom));
 		z-index: 2;
 		box-sizing: border-box;
-		padding: 0 40rpx calc(50rpx + env(safe-area-inset-bottom));
+		padding: 0 40rpx;
+	}
+
+	/* 查看设定固定在弹层底部，不随信息滚动 */
+	.profile-footer {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: calc(80rpx + env(safe-area-inset-bottom));
+		z-index: 3;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.profile-hero {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 44vh;
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	/* 分隔装饰与名字一起固定，不随信息滚动 */
+	.hero-star {
+		position: absolute;
+		left: 50%;
+		top: calc(44vh + 80rpx);
+		z-index: 3;
+		width: 634rpx;
+		height: 62rpx;
+		margin-left: -317rpx;
+		opacity: 0.9;
 	}
 
 	.hero {
@@ -1376,9 +1425,9 @@
 	}
 
 	.hero-line {
-		width: 90rpx;
-		height: 1px;
-		background: rgba(255, 255, 255, 0.45);
+		width: 68rpx;
+		height: 2rpx;
+		flex-shrink: 0;
 	}
 
 	.hero-name {
@@ -1388,14 +1437,6 @@
 		font-weight: 500;
 		letter-spacing: 6rpx;
 		color: #f5f8ff;
-	}
-
-	.hero-star {
-		display: block;
-		width: 600rpx;
-		height: 30rpx;
-		margin: 0 auto;
-		opacity: 0.9;
 	}
 
 	.info-row {
@@ -1450,8 +1491,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		margin-top: 40rpx;
-		padding: 16rpx 0;
+		padding: 16rpx 0 0;
 	}
 
 	.view-setting-text {
@@ -1465,6 +1505,13 @@
 		font-size: 30rpx;
 		line-height: 30rpx;
 		color: rgba(255, 255, 255, 0.8);
+	}
+
+	.view-setting-split {
+		display: block;
+		width: 192rpx;
+		height: 2rpx;
+		margin: 0 auto;
 	}
 
 	.hover-dim {
