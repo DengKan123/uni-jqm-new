@@ -213,7 +213,7 @@
 			},
 			goRecords() { uni.redirectTo({ url: '/pages/mall/coin-records' }) },
 			goFlows() { uni.redirectTo({ url: '/pages/mall/coin-flows' }) },
-			goBack() { uni.reLaunch({ url: '/pages/mall/mall' }) }
+			goBack() { uni.reLaunch({ url: '/pages/mall/mall?tab=coin' }) }
 		}
 	}
 </script>

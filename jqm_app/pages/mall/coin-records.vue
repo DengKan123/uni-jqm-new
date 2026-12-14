@@ -131,9 +131,9 @@
 				const num = Number(value || 0)
 				return num % 1 === 0 ? String(num) : num.toFixed(2)
 			},
-			goRecharge() { uni.redirectTo({ url: '/pages/mall/coin-recharge' }) },
+			goRecharge() { uni.redirectTo({ url: '/pages/mall/mall?tab=coin' }) },
 			goFlows() { uni.redirectTo({ url: '/pages/mall/coin-flows' }) },
-			goBack() { uni.reLaunch({ url: '/pages/mall/mall' }) }
+			goBack() { uni.reLaunch({ url: '/pages/mall/mall?tab=coin' }) }
 		}
 	}
 </script>

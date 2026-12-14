@@ -76,7 +76,7 @@
 				const num = Number(value || 0)
 				return Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 			},
-			goBack() { uni.reLaunch({ url: '/pages/mall/mall' }) }
+			goBack() { uni.reLaunch({ url: '/pages/mall/mall?tab=coin' }) }
 		}
 	}
 </script>

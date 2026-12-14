@@ -254,6 +254,12 @@
 				goodsReqId: 0
 			}
 		},
+		onLoad(options = {}) {
+			if (options && options.tab === 'coin') {
+				this.catIndex = 3
+				this.loading = false
+			}
+		},
 		onShow() {
 			this.isIos = uni.getSystemInfoSync().platform === 'ios'
 			// 优先渲染商品列表；余额和支付方式不再阻塞进入页面
