@@ -214,6 +214,15 @@
 			}
 		},
 		{
+			"path": "pages/mall/gacha-detail",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#efedf0",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/mall/confirm-order",
 			"style": {
 				"navigationBarTitleText": "",

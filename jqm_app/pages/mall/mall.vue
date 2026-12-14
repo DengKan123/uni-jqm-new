@@ -489,7 +489,13 @@
 				// #endif
 			},
 			onGoodsClick(item) {
-				uni.navigateTo({
+				if (this.catIndex === 2) {
+					uni.redirectTo({
+						url: '/pages/mall/gacha-detail?id=' + item.id + '&name=' + encodeURIComponent(item.name || '神秘盲盒')
+					})
+					return
+				}
+				uni.redirectTo({
 					url: '/pages/mall/goods-detail?id=' + item.id
 				})
 			},
