@@ -55,26 +55,7 @@
 		ai: '/pages/community/ai-chat?id='
 	}
 
-	const AI_RECORD = {
-	id: 'ai_record_1',
-	type: 'ai',
-	title: '你好，我是张三。',
-	cover: '/static/community/thumb_cover_ai.jpg',
-	author: {
-		id: 1,
-		name: '张三',
-		avatar: '/static/role/role1.png'
-	},
-	stats: { likes: 0, collects: 0, comments: 0, shares: 0 },
-	liked: false,
-	collected: false,
-	watermark: '内容由 AI 生成',
-	createdAt: '今天',
-	characterId: 1,
-	content: '你好，我是张三，点击进入和我聊天。'
-}
-
-const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
+	const FEED_CACHE_PREFIX = 'community_feed_cache_v4_'
 
 	import {
 		useUserStore
@@ -157,10 +138,7 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 					tab: tab === 0 ? 'follow' : 'recommend'
 				}).then(res => {
 					if (tab !== this.activeTab) return
-					let incoming = (res && res.list) || []
-					if (!incoming.some(item => item.type === 'ai')) {
-						incoming = [AI_RECORD].concat(incoming)
-					}
+					const incoming = (res && res.list) || []
 					if (silent && this.list.length) {
 						// 复用已有对象，避免整列表重建导致图片重新解码
 						const oldMap = new Map(this.list.map(item => [item.id, item]))
