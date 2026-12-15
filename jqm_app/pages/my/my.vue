@@ -4,10 +4,10 @@
 
 		<!-- 黑色顶部栏 -->
 		<view class="nav">
-			<image class="nav-icon" src="/static/top-nav-icon/menu.svg" mode="aspectFit" @click="onMenu"></image>
+			<image class="nav-icon" src="/static/icon/my-menu.png" mode="aspectFit" @click="onMenu"></image>
 			<view class="nav-right">
-				<image class="nav-icon" :src="toSrc(SVG_EDIT)" mode="aspectFit" @click="onEdit"></image>
-				<image class="nav-icon" :src="toSrc(SVG_GEAR)" mode="aspectFit" @click="onSetting"></image>
+				<image class="nav-icon" src="/static/icon/my-edit.png" mode="aspectFit" @click="onEdit"></image>
+				<image class="nav-icon" src="/static/icon/my-gear.png" mode="aspectFit" @click="onSetting"></image>
 			</view>
 		</view>
 
@@ -19,7 +19,7 @@
 					<view class="avatar-wrap" @click="onAvatar">
 						<image class="avatar" :src="avatar" mode="aspectFill" />
 						<view class="verify">
-							<image class="verify-img" :src="toSrc(SVG_CHECK)" mode="aspectFit" />
+							<image class="verify-img" src="/static/icon/my-verify.png" mode="aspectFit" />
 						</view>
 					</view>
 					<text class="nickname">{{ nickname }}</text>
@@ -37,11 +37,11 @@
 				<!-- 功能入口 -->
 				<view class="actions">
 					<view class="action action-dark" @click="onVip">
-						<image class="action-ico" :src="toSrc(SVG_HEART)" mode="aspectFit" />
+						<image class="action-ico" src="/static/icon/my-vip.png" mode="aspectFit" />
 						<text class="action-txt light">会员中心</text>
 					</view>
 					<view class="action action-light" @click="onCreator">
-						<image class="action-ico" :src="toSrc(SVG_BELL)" mode="aspectFit" />
+						<image class="action-ico" src="/static/icon/my-creator.png" mode="aspectFit" />
 						<text class="action-txt">创作中心</text>
 					</view>
 				</view>
@@ -59,7 +59,7 @@
 					<text class="state-text">加载中…</text>
 				</view>
 				<view v-else-if="!list.length" class="feed-state">
-					<text class="state-text">还没有发布过动态</text>
+					<text class="state-text">{{ emptyText }}</text>
 				</view>
 				<view v-else class="card-list">
 					<view class="card-col" v-for="(col, ci) in columns" :key="ci">
@@ -81,7 +81,11 @@
 	import communityCard from '@/pages/component/community-card.vue'
 	import {
 		getFeed,
-		likePost
+		likePost,
+		likeAiCharacter,
+		getMyCommunityPosts,
+		getMyAiWorks,
+		getMyCollections
 	} from '@/api/community.js'
 	import {
 		useUserStore
@@ -144,13 +148,14 @@
 					}
 				],
 				list: [],
-				loading: true
+				loading: true,
+				emptyText: '还没有发布过动态'
 			}
 		},
 		onShow() {
 			getApp().globalData.lastTabUrl = '/pages/my/my'
 			refreshUserProfile()
-			this.fetchMine()
+			this.loadTab()
 			this.fetchStats()
 		},
 		computed: {
@@ -177,20 +182,46 @@
 		},
 		methods: {
 			toSrc,
-			fetchMine() {
-				getFeed({
-					tab: 'mine',
-					size: 20
-				}).then(res => {
-					this.list = (res && res.list) || []
-				}).catch(err => {
+			timeValue(item) {
+				const value = String((item && item.createdAt) || '').replace(/-/g, '/')
+				const time = value ? new Date(value).getTime() : 0
+				return Number.isNaN(time) ? 0 : time
+			},
+			async loadTab() {
+				if (!useUserStore().isLogin) {
+					this.list = []
+					this.loading = false
+					return
+				}
+				this.loading = true
+				try {
+					if (this.tabIndex === 1) {
+						this.emptyText = '还没有创作AI数字人'
+						this.list = (await getMyAiWorks()) || []
+					} else if (this.tabIndex === 2) {
+						this.emptyText = '还没有收藏内容'
+						this.list = (await getMyCollections()) || []
+					} else {
+						this.emptyText = '还没有发布过动态'
+						const [postRes, works] = await Promise.all([
+							getMyCommunityPosts({ state: 'all', page: 1, size: 50 }),
+							getMyAiWorks()
+						])
+						const posts = (postRes && postRes.list) || []
+						this.list = [...posts, ...(works || [])].sort((a, b) => this.timeValue(b) - this.timeValue(a))
+					}
+				} catch (err) {
+					this.list = []
 					uni.showToast({
-						title: (err && err.message) || '动态加载失败',
+						title: (err && err.message) || '内容加载失败',
 						icon: 'none'
 					})
-				}).then(() => {
+				} finally {
 					this.loading = false
-				})
+				}
+			},
+			fetchMine() {
+				this.loadTab()
 			},
 			fetchStats() {
 				fetchUserProfileStats().then(stats => {
@@ -210,16 +241,24 @@
 				if (stat) stat.value = value || 0
 			},
 			switchTab(index) {
+				if (this.tabIndex === index) return
 				this.tabIndex = index
+				this.loadTab()
 			},
 			onLike(item) {
 				const liked = !item.liked
 				item.liked = liked
 				item.stats.likes += liked ? 1 : -1
-				likePost({
-					id: item.id,
-					liked
-				}).then(res => {
+				const request = item.type === 'ai'
+					? likeAiCharacter({
+						id: item.characterId || item.id,
+						liked
+					})
+					: likePost({
+						id: item.id,
+						liked
+					})
+				request.then(res => {
 					if (res) {
 						item.liked = res.liked
 						if (res.stats) item.stats = res.stats

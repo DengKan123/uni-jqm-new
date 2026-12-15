@@ -452,6 +452,25 @@ export function getMyCommunityPosts(params = {}) {
 		}
 	})
 }
+
+/** 我创作的 AI 数字人作品 */
+export function getMyAiWorks() {
+	return request({ url: '/community/my/works' })
+}
+
+/** 我收藏的数字人和社区作品 */
+export function getMyCollections() {
+	return request({ url: '/community/my/collections' })
+}
+
+/** 收藏/取消收藏 AI 数字人 */
+export function collectAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/' + params.id + '/collect',
+		method: 'POST',
+		data: { collected: params.collected }
+	})
+}
 export function uploadCommunityCoverData(dataUrl) {
 	return request({
 		url: '/community/upload/cover',

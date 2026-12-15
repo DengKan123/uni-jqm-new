@@ -14,10 +14,15 @@
 				<view class="back-arrow"></view>
 				<text class="nav-title">角色介绍</text>
 			</view>
-			<view class="more" hover-class="hover-dim" @click="onMore">
-				<view class="dot"></view>
-				<view class="dot"></view>
-				<view class="dot"></view>
+			<view class="nav-actions">
+				<view class="nav-collect" hover-class="hover-dim" @click="toggleCollect">
+					<image class="collect-icon" :src="character && character.collected ? '/static/icon/shoucang-active.svg' : '/static/icon/shoucang.svg'" mode="aspectFit"></image>
+				</view>
+				<view class="more" hover-class="hover-dim" @click="onMore">
+					<view class="dot"></view>
+					<view class="dot"></view>
+					<view class="dot"></view>
+				</view>
 			</view>
 		</view>
 
@@ -92,7 +97,8 @@
 
 <script>
 	import {
-		getAiCharacter
+		getAiCharacter,
+		collectAiCharacter
 	} from '@/api/community.js'
 	import { getGachaCardOwned } from '@/api/gacha.js'
 	import { useUserStore } from '@/store/user.js'
@@ -425,6 +431,22 @@
 			closeSetting() {
 				this.settingVisible = false
 			},
+			async toggleCollect() {
+				if (!this.character) return
+				if (!useUserStore().isLogin) {
+					uni.redirectTo({ url: '/pages/login/login' })
+					return
+				}
+				const collected = !this.character.collected
+				this.character.collected = collected
+				try {
+					const res = await collectAiCharacter({ id: this.characterId, collected })
+					if (res) this.character.collected = res.collected
+					uni.showToast({ title: collected ? '已收藏' : '已取消收藏', icon: 'none' })
+				} catch (e) {
+					this.character.collected = !collected
+				}
+			},
 			onCreatorTap() {
 				uni.showToast({
 					title: '作者主页开发中',
@@ -537,6 +559,25 @@
 		font-size: 24rpx;
 		letter-spacing: 2rpx;
 		color: rgba(255, 255, 255, 0.68);
+	}
+
+	.nav-actions {
+		display: flex;
+		align-items: center;
+		gap: 12rpx;
+	}
+
+	.nav-collect {
+		width: 60rpx;
+		height: 60rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.collect-icon {
+		width: 40rpx;
+		height: 40rpx;
 	}
 
 	.more {
