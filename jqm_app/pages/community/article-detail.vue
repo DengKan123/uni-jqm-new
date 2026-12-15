@@ -11,7 +11,7 @@
 						<image class="author-avatar" :src="post.author.avatar" mode="aspectFill"></image>
 						<text class="author-name">{{ post.author.name }}</text>
 						<view class="follow-btn" :class="{ followed: post.author.following }" hover-class="hover-dim"
-							@click.stop="toggleFollow">
+							v-if="!isOwnPost" @click.stop="toggleFollow">
 							<text class="follow-btn-text">{{ post.author.following ? '已关注' : '关注' }}</text>
 						</view>
 					</view>
@@ -134,6 +134,7 @@
 	import {
 		formatCount
 	} from '@/common/format.js'
+	import { useUserStore } from '@/store/user.js'
 	import {
 		startRecord,
 		stopRecord,
@@ -165,6 +166,12 @@
 			}
 		},
 		computed: {
+			isOwnPost() {
+				const user = useUserStore().userInfo || {}
+				const author = this.post && this.post.author
+				if (!author || author.id == null || user.id == null) return false
+				return String(author.id) === String(user.id)
+			},
 			likesText() {
 				return this.post ? formatCount(this.post.stats.likes) : '0'
 			},
@@ -272,7 +279,7 @@
 				})
 			},
 			toggleFollow() {
-				if (!this.post) return
+				if (!this.post || this.isOwnPost) return
 				const following = !this.post.author.following
 				this.post.author.following = following
 				followUser({

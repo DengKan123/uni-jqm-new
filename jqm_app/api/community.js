@@ -154,6 +154,14 @@ export function followUser(params = {}) {
 	}, () => mock.setFollow(params))
 }
 
+/** 当前用户的关注/粉丝列表 tab=fans|follow */
+export function getMyFollowList(tab = 'fans') {
+	return request({
+		url: '/community/follows',
+		data: { tab }
+	})
+}
+
 /**
  * 作者主页资料（粉丝/关注/获赞/流量 + 关注状态）
  * GET /community/users/:id/profile
@@ -481,6 +489,25 @@ export function getMyCommunityPosts(params = {}) {
 			page: params.page || 1,
 			size: params.size || 10
 		}
+	})
+}
+
+/** 我创作的 AI 数字人作品 */
+export function getMyAiWorks() {
+	return request({ url: '/community/my/works' })
+}
+
+/** 我收藏的数字人和社区作品 */
+export function getMyCollections() {
+	return request({ url: '/community/my/collections' })
+}
+
+/** 收藏/取消收藏 AI 数字人 */
+export function collectAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/' + params.id + '/collect',
+		method: 'POST',
+		data: { collected: params.collected }
 	})
 }
 export function uploadCommunityCoverData(dataUrl) {

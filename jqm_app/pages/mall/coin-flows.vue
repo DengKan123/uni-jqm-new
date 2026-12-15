@@ -24,7 +24,7 @@
 					<text class="flow-time">{{ item.createDate || '' }}</text>
 				</view>
 				<view class="flow-right">
-					<text class="flow-change" :class="{ income: Number(item.changeValue) > 0 }">{{ Number(item.changeValue) > 0 ? '+' : '' }}{{ formatNumber(item.changeValue) }}</text>
+					<text class="flow-change" :class="{ income: Number(item.changeValue) > 0 }">{{ formatChange(item.changeValue) }}</text>
 					<text class="flow-balance">余额 {{ formatNumber(item.balanceAfter) }}</text>
 				</view>
 			</view>
@@ -75,6 +75,12 @@
 			formatNumber(value) {
 				const num = Number(value || 0)
 				return Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+			},
+			formatChange(value) {
+				const num = Number(value || 0)
+				if (num > 0) return '+' + this.formatNumber(num)
+				if (num < 0) return '-' + this.formatNumber(num)
+				return '0'
 			},
 			goBack() { uni.reLaunch({ url: '/pages/mall/mall?tab=coin' }) }
 		}

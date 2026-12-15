@@ -229,7 +229,7 @@
 					this.submitting = false
 				}
 			},
-			goBack() { uni.reLaunch({ url: '/pages/index/index' }) }
+			goBack() { uni.navigateBack({ delta: 1 }) }
 		}
 	}
 </script>

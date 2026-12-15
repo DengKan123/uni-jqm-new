@@ -59,7 +59,7 @@
 			reapply() { uni.redirectTo({ url: '/pages/live/apply' }) },
 			goWallet() { uni.showToast({ title: '主播钱包即将开放', icon: 'none' }) },
 			goMessage() { uni.navigateTo({ url: '/pages/message/message' }) },
-			back() { uni.reLaunch({ url: '/pages/index/index' }) }
+			back() { uni.navigateBack({ delta: 1 }) }
 		}
 	}
 </script>

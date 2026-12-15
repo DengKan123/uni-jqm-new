@@ -23,15 +23,6 @@
 			</view>
 		</view>
 
-		<view class="pay-row" @click="choosePay">
-			<text class="pay-label">支付方式</text>
-			<view class="pay-right">
-				<image v-if="payChannel && payChannel.icon" class="pay-icon" :src="payChannel.icon" mode="aspectFit" />
-				<text class="pay-name">{{ payChannel ? payChannel.name : '请选择' }}</text>
-				<text class="arrow">›</text>
-			</view>
-		</view>
-
 		<view class="primary" :class="{ disabled: paying }" @click="recharge">
 			{{ paying ? '处理中...' : '立即充值 ¥' + formatMoney(selectedPackage ? selectedPackage.price : 0) }}
 		</view>
@@ -39,7 +30,31 @@
 		<view class="agreement" @click="agreed = !agreed">
 			<view v-if="agreed" class="agree-check">✓</view>
 			<view v-else class="agree-circle"></view>
-			<text>充值即表示同意《闪币充值协议》</text>
+			<text @click.stop="openAgreement">充值即表示同意《闪币充值协议》</text>
+		</view>
+
+		<!-- 支付方式与确认支付弹层（与流量充值保持一致） -->
+		<view class="pay-mask" :class="{ closing: payClosing }" v-if="payShow" @click="closePay"></view>
+		<view class="pay-popup" :class="{ closing: payClosing }" v-if="payShow">
+			<view class="pay-close" @click="closePay"><text class="pay-close-ico">✕</text></view>
+			<view class="pay-amount-wrap">
+				<text class="pay-amount">¥{{ formatMoney(selectedPackage ? selectedPackage.price : 0) }}</text>
+				<text class="pay-goods">{{ selectedPackage ? selectedPackage.name : '' }}</text>
+			</view>
+			<view class="pay-list">
+				<view class="pay-item" v-for="p in payChannels" :key="p.key" @click="payChannel = p">
+					<view class="pay-item-left">
+						<image class="pay-icon" :src="p.icon" mode="aspectFit" />
+						<text class="pay-name">{{ p.name }}</text>
+					</view>
+					<view class="pay-check" :class="{ checked: payChannel && payChannel.key === p.key }">
+						<text v-if="payChannel && payChannel.key === p.key" class="pay-check-ico">✓</text>
+					</view>
+				</view>
+			</view>
+			<view class="pay-confirm" hover-class="pay-confirm-hover" @click="confirmPay">
+				<text class="pay-confirm-txt">{{ paying ? '处理中...' : '确认支付' }}</text>
+			</view>
 		</view>
 	</view>
 </template>
@@ -66,6 +81,8 @@
 				selectedId: null,
 				payChannels: [],
 				payChannel: null,
+				payShow: false,
+				payClosing: false,
 				agreed: false,
 				paying: false
 			}
@@ -115,12 +132,13 @@
 					}
 				} catch (e) {}
 			},
-			choosePay() {
-				if (!this.payChannels.length) return
-				uni.showActionSheet({
-					itemList: this.payChannels.map(p => p.name),
-					success: res => { this.payChannel = this.payChannels[res.tapIndex] }
-				})
+			closePay() {
+				if (this.payClosing) return
+				this.payClosing = true
+				setTimeout(() => {
+					this.payShow = false
+					this.payClosing = false
+				}, 250)
 			},
 			formatNumber(value) {
 				return Number(value || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -136,20 +154,29 @@
 					return
 				}
 				if (!this.selectedPackage) return uni.showToast({ title: '请选择充值金额', icon: 'none' })
-				if (!this.payChannel) return uni.showToast({ title: '请选择支付方式', icon: 'none' })
 				if (!this.agreed) return uni.showToast({ title: '请先同意闪币充值协议', icon: 'none' })
-				if (this.payChannel.code == null || this.payChannel.key === 'apple') {
+				if (!this.payChannels.length) await this.loadChannels()
+				if (!this.payChannel) return uni.showToast({ title: '支付方式加载失败', icon: 'none' })
+				this.payShow = true
+			},
+			async confirmPay() {
+				if (this.paying) return
+				if (!this.selectedPackage) return uni.showToast({ title: '请选择充值金额', icon: 'none' })
+				const opt = this.payChannel
+				if (!opt) return uni.showToast({ title: '请选择支付方式', icon: 'none' })
+				if (opt.code == null || opt.key === 'apple') {
 					uni.showModal({ title: '苹果充值', content: 'App Store 内购需要在 iOS App 内完成，当前环境暂未配置内购商品。', showCancel: false })
 					return
 				}
-				if (this.payChannel.key !== 'alipay' && this.payChannel.key !== 'direct') {
+				if (opt.key !== 'alipay' && opt.key !== 'direct') {
 					uni.showToast({ title: '该支付方式暂未开通', icon: 'none' })
 					return
 				}
+				this.closePay()
 				this.paying = true
 				uni.showLoading({ title: '正在创建订单', mask: true })
 				try {
-					const res = await buyGoods(this.selectedPackage.goodsId, this.payChannel.code, this.getClientType())
+					const res = await buyGoods(this.selectedPackage.goodsId, opt.code, this.getClientType())
 					if (res && res.payType === 4) {
 						uni.hideLoading()
 						uni.showToast({ title: '充值成功', icon: 'success' })
@@ -192,6 +219,7 @@
 				// #endif
 			},
 			goRecords() { uni.redirectTo({ url: '/pages/mall/coin-records' }) },
+			openAgreement() { uni.redirectTo({ url: '/pages/mall/coin-agreement' }) },
 			goFlows() { uni.redirectTo({ url: '/pages/mall/coin-flows' }) }
 		}
 	}
@@ -216,12 +244,30 @@
 	.package-name { margin-top: 8rpx; font-size: 21rpx; color: #222; font-weight: 600; }
 	.package-price { margin-top: 4rpx; font-size: 19rpx; color: #888; }
 	.package-check { position: absolute; right: 8rpx; top: 8rpx; width: 28rpx; height: 28rpx; line-height: 28rpx; text-align: center; border-radius: 50%; background: #111; color: #fff; font-size: 17rpx; }
-	.pay-row { height: 92rpx; margin-top: 24rpx; padding: 0 20rpx; border-radius: 20rpx; background: #fff; display: flex; align-items: center; justify-content: space-between; }
-	.pay-label { font-size: 22rpx; color: #333; }
-	.pay-right { display: flex; align-items: center; }
-	.pay-icon { width: 36rpx; height: 36rpx; margin-right: 10rpx; }
-	.pay-name { font-size: 21rpx; color: #555; }
-	.arrow { margin-left: 10rpx; font-size: 30rpx; color: #bbb; }
+	.pay-mask { position: fixed; inset: 0; z-index: 998; background: rgba(0, 0, 0, .4); animation: payMaskIn .25s ease-out both; }
+	.pay-popup { position: fixed; left: 0; right: 0; bottom: 0; z-index: 999; padding: 24rpx 44rpx calc(48rpx + env(safe-area-inset-bottom)); border-radius: 32rpx 32rpx 0 0; background: #fff; animation: payPopupIn .3s cubic-bezier(.22, .8, .36, 1) both; }
+	.pay-mask.closing { animation: payMaskOut .25s ease-in both; }
+	.pay-popup.closing { animation: payPopupOut .25s ease-in both; }
+	.pay-close { width: 60rpx; height: 60rpx; margin: 0 0 0 -10rpx; border-radius: 50%; background: #f5f5f7; display: flex; align-items: center; justify-content: center; }
+	.pay-close-ico { font-size: 28rpx; color: #999; }
+	.pay-amount-wrap { display: flex; flex-direction: column; align-items: center; padding: 24rpx 0 34rpx; }
+	.pay-amount { font-size: 56rpx; font-weight: 800; color: #0b0b0c; }
+	.pay-goods { margin-top: 8rpx; font-size: 26rpx; color: #9a9aa0; }
+	.pay-list { border-top: 1rpx solid #f2f2f4; padding-top: 12rpx; margin-bottom: 34rpx; }
+	.pay-item { display: flex; align-items: center; justify-content: space-between; height: 104rpx; }
+	.pay-item-left { display: flex; align-items: center; }
+	.pay-icon { width: 40rpx; height: 40rpx; margin-right: 16rpx; }
+	.pay-name { font-size: 26rpx; color: #333; }
+	.pay-check { width: 34rpx; height: 34rpx; border: 2rpx solid #ddd; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+	.pay-check.checked { border-color: #111; background: #111; }
+	.pay-check-ico { font-size: 20rpx; color: #fff; }
+	.pay-confirm { height: 108rpx; border-radius: 999rpx; background: #131313; display: flex; align-items: center; justify-content: center; }
+	.pay-confirm-hover { opacity: .85; }
+	.pay-confirm-txt { font-size: 32rpx; font-weight: 700; color: #fff; }
+	@keyframes payMaskIn { from { opacity: 0; } to { opacity: 1; } }
+	@keyframes payMaskOut { from { opacity: 1; } to { opacity: 0; } }
+	@keyframes payPopupIn { from { transform: translateY(100%); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+	@keyframes payPopupOut { from { transform: translateY(0); opacity: 1; } to { transform: translateY(100%); opacity: .6; } }
 	.primary { margin-top: 24rpx; height: 94rpx; line-height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; text-align: center; font-size: 25rpx; font-weight: 700; }
 	.primary.disabled { opacity: .6; }
 	.agreement { margin-top: 20rpx; display: flex; align-items: center; justify-content: center; font-size: 18rpx; color: #888; }

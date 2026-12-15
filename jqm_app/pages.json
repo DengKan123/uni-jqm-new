@@ -275,6 +275,51 @@
 			}
 		},
 		{
+			"path": "pages/mall/coin-agreement",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f5f7",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/gacha-bag",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f5f7",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/gacha-history",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f5f7",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/gacha-pool",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f5f7",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
+			"path": "pages/mall/gacha-rules",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f5f5f7",
+				"navigationBarTextStyle": "black"
+			}
+		},
+		{
 			"path": "pages/mall/confirm-order",
 			"style": {
 				"navigationBarTitleText": "",

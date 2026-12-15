@@ -577,8 +577,9 @@
 				this.loading = true
 				setTimeout(() => {
 					this.loading = false
-					// 从「我的」入口发起的登录，成功后回到个人中心
-					const target = getApp().globalData.activeTab === 4 ? '/pages/my/my' : '/pages/index/index'
+					// 从当前底部 tab 进入登录的，成功后回到该 tab
+					const tabTarget = getApp().globalData.lastTabUrl || '/pages/index/index'
+					const target = getApp().globalData.activeTab === 4 ? '/pages/my/my' : tabTarget
 					uni.reLaunch({
 						url: target
 					})

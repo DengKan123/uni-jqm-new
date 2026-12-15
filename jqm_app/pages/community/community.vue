@@ -175,6 +175,7 @@
 		article: '/pages/community/article-detail?id=',
 		ai: '/pages/community/ai-chat?id='
 	}
+	const FEED_CACHE_PREFIX = 'community_feed_cache_v4_'
 
 	const AI_RECORD = {
 		id: 'ai_record_1',
@@ -298,6 +299,7 @@
 			}
 		},
 		onShow() {
+			getApp().globalData.lastTabUrl = '/pages/community/community'
 			this.globalTab = getApp().globalData.activeTab
 			if (uni.getStorageSync('community_need_refresh')) {
 				uni.removeStorageSync('community_need_refresh')
@@ -372,10 +374,7 @@
 					tab: this.fetchTabName(tab)
 				}).then(res => {
 					if (tab !== this.activeTab) return
-					let incoming = (res && res.list) || []
-					if (!incoming.some(item => item.type === 'ai')) {
-						incoming = [AI_RECORD].concat(incoming)
-					}
+					const incoming = (res && res.list) || []
 					if (silent && this.list.length) {
 						// 复用已有对象，避免整列表重建导致图片重新解码
 						const oldMap = new Map(this.list.map(item => [item.id, item]))

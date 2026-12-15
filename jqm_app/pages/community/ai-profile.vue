@@ -14,10 +14,15 @@
 				<view class="back-arrow"></view>
 				<text class="nav-title">角色介绍</text>
 			</view>
-			<view class="more" hover-class="hover-dim" @click="onMore">
-				<view class="dot"></view>
-				<view class="dot"></view>
-				<view class="dot"></view>
+			<view class="nav-actions">
+				<view class="nav-collect" hover-class="hover-dim" @click="toggleCollect">
+					<image class="collect-icon" :src="character && character.collected ? '/static/icon/shoucang-active.svg' : '/static/icon/shoucang.svg'" mode="aspectFit"></image>
+				</view>
+				<view class="more" hover-class="hover-dim" @click="onMore">
+					<view class="dot"></view>
+					<view class="dot"></view>
+					<view class="dot"></view>
+				</view>
 			</view>
 		</view>
 
@@ -59,8 +64,9 @@
 				</view>
 			</view>
 
-			<view v-if="settingText" class="view-setting" hover-class="hover-dim" @click="openSetting">
-				<text class="view-setting-text">查看设定</text>
+			<view v-if="fromCard && !checkingCardOwned && !cardOwned" class="own-tip">尚未拥有该卡牌，仅可查看数字人基本信息</view>
+			<view v-if="!fromCard || (cardOwned && !checkingCardOwned)" class="view-setting" hover-class="hover-dim" @click="goChat">
+				<text class="view-setting-text">立即聊天</text>
 				<text class="view-setting-arrow">›</text>
 			</view>
 		</view>
@@ -91,8 +97,11 @@
 
 <script>
 	import {
-		getAiCharacter
+		getAiCharacter,
+		collectAiCharacter
 	} from '@/api/community.js'
+	import { getGachaCardOwned } from '@/api/gacha.js'
+	import { useUserStore } from '@/store/user.js'
 
 	const DEFAULT_THEME = '#667F9F'
 
@@ -100,6 +109,11 @@
 		data() {
 			return {
 				characterId: '',
+				cardId: '',
+				cardOwned: false,
+				checkingCardOwned: false,
+				bgImage: '',
+				backUrl: '',
 				character: null,
 				loading: true,
 				settingVisible: false,
@@ -108,6 +122,9 @@
 			}
 		},
 		computed: {
+			fromCard() {
+				return !!this.cardId
+			},
 			displayName() {
 				const name = (this.character && this.character.name) || ''
 				return name.replace(/[（(].*$/, '').trim() || name
@@ -152,6 +169,18 @@
 		},
 		onLoad(options = {}) {
 			this.characterId = String(options.id || options.characterId || '')
+			this.cardId = String(options.cardId || '')
+			try {
+				this.bgImage = decodeURIComponent(String(options.bg || ''))
+			} catch (e) {
+				this.bgImage = String(options.bg || '')
+			}
+			try {
+				this.backUrl = decodeURIComponent(String(options.back || ''))
+			} catch (e) {
+				this.backUrl = String(options.back || '')
+			}
+			if (this.cardId) this.checkCardOwned()
 			if (!this.characterId) {
 				uni.showToast({
 					title: '缺少角色 ID',
@@ -363,6 +392,32 @@
 				const number = parseInt(value, 16)
 				return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`
 			},
+			async checkCardOwned() {
+				this.checkingCardOwned = true
+				try {
+					if (!useUserStore().isLogin) {
+						this.cardOwned = false
+						return
+					}
+					this.cardOwned = !!(await getGachaCardOwned(this.cardId))
+				} catch (e) {
+					this.cardOwned = false
+				} finally {
+					this.checkingCardOwned = false
+				}
+			},
+			goChat() {
+				if (!this.characterId) return
+				if (this.fromCard && !this.cardOwned) {
+					uni.showToast({ title: '尚未拥有该卡牌，仅可查看数字人基本信息', icon: 'none' })
+					return
+				}
+				const bg = this.bgImage ? '&bg=' + encodeURIComponent(this.bgImage) : ''
+				const back = this.backUrl ? '&back=' + encodeURIComponent(this.backUrl) : ''
+				uni.redirectTo({
+					url: '/pages/community/ai-chat?id=' + this.characterId + bg + back
+				})
+			},
 			openSetting() {
 				if (!this.settingText) {
 					uni.showToast({
@@ -375,6 +430,22 @@
 			},
 			closeSetting() {
 				this.settingVisible = false
+			},
+			async toggleCollect() {
+				if (!this.character) return
+				if (!useUserStore().isLogin) {
+					uni.redirectTo({ url: '/pages/login/login' })
+					return
+				}
+				const collected = !this.character.collected
+				this.character.collected = collected
+				try {
+					const res = await collectAiCharacter({ id: this.characterId, collected })
+					if (res) this.character.collected = res.collected
+					uni.showToast({ title: collected ? '已收藏' : '已取消收藏', icon: 'none' })
+				} catch (e) {
+					this.character.collected = !collected
+				}
 			},
 			onCreatorTap() {
 				uni.showToast({
@@ -394,6 +465,10 @@
 				})
 			},
 			goBack() {
+				if (this.backUrl) {
+					uni.redirectTo({ url: this.backUrl })
+					return
+				}
 				const pages = getCurrentPages()
 				if (pages && pages.length > 1) {
 					uni.navigateBack({
@@ -484,6 +559,25 @@
 		font-size: 24rpx;
 		letter-spacing: 2rpx;
 		color: rgba(255, 255, 255, 0.68);
+	}
+
+	.nav-actions {
+		display: flex;
+		align-items: center;
+		gap: 12rpx;
+	}
+
+	.nav-collect {
+		width: 60rpx;
+		height: 60rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.collect-icon {
+		width: 40rpx;
+		height: 40rpx;
 	}
 
 	.more {
@@ -605,6 +699,16 @@
 		justify-content: center;
 		margin-top: 0;
 		padding: 16rpx 0;
+	}
+
+	.own-tip {
+		position: relative;
+		z-index: 1;
+		padding: 16rpx 0;
+		text-align: center;
+		font-size: 22rpx;
+		letter-spacing: 1rpx;
+		color: rgba(255, 255, 255, 0.55);
 	}
 
 	.view-setting-text {

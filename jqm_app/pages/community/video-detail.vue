@@ -19,7 +19,7 @@
 					</view>
 					<view class="author-block">
 						<text class="author-name">{{ post.author.name }}</text>
-						<view class="follow-row" hover-class="hover-dim" @click="toggleFollow">
+						<view class="follow-row" hover-class="hover-dim" v-if="!isOwnPost" @click="toggleFollow">
 							<text class="follow-text">{{ followText }}</text>
 							<text class="chevron">›</text>
 						</view>
@@ -91,6 +91,7 @@
 	import {
 		formatCount
 	} from '@/common/format.js'
+	import { useUserStore } from '@/store/user.js'
 
 	export default {
 		components: {
@@ -110,6 +111,12 @@
 			}
 		},
 		computed: {
+			isOwnPost() {
+				const user = useUserStore().userInfo || {}
+				const author = this.post && this.post.author
+				if (!author || author.id == null || user.id == null) return false
+				return String(author.id) === String(user.id)
+			},
 			likesText() {
 				return this.post ? formatCount(this.post.stats.likes) : '0'
 			},
@@ -221,7 +228,7 @@
 				})
 			},
 			toggleFollow() {
-				if (!this.post) return
+				if (!this.post || this.isOwnPost) return
 				const following = !this.post.author.following
 				this.post.author.following = following
 				followUser({

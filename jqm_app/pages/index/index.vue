@@ -102,6 +102,7 @@
 			this.connectZim()
 		},
 		onShow() {
+			getApp().globalData.lastTabUrl = '/pages/index/index'
 			refreshUserProfile()
 			this.refreshMsgUnread()
 			this.connectZim()

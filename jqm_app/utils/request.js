@@ -11,10 +11,16 @@ import {
 	BASE_URL
 } from '@/config/env.js'
 
+let redirectingLogin = false
+
 export {
 	BASE_URL
 }
-
+const PUBLIC_AUTH_URLS = [
+	'/user/user_account/login',
+	'/user/user_account/captcha',
+	'/user/user_account/bind'
+]
 /** 登录过期提示文案 */
 export const LOGIN_EXPIRED_MESSAGE = '登陆过期啦~请重新登录！'
 
@@ -44,19 +50,34 @@ export function handleUnauthorized() {
 
 export function request(options) {
 	const userStore = useUserStore()
+	const isPublicAuth = PUBLIC_AUTH_URLS.some(path => String(options.url || '').startsWith(path))
 	return new Promise((resolve, reject) => {
 		uni.request({
 			url: BASE_URL + options.url,
 			method: options.method || 'POST',
 			header: {
 				'Content-Type': 'application/json',
-				// token 已是完整 "Bearer xxx" 格式，未登录时不携带
-				...(userStore.token ? {
+				// 登录/验证码接口不携带旧 token，避免旧会话导致登录 401
+				...(!isPublicAuth && userStore.token ? {
 					Authorization: userStore.token
 				} : {})
 			},
 			data: options.data || {},
 			success: (res) => {
+				if (res.statusCode === 401) {
+					userStore.clearUser()
+					const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+					const current = stack.length ? '/' + stack[stack.length - 1].route : ''
+					if (!redirectingLogin && current !== '/pages/login/login') {
+						redirectingLogin = true
+						uni.reLaunch({
+							url: '/pages/login/login',
+							complete: () => setTimeout(() => { redirectingLogin = false }, 1200)
+						})
+					}
+					reject({ message: '登录已失效，请重新登录' })
+					return
+				}
 				const body = res.data || {}
 				// 登录过期：清除登录信息并跳登录页，提示固定文案
 				if (res.statusCode === 401) {

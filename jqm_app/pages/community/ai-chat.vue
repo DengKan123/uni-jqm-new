@@ -207,6 +207,7 @@
 				characterId: '',
 				// 页面背景：首页内容元素（卡片）传入的图片，优先于角色 cover
 				bgImage: '',
+				backUrl: '',
 				// 角色接口不可用时回退演示角色，消息收发同步走本地 mock
 				useMockChat: false,
 				character: null,
@@ -270,6 +271,11 @@
 		onLoad(options = {}) {
 			this.characterId = String(options.id || options.characterId || '')
 			this.bgImage = decodeURIComponent(String(options.bg || ''))
+			try {
+				this.backUrl = decodeURIComponent(String(options.back || ''))
+			} catch (e) {
+				this.backUrl = String(options.back || '')
+			}
 			if (!this.characterId) {
 				uni.showToast({
 					title: '缺少角色 ID',
@@ -751,6 +757,10 @@
 				})
 			},
 			goBack() {
+				if (this.backUrl) {
+					uni.redirectTo({ url: this.backUrl })
+					return
+				}
 				const pages = getCurrentPages()
 				if (pages && pages.length > 1) {
 					uni.navigateBack({
