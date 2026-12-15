@@ -1,15 +1,16 @@
 <template>
 	<view class="gacha-page">
-		<gacha-machine :request-draw="requestDraw" :draw-result="lastDraw" @draw="onDraw" @flip-complete="onFlipComplete" />
-		<!-- 覆盖组件背景中的返回箭头，保持原页面视觉不变 -->
-		<view class="gacha-back-hotspot" @click="goBack"></view>
-		<!-- 设计图中的抽卡记录/我的背包/规则/查看更多使用透明热区，不再生成额外按钮 -->
-		<!-- 点击抽卡机玻璃罩内的卡牌区域，进入本期/往期卡池 -->
-		<view class="gacha-hotspot hs-chamber" @click="go('/pages/mall/gacha-pool')"></view>
-		<view class="gacha-hotspot hs-records" @click="go('/pages/mall/gacha-history')"></view>
-		<view class="gacha-hotspot hs-bag" @click="go('/pages/mall/gacha-bag')"></view>
-		<view class="gacha-hotspot hs-rules" @click="go('/pages/mall/gacha-rules')"></view>
-		<view class="gacha-hotspot hs-pool-more" @click="go('/pages/mall/gacha-pool')"></view>
+		<gacha-machine
+			:request-draw="requestDraw"
+			:draw-result="lastDraw"
+			@records="go('/pages/mall/gacha-history')"
+			@bag="go('/pages/mall/gacha-bag')"
+			@rules="go('/pages/mall/gacha-rules')"
+			@pool="go('/pages/mall/gacha-pool')"
+			@back="goBack"
+			@draw="onDraw"
+			@flip-complete="onFlipComplete"
+		/>
 	</view>
 </template>
 
@@ -73,50 +74,4 @@
 		background: #efedf0;
 	}
 
-	.gacha-back-hotspot {
-		position: fixed;
-		left: 3.5%;
-		top: 7.7%;
-		width: 8%;
-		height: 4.2%;
-		z-index: 200;
-	}
-
-	.gacha-hotspot {
-		position: fixed;
-		right: 2.4%;
-		z-index: 210;
-	}
-
-	.hs-chamber {
-		top: 19%;
-		left: 9%;
-		right: auto;
-		width: 82%;
-		height: 26%;
-	}
-
-	.hs-records {
-		top: 6.2%;
-		width: 25%;
-		height: 3.2%;
-	}
-
-	.hs-bag {
-		top: 10.1%;
-		width: 25%;
-		height: 3.2%;
-	}
-
-	.hs-rules {
-		top: 13.9%;
-		width: 25%;
-		height: 3.2%;
-	}
-
-	.hs-pool-more {
-		top: 79%;
-		width: 22%;
-		height: 3.8%;
-	}
 </style>
