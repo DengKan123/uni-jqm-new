@@ -1,5 +1,10 @@
 import { request } from '@/utils/request.js'
 
+/** 是否拥有卡牌 */
+export function getGachaCardOwned(cardId) {
+	return request({ url: '/gacha/card/owned', method: 'GET', data: { cardId } })
+}
+
 export function getGachaPool() {
 	return request({ url: '/gacha/pool', method: 'GET' })
 }

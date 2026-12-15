@@ -59,7 +59,8 @@
 				</view>
 			</view>
 
-			<view class="view-setting" hover-class="hover-dim" @click="goChat">
+			<view v-if="fromCard && !checkingCardOwned && !cardOwned" class="own-tip">尚未拥有该卡牌，仅可查看数字人基本信息</view>
+			<view v-if="!fromCard || (cardOwned && !checkingCardOwned)" class="view-setting" hover-class="hover-dim" @click="goChat">
 				<text class="view-setting-text">立即聊天</text>
 				<text class="view-setting-arrow">›</text>
 			</view>
@@ -93,6 +94,8 @@
 	import {
 		getAiCharacter
 	} from '@/api/community.js'
+	import { getGachaCardOwned } from '@/api/gacha.js'
+	import { useUserStore } from '@/store/user.js'
 
 	const DEFAULT_THEME = '#667F9F'
 
@@ -100,6 +103,9 @@
 		data() {
 			return {
 				characterId: '',
+				cardId: '',
+				cardOwned: false,
+				checkingCardOwned: false,
 				bgImage: '',
 				character: null,
 				loading: true,
@@ -109,6 +115,9 @@
 			}
 		},
 		computed: {
+			fromCard() {
+				return !!this.cardId
+			},
 			displayName() {
 				const name = (this.character && this.character.name) || ''
 				return name.replace(/[（(].*$/, '').trim() || name
@@ -153,11 +162,13 @@
 		},
 		onLoad(options = {}) {
 			this.characterId = String(options.id || options.characterId || '')
+			this.cardId = String(options.cardId || '')
 			try {
 				this.bgImage = decodeURIComponent(String(options.bg || ''))
 			} catch (e) {
 				this.bgImage = String(options.bg || '')
 			}
+			if (this.cardId) this.checkCardOwned()
 			if (!this.characterId) {
 				uni.showToast({
 					title: '缺少角色 ID',
@@ -369,8 +380,26 @@
 				const number = parseInt(value, 16)
 				return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`
 			},
+			async checkCardOwned() {
+				this.checkingCardOwned = true
+				try {
+					if (!useUserStore().isLogin) {
+						this.cardOwned = false
+						return
+					}
+					this.cardOwned = !!(await getGachaCardOwned(this.cardId))
+				} catch (e) {
+					this.cardOwned = false
+				} finally {
+					this.checkingCardOwned = false
+				}
+			},
 			goChat() {
 				if (!this.characterId) return
+				if (this.fromCard && !this.cardOwned) {
+					uni.showToast({ title: '尚未拥有该卡牌，仅可查看数字人基本信息', icon: 'none' })
+					return
+				}
 				const bg = this.bgImage ? '&bg=' + encodeURIComponent(this.bgImage) : ''
 				uni.redirectTo({
 					url: '/pages/community/ai-chat?id=' + this.characterId + bg
@@ -618,6 +647,16 @@
 		justify-content: center;
 		margin-top: 0;
 		padding: 16rpx 0;
+	}
+
+	.own-tip {
+		position: relative;
+		z-index: 1;
+		padding: 16rpx 0;
+		text-align: center;
+		font-size: 22rpx;
+		letter-spacing: 1rpx;
+		color: rgba(255, 255, 255, 0.55);
 	}
 
 	.view-setting-text {
