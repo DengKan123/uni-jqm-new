@@ -42,24 +42,57 @@
 							<text class="name">{{ item.name }}</text>
 							<text v-if="item.count > 1" class="name-extra">等 {{ item.count }} 人</text>
 						</view>
-						<text class="desc">{{ item.desc }}</text>
+						<!-- 内容最多展示2行，超出部分右下角渐变淡出，引导点击查看详情 -->
+						<view class="desc-wrap">
+							<!-- 隐藏测高节点：判断描述是否超过2行 -->
+							<text class="desc-measure">{{ item.desc }}</text>
+							<text class="desc">{{ item.desc }}</text>
+							<view v-if="item.descOverflow" class="desc-fade"></view>
+						</view>
 						<text v-if="item.time" class="time">{{ item.time }}</text>
 					</view>
-					<!-- 右侧：缩略图 / 回关按钮 -->
-					<image v-if="item.thumb" class="thumb" :src="item.thumb" mode="aspectFill" />
+					<!-- 右侧：缩略图 / 回关按钮，点击缩略图打开动态详情页 -->
+					<image v-if="item.thumb" class="thumb" :src="item.thumb" mode="aspectFill"
+						@click.stop="onThumbClick(item)" />
 					<view v-else-if="item.type === 'follow'" class="pill-btn dark" @click.stop="onBackFollow(item)">
 						<text class="pill-txt white">{{ item.followed ? '已回关' : '回关' }}</text>
 					</view>
 				</view>
 				<!-- 评论引用气泡 -->
 				<view v-if="item.quote" class="quote-row">
-					<text class="quote-txt">“{{ item.quote }}”</text>
+					<view class="quote-text-wrap">
+						<!-- 隐藏测高节点：判断评论内容是否超过2行 -->
+						<text :id="'qmeasure-' + item.id" class="quote-measure">“{{ item.quote }}”</text>
+						<text class="quote-txt">“{{ item.quote }}”</text>
+						<view v-if="item.quoteOverflow" class="quote-fade"></view>
+					</view>
 					<text class="quote-time">{{ item.quoteTime }}</text>
 				</view>
 			</view>
 
 			<view v-if="!filteredList.length" class="empty-state">
 				<text class="empty-text">暂无互动消息</text>
+			</view>
+		</view>
+
+		<!-- 互动消息详情浮窗：点击消息内容打开，展示具体评论内容 -->
+		<view v-if="detailItem" class="detail-mask" @click="closeDetail">
+			<view class="detail-card" @click.stop>
+				<view class="detail-head">
+					<image class="detail-avatar" :src="detailItem.avatar" mode="aspectFill" />
+					<view class="detail-user">
+						<text class="detail-name">{{ detailItem.name }}</text>
+						<text class="detail-time">{{ detailItem.time }}</text>
+					</view>
+					<view class="detail-close" hover-class="detail-close-hover" @click="closeDetail">
+						<text class="detail-close-icon">×</text>
+					</view>
+				</view>
+				<scroll-view class="detail-scroll" scroll-y>
+					<text v-if="detailItem.postTitle" class="detail-post">「{{ detailItem.postTitle }}」</text>
+					<text class="detail-content">{{ detailContent }}</text>
+					<view class="detail-bottom-space"></view>
+				</scroll-view>
 			</view>
 		</view>
 	</view>
@@ -83,6 +116,8 @@
 	const LAST_READ_KEY = 'interact_last_read_ts'
 	// 互动消息入口摘要（消息页聚合入口展示）
 	const ENTRY_KEY = 'interact_entry'
+	// 已逐条点击查看的消息ID集合（点击消息打开浮窗即算已读）
+	const READ_IDS_KEY = 'interact_read_ids'
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
@@ -122,6 +157,14 @@
 		return '与你互动'
 	}
 
+	// 浮窗内展示的互动动作文案（不含动态标题，标题单独展示）
+	function actionText(data) {
+		if (data.category === 'like') return '赞了你发布的动态'
+		if (data.category === 'collect') return '收藏了你发布的动态'
+		if (data.category === 'comment') return '评论了你的动态'
+		return '与你互动'
+	}
+
 	export default {
 		data() {
 			return {
@@ -130,7 +173,8 @@
 				tab: 'all',
 				msgList: [],
 				loading: false,
-				unsubMessage: null
+				unsubMessage: null,
+				detailItem: null
 			}
 		},
 		computed: {
@@ -143,6 +187,12 @@
 					return this.msgList.filter(item => item.category === 'comment')
 				}
 				return this.msgList.filter(item => item.category === 'social')
+			},
+			detailContent() {
+				const item = this.detailItem
+				if (!item) return ''
+				// 评论类消息展示具体评论内容，赞/收藏类展示互动动作
+				return item.category === 'comment' ? (item.quote || '（评论内容为空）') : (item.action || item.desc)
 			}
 		},
 		onLoad() {
@@ -159,6 +209,7 @@
 				if (this.msgList.some(old => old.id === item.id)) return
 				this.msgList.unshift(item)
 				this.saveEntrySummary()
+				this.checkOverflow()
 			})
 			this.load()
 		},
@@ -192,6 +243,7 @@
 						.filter(Boolean)
 						.sort((a, b) => b.ts - a.ts)
 					this.saveEntrySummary()
+					this.checkOverflow()
 				} catch (e) {
 					console.warn('[interact] load failed', e)
 				} finally {
@@ -204,8 +256,9 @@
 				const category = data.category === 'collect' ? 'like'
 					: data.category === 'follow' ? 'social'
 					: data.category
+				const id = String(msg.messageID || msg.clientMsgID || msg.timestamp || ts)
 				return {
-					id: String(msg.messageID || msg.clientMsgID || msg.timestamp || ts),
+					id,
 					msgID: msg.messageID || msg.clientMsgID,
 					ts,
 					category,
@@ -213,14 +266,66 @@
 					name: data.operatorName || '用户',
 					avatar: data.operatorAvatar || '/static/icon/avatar.png',
 					desc: descText(data),
+					action: actionText(data),
 					time: formatTime(ts),
-					unread: ts > readTs,
+					// 点击消息打开浮窗已逐条标记已读，未点击且早于全部已读时间的仍视为未读
+					unread: ts > readTs && !this.getReadIds().includes(id),
 					thumb: data.postCover || '',
 					quote: data.category === 'comment' ? (data.commentContent || '') : '',
 					quoteTime: formatTime(ts),
+					descOverflow: false,
+					quoteOverflow: false,
+					postId: data.postId,
+					postTitle: data.postTitle || '',
+					commentId: data.commentId,
 					operatorId: data.operatorId,
 					followed: false
 				}
+			},
+			getReadIds() {
+				try {
+					const ids = uni.getStorageSync(READ_IDS_KEY)
+					return Array.isArray(ids) ? ids : []
+				} catch (e) {
+					return []
+				}
+			},
+			saveReadId(id) {
+				try {
+					const ids = this.getReadIds()
+					if (ids.includes(id)) return
+					ids.push(id)
+					// 仅保留最近200条，避免无限膨胀
+					if (ids.length > 200) ids.splice(0, ids.length - 200)
+					uni.setStorageSync(READ_IDS_KEY, ids)
+				} catch (e) {}
+			},
+			// 检测描述/评论引用是否超过2行，超过才显示淡出遮罩
+			checkOverflow() {
+				this.$nextTick(() => {
+					const query = uni.createSelectorQuery().in(this)
+					query.selectAll('.desc-measure').boundingClientRect()
+					this.filteredList.forEach(item => {
+						if (item.quote) query.select('#qmeasure-' + item.id).boundingClientRect()
+					})
+					query.exec(rects => {
+						if (!rects) return
+						// 26rpx字号 * 1.5行高 * 2行
+						const maxTwoLines = uni.upx2px(26) * 1.5 * 2
+						const descRects = rects[0] || []
+						this.filteredList.forEach((item, i) => {
+							if (descRects[i]) item.descOverflow = descRects[i].height > maxTwoLines + 1
+						})
+						// 评论引用测高节点按查询顺序与带quote的条目一一对应
+						let idx = 1
+						this.filteredList.forEach(item => {
+							if (item.quote && rects[idx]) {
+								item.quoteOverflow = rects[idx].height > maxTwoLines + 1
+								idx++
+							}
+						})
+					})
+				})
 			},
 			getLastReadTs() {
 				try {
@@ -241,6 +346,42 @@
 				markZimRead(INTERACTION_BOT, ZIM_CONV.PEER, ids)
 				this.saveEntrySummary()
 			},
+			// 点击消息即标记已读：记录消息ID + 发送单条已读回执
+			markItemRead(item) {
+				if (!item.unread) return
+				item.unread = false
+				this.saveReadId(item.id)
+				if (item.msgID) {
+					markZimRead(INTERACTION_BOT, ZIM_CONV.PEER, [item.msgID])
+				}
+				this.saveEntrySummary()
+			},
+			// 点击消息内容：打开浮窗展示具体评论内容
+			onItemClick(item) {
+				this.markItemRead(item)
+				if (item.type === 'follow') {
+					return
+				}
+				this.detailItem = item
+			},
+			closeDetail() {
+				this.detailItem = null
+			},
+			// 点击消息中的文章缩略图：打开动态详情页
+			onThumbClick(item) {
+				this.markItemRead(item)
+				if (!item.postId) {
+					uni.showToast({
+						title: '动态详情开发中',
+						icon: 'none'
+					})
+					return
+				}
+				this.detailItem = null
+				uni.navigateTo({
+					url: '/pages/community/article-detail?id=' + item.postId
+				})
+			},
 			saveEntrySummary() {
 				const unread = this.msgList.filter(item => item.unread).length
 				const latest = this.msgList[0]
@@ -255,23 +396,6 @@
 			switchTab(tab) {
 				if (this.tab === tab) return
 				this.tab = tab
-			},
-			onItemClick(item) {
-				item.unread = false
-				this.saveEntrySummary()
-				if (item.type === 'follow') {
-					return
-				}
-				if (item.postId) {
-					uni.navigateTo({
-						url: '/pages/community/article-detail?id=' + item.postId
-					})
-					return
-				}
-				uni.showToast({
-					title: '动态详情开发中',
-					icon: 'none'
-				})
 			},
 			onBackFollow(item) {
 				if (item.followed || !item.operatorId) return
@@ -448,10 +572,44 @@
 		color: #111;
 	}
 
-	.desc {
+	.desc-wrap {
+		position: relative;
+	}
+
+	/* 隐藏测高节点：绝对定位脱离文档流，与描述同宽同排版，用于测全文高度 */
+	.desc-measure {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
 		font-size: 26rpx;
 		color: #9a9a9a;
 		line-height: 1.5;
+		word-break: break-all;
+		visibility: hidden;
+		z-index: -1;
+	}
+
+	/* 内容最多2行，超出裁切，由淡出遮罩引导点击查看详情 */
+	.desc {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+		font-size: 26rpx;
+		color: #9a9a9a;
+		line-height: 1.5;
+	}
+
+	/* 右下角渐变淡出：文字未填满至该区域时与卡片底色一致不可见 */
+	.desc-fade {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 160rpx;
+		height: 40rpx;
+		background: linear-gradient(to right, rgba(255, 255, 255, 0), #ffffff);
+		pointer-events: none;
 	}
 
 	.time {
@@ -508,16 +666,171 @@
 		gap: 20rpx;
 	}
 
-	.quote-txt {
+	.quote-text-wrap {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+	}
+
+	/* 隐藏测高节点：与引用文字同宽同排版，用于测全文高度 */
+	.quote-measure {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
 		font-size: 26rpx;
 		color: #555;
 		line-height: 1.5;
+		word-break: break-all;
+		visibility: hidden;
+		z-index: -1;
+	}
+
+	/* 评论内容最多2行，超出裁切，由淡出遮罩引导点击查看详情 */
+	.quote-txt {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+		font-size: 26rpx;
+		color: #555;
+		line-height: 1.5;
+	}
+
+	/* 右下角渐变淡出：文字未填满至该区域时与气泡底色一致不可见 */
+	.quote-fade {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 160rpx;
+		height: 40rpx;
+		background: linear-gradient(to right, rgba(245, 246, 248, 0), #f5f6f8);
+		pointer-events: none;
 	}
 
 	.quote-time {
 		font-size: 24rpx;
 		color: #c2c2c2;
 		flex-shrink: 0;
+	}
+
+	/* ---------- 互动消息详情浮窗 ---------- */
+	.detail-mask {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		z-index: 90;
+		background: rgba(0, 0, 0, 0.35);
+	}
+
+	.detail-card {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		max-height: 62vh;
+		display: flex;
+		flex-direction: column;
+		background: #ffffff;
+		border-radius: 28rpx 28rpx 0 0;
+		box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, 0.12);
+		animation: detail-up 0.24s ease-out;
+		box-sizing: border-box;
+	}
+
+	@keyframes detail-up {
+		from {
+			transform: translateY(100%);
+		}
+
+		to {
+			transform: translateY(0);
+		}
+	}
+
+	.detail-head {
+		position: relative;
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		padding: 28rpx 30rpx 16rpx;
+	}
+
+	.detail-avatar {
+		width: 72rpx;
+		height: 72rpx;
+		border-radius: 50%;
+		background: #f0f1f4;
+	}
+
+	.detail-user {
+		margin-left: 18rpx;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.detail-name {
+		font-size: 26rpx;
+		font-weight: 500;
+		color: #111111;
+	}
+
+	.detail-time {
+		margin-top: 6rpx;
+		font-size: 20rpx;
+		color: #9a9a9a;
+	}
+
+	.detail-close {
+		position: absolute;
+		right: 24rpx;
+		top: 28rpx;
+		width: 56rpx;
+		height: 56rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.detail-close-hover {
+		opacity: 0.5;
+	}
+
+	.detail-close-icon {
+		font-size: 44rpx;
+		line-height: 1;
+		color: #999999;
+	}
+
+	.detail-scroll {
+		flex: 1;
+		min-height: 0;
+		padding: 0 30rpx;
+		box-sizing: border-box;
+	}
+
+	.detail-post {
+		display: block;
+		padding: 10rpx 0 6rpx;
+		font-size: 22rpx;
+		color: #9a9a9a;
+		word-break: break-all;
+	}
+
+	.detail-content {
+		display: block;
+		padding: 6rpx 0 24rpx;
+		font-size: 28rpx;
+		line-height: 1.7;
+		color: #1f1f1f;
+		word-break: break-all;
+	}
+
+	.detail-bottom-space {
+		height: 30rpx;
+		padding-bottom: env(safe-area-inset-bottom);
 	}
 
 	/* 空态 */

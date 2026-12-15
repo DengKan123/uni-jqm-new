@@ -1,7 +1,7 @@
 <template>
 	<view class="page">
-		<!-- 黄色渐变头部区：状态栏 + 标题栏 + 快捷入口行 + 可折叠功能区 -->
-		<view class="top-zone">
+		<!-- 固定页头：状态栏 + 标题搜索栏（fixed脱离文档流，始终置顶） -->
+		<view class="head-fixed">
 			<view class="zone-sparkle sparkle-1"></view>
 			<view class="zone-sparkle sparkle-2"></view>
 			<view class="zone-sparkle sparkle-3"></view>
@@ -17,6 +17,10 @@
 					<text class="checkin-text">签到</text>
 				</view>
 			</view>
+		</view>
+
+		<!-- 黄色渐变头部区：快捷入口行 + 可折叠功能区（顶部为固定页头预留占位） -->
+		<view class="top-zone" :style="{ paddingTop: headH + 'px' }">
 			<view class="avatar-row">
 				<view class="avatar-entry" @click="onMyCenter">
 					<image class="entry-avatar" :src="myAvatar" mode="aspectFill"></image>
@@ -80,34 +84,40 @@
 					</view>
 				</view>
 
-				<!-- 占卜功能宫格 -->
-				<view class="func-grid">
-					<view class="grid-item" v-for="(item, index) in funcList" :key="index" hover-class="hover-dim"
+				<!-- 占卜功能宫格：配置加载中展示骨架屏，加载完成后按后端配置渲染，无配置不展示 -->
+				<view v-if="configLoading" class="func-grid">
+					<view class="grid-item" v-for="i in 8" :key="i">
+						<view class="grid-icon skeleton"></view>
+						<view class="skeleton skeleton-label"></view>
+					</view>
+				</view>
+				<view v-else-if="funcList.length" class="func-grid">
+					<view class="grid-item" v-for="item in funcList" :key="item.id" hover-class="hover-dim"
 						@click="onFuncClick(item)">
-						<view class="grid-icon" :style="{ background: item.bg }">
-							<text class="grid-emoji">{{ item.emoji }}</text>
-						</view>
+						<view class="grid-icon" :style="gridIconStyle(item)"></view>
 						<text class="grid-label">{{ item.label }}</text>
 					</view>
 				</view>
 
-				<!-- 星盘 banner -->
-				<view class="astro-banner" hover-class="hover-dim" @click="onFuncClick(funcList[0])">
-					<view class="banner-rings">
-						<view class="ring ring-outer"></view>
-						<view class="ring ring-inner"></view>
-						<view class="ring-line"></view>
-						<view class="banner-star"></view>
-					</view>
-					<view class="banner-text">
-						<text class="banner-title">读懂你的日月升</text>
-						<text class="banner-sub">探索我的星盘 →</text>
-					</view>
+				<!-- Banner 轮播：后台配置图片与跳转路径，仅一张时不展示进度点；
+				     高度按图片实际宽高比动态计算，图片等比完整展示无白边 -->
+				<view v-if="configLoading" class="banner-skeleton skeleton"></view>
+				<swiper v-else-if="banners.length" class="banner-swiper" :circular="banners.length > 1"
+					:autoplay="banners.length > 1" :interval="4000" :duration="500"
+					:current="bannerCurrent" :style="{ height: bannerHeight + 'rpx' }"
+					@change="onBannerChange">
+					<swiper-item v-for="item in banners" :key="item.id" @click="onBannerClick(item)">
+						<image class="banner-img" :src="imgSrc(item.imageUrl)" mode="widthFix"></image>
+					</swiper-item>
+				</swiper>
+				<view v-if="banners.length > 1" class="banner-dots">
+					<view class="banner-dot" v-for="(item, index) in banners" :key="index"
+						:class="{ active: index === bannerCurrent }"></view>
 				</view>
 			</view>
 		</view>
 
-		<view class="tabs-row">
+		<view class="tabs-row" :class="{ stuck: tabsStuck }" :style="{ top: headH + 'px' }">
 			<view class="tabs">
 				<view class="tab-item" :class="{ active: activeTab === 0 }" @click="switchTab(0)">
 					<text>关注</text>
@@ -125,8 +135,19 @@
 			</view>
 		</view>
 
-		<view v-if="loading" class="feed-state">
-			<text class="state-text">加载中…</text>
+		<!-- 信息流骨架屏：接口未返回前占位 -->
+		<view v-if="loading" class="card-list">
+			<view class="card-col" v-for="colIndex in 2" :key="colIndex">
+				<view class="feed-skeleton" v-for="i in 2" :key="i">
+					<view class="skeleton feed-skeleton-cover"></view>
+					<view class="skeleton feed-skeleton-line"></view>
+					<view class="skeleton feed-skeleton-line short"></view>
+					<view class="feed-skeleton-foot">
+						<view class="skeleton feed-skeleton-avatar"></view>
+						<view class="skeleton feed-skeleton-line"></view>
+					</view>
+				</view>
+			</view>
 		</view>
 		<view v-else-if="!list.length" class="feed-state">
 			<text class="state-text">还没有内容，去关注一些人吧</text>
@@ -145,7 +166,8 @@
 	import communityCard from '@/pages/component/community-card.vue'
 	import {
 		getFeed,
-		likePost
+		likePost,
+		getCommunityPageConfig
 	} from '@/api/community.js'
 
 	const ROUTES = {
@@ -175,6 +197,12 @@
 
 	const FEED_CACHE_PREFIX = 'community_feed_cache_v4_'
 
+	// 页面配置(Banner/功能按钮)本地缓存key：优先展示缓存，接口比对有变化才更新
+	const PAGE_CONFIG_CACHE_KEY = 'community_page_config_cache_v1'
+
+	// 图片素材本地缓存映射key：远程URL -> 设备已保存文件路径(saveFile持久化，跨启动有效)
+	const IMG_FILE_CACHE_KEY = 'community_img_file_cache_v1'
+
 	// 今日心情 / 五维条为前端展示数据，TODO 待接入心情评估接口
 	const MOOD_DATA = {
 		score: 93,
@@ -188,17 +216,7 @@
 		]
 	}
 
-	// 占卜功能宫格：入口与落地页待产品定义，先统一占位提示
-	const FUNC_LIST = [
-		{ label: '星盘', emoji: '🔮', bg: 'linear-gradient(135deg, #E7D6FF 0%, #B18CFF 100%)' },
-		{ label: '星座', emoji: '⭐', bg: 'linear-gradient(135deg, #CFE4FF 0%, #7FB2FF 100%)' },
-		{ label: '生辰', emoji: '🌙', bg: 'linear-gradient(135deg, #FFE3C2 0%, #FFB25E 100%)' },
-		{ label: '紫微', emoji: '🌸', bg: 'linear-gradient(135deg, #F3D9FF 0%, #C77FE8 100%)' },
-		{ label: '答案之书', emoji: '📘', bg: 'linear-gradient(135deg, #CBE2FF 0%, #6D9EFF 100%)' },
-		{ label: '缘分合盘', emoji: '💗', bg: 'linear-gradient(135deg, #FFD6E4 0%, #FF8FB8 100%)' },
-		{ label: '智慧卡', emoji: '🃏', bg: 'linear-gradient(135deg, #E0D6FF 0%, #9B7BF5 100%)' },
-		{ label: 'I人E人', emoji: '🎭', bg: 'linear-gradient(135deg, #FFF0BF 0%, #FFD23E 100%)' }
-	]
+	// 占卜功能宫格：后台配置数据，icon 为图片地址，无内置兜底项
 
 	import {
 		useUserStore
@@ -212,15 +230,45 @@
 			return {
 				globalTab: 1,
 				activeTab: 1,
+				// 固定页头高度(px)：onLoad先估算，onReady后精确测量，用于top-zone顶部占位与tabs吸附位置
+				headH: 0,
+				// tabs行吸附阈值(滚动距离)与吸顶状态：吸顶后背景切换为黄色与页头连成一体
+				tabsStickyTop: 0,
+				tabsStuck: false,
 				list: [],
 				loading: true,
 				lastFetchAt: 0,
 				zoneExpanded: true,
 				mood: MOOD_DATA,
-				funcList: FUNC_LIST
+				// 后台配置的功能宫格与加载状态(骨架屏展示期间为true)
+				funcList: [],
+				configLoading: true,
+				// 后台配置的Banner列表、当前轮播下标与各图对应高度(rpx)
+				banners: [],
+				bannerCurrent: 0,
+				bannerHeights: [],
+				// 图片素材本地缓存映射(远程URL -> 本地已保存文件路径)
+				imgFileMap: {}
 			}
 		},
 		onLoad() {
+			// 估算固定页头高度(状态栏 + 状态栏占位20rpx + 标题搜索栏98rpx)，onReady再精确测量
+			try {
+				const sys = uni.getSystemInfoSync()
+				this.headH = Number(sys.statusBarHeight || 0) + uni.upx2px(118)
+			} catch (e) {}
+			// 读取图片素材本地缓存映射
+			try {
+				this.imgFileMap = uni.getStorageSync(IMG_FILE_CACHE_KEY) || {}
+			} catch (e) {
+				this.imgFileMap = {}
+			}
+			// 配置优先用本地缓存立即渲染，图片走设备本地文件，无网络等待
+			const cachedConfig = this.readPageConfigCache()
+			if (cachedConfig) {
+				this.applyPageConfig(cachedConfig)
+			}
+			this.fetchPageConfig()
 			const cached = this.readCache(this.activeTab)
 			if (cached.length) {
 				// 有缓存立即渲染，再静默刷新，避免首屏空白等待接口
@@ -230,6 +278,24 @@
 				return
 			}
 			this.fetchFeed()
+		},
+		onReady() {
+			// 精确测量固定页头高度，修正估算值（top-zone占位与tabs吸附位置都依赖它）
+			this.$nextTick(() => {
+				uni.createSelectorQuery().in(this).select('.head-fixed').boundingClientRect(rect => {
+					if (rect && rect.height) {
+						this.headH = rect.height
+					}
+					this.measureTabsStickyTop()
+				}).exec()
+			})
+		},
+		// 监听滚动：判断tabs行是否已吸附在页头下方（吸附后tabs背景切换为黄色与页头连成一体）
+		onPageScroll(e) {
+			const stuck = e.scrollTop >= this.tabsStickyTop
+			if (stuck !== this.tabsStuck) {
+				this.tabsStuck = stuck
+			}
 		},
 		onShow() {
 			this.globalTab = getApp().globalData.activeTab
@@ -260,6 +326,16 @@
 			myNickname() {
 				const userInfo = useUserStore().userInfo
 				return (userInfo && userInfo.nickname) || '白小新'
+			},
+			// 当前Banner容器高度(rpx)，按当前图片宽高比取值，未加载完成回退160
+			bannerHeight() {
+				return this.bannerHeights[this.bannerCurrent] || 160
+			}
+		},
+		watch: {
+			// Banner图片尺寸加载完成后功能区高度变化，tabs自然位置随之改变，重新测量吸附阈值
+			bannerHeight() {
+				this.measureTabsStickyTop()
 			}
 		},
 		methods: {
@@ -341,6 +417,23 @@
 			},
 			toggleZone() {
 				this.zoneExpanded = !this.zoneExpanded
+				// 折叠/展开改变tabs行的自然位置，布局更新后重新测量吸附阈值
+				this.$nextTick(() => {
+					setTimeout(() => this.measureTabsStickyTop(), 350)
+				})
+			},
+			// 测量tabs行吸附阈值：其文档流位置 - 页头高度，滚动超过该值即吸顶
+			measureTabsStickyTop() {
+				const query = uni.createSelectorQuery().in(this)
+				query.select('.tabs-row').boundingClientRect()
+				query.selectViewport().scrollOffset()
+				query.exec(res => {
+					const rect = res && res[0]
+					const scroll = res && res[1]
+					if (rect && scroll) {
+						this.tabsStickyTop = rect.top + scroll.scrollTop - this.headH
+					}
+				})
 			},
 			onSearch() {
 				uni.navigateTo({
@@ -388,12 +481,178 @@
 					url: ROUTES.ai + encodeURIComponent(1)
 				})
 			},
+			readPageConfigCache() {
+				try {
+					const cached = uni.getStorageSync(PAGE_CONFIG_CACHE_KEY)
+					if (cached && Array.isArray(cached.banners)) {
+						return cached
+					}
+				} catch (e) {}
+				return null
+			},
+			savePageConfigCache(config) {
+				try {
+					uni.setStorageSync(PAGE_CONFIG_CACHE_KEY, config)
+				} catch (e) {}
+			},
+			applyPageConfig(config) {
+				this.banners = config.banners || []
+				this.funcList = config.funcs || []
+				// 配置变化后轮播回到第一张并重算各图高度，避免旧下标/旧高度残留
+				this.bannerCurrent = 0
+				this.bannerHeights = []
+				this.configLoading = false
+				this.pruneImageCache()
+				this.resolveAllImages()
+				this.calcBannerHeights()
+			},
+			// 图片展示地址：本地已缓存文件优先，未缓存回退远程URL
+			imgSrc(url) {
+				if (!url) return url
+				return this.imgFileMap[url] || url
+			},
+			// 持久化本地缓存映射
+			persistImgMap() {
+				try {
+					uni.setStorageSync(IMG_FILE_CACHE_KEY, this.imgFileMap)
+				} catch (e) {}
+			},
+			// 确保所有配置图片都已下载到本地(saveFile持久化)，下次刷新直接用本地文件展示
+			resolveAllImages() {
+				const urls = new Set()
+				this.banners.forEach(item => item.imageUrl && urls.add(item.imageUrl))
+				this.funcList.forEach(item => item.icon && urls.add(item.icon))
+				urls.forEach(url => this.ensureLocalImage(url))
+			},
+			ensureLocalImage(url) {
+				const localPath = this.imgFileMap[url]
+				if (localPath) {
+					// 有映射先校验本地文件仍存在(系统清理/重装后可能失效)，失效则重新下载
+					uni.getSavedFileInfo({
+						filePath: localPath,
+						fail: () => {
+							delete this.imgFileMap[url]
+							this.persistImgMap()
+							this.downloadAndCacheImage(url)
+						}
+					})
+					return
+				}
+				this.downloadAndCacheImage(url)
+			},
+			// 下载图片并保存到设备，成功后更新映射触发视图改用本地路径
+			downloadAndCacheImage(url) {
+				if (!url) return
+				// 在途去重，避免配置刷新时重复下载
+				if (!this.downloadingSet) {
+					this.downloadingSet = new Set()
+				}
+				if (this.downloadingSet.has(url)) return
+				this.downloadingSet.add(url)
+				uni.downloadFile({
+					url,
+					success: res => {
+						if (res.statusCode !== 200) return
+						uni.saveFile({
+							tempFilePath: res.tempFilePath,
+							success: saveRes => {
+								this.imgFileMap[url] = saveRes.savedFilePath
+								this.persistImgMap()
+								// 新图片落盘后重算未完成的Banner高度(改用本地文件取尺寸，无网络请求)
+								this.calcBannerHeights()
+							},
+							fail: () => {}
+						})
+					},
+					complete: () => {
+						this.downloadingSet.delete(url)
+					},
+					fail: () => {}
+				})
+			},
+			// 清理已不在当前配置中的图片缓存映射与本地文件，防止无限膨胀
+			pruneImageCache() {
+				const valid = new Set()
+				this.banners.forEach(item => item.imageUrl && valid.add(item.imageUrl))
+				this.funcList.forEach(item => item.icon && valid.add(item.icon))
+				Object.keys(this.imgFileMap).forEach(url => {
+					if (!valid.has(url)) {
+						const filePath = this.imgFileMap[url]
+						delete this.imgFileMap[url]
+						uni.removeSavedFile({
+							filePath,
+							fail: () => {}
+						})
+					}
+				})
+				this.persistImgMap()
+			},
+			// 异步拉取最新配置：与本地缓存比对，无变化不重渲染(避免图片重载)，有变化才更新
+			fetchPageConfig() {
+				getCommunityPageConfig().then(res => {
+					const remote = {
+						banners: (res.banners && res.banners.length) ? res.banners : [],
+						funcs: (res.funcs && res.funcs.length) ? res.funcs : []
+					}
+					const cached = this.readPageConfigCache()
+					if (JSON.stringify(remote) !== JSON.stringify(cached)) {
+						this.applyPageConfig(remote)
+						this.savePageConfigCache(remote)
+					} else if (!cached) {
+						// 无缓存首次加载：仅关闭骨架屏
+						this.configLoading = false
+					}
+				}).catch(() => {}).finally(() => {
+					this.configLoading = false
+				})
+			},
+			// 按图片实际宽高比换算Banner容器高度(容器宽690rpx)，图片等比完整展示无白边
+			calcBannerHeights() {
+				this.banners.forEach((item, index) => {
+					// 已取到高度的跳过，避免重复请求
+					if (this.bannerHeights[index]) return
+					uni.getImageInfo({
+						// 优先用本地缓存文件取尺寸，无网络等待
+						src: this.imgSrc(item.imageUrl),
+						success: res => {
+							const height = Math.round(690 * res.height / res.width)
+							// 限制高度范围，避免过矮或过高影响页面布局
+							this.bannerHeights[index] = Math.min(Math.max(height, 160), 800)
+						},
+						fail: () => {
+							// 获取图片信息失败回退默认高度
+							this.bannerHeights[index] = 160
+						}
+					})
+				})
+			},
+			onBannerChange(e) {
+				this.bannerCurrent = e.detail.current
+			},
+			onBannerClick(item) {
+				if (item && item.jumpPath) {
+					uni.navigateTo({
+						url: item.jumpPath
+					})
+				}
+			},
 			onFuncClick(item) {
-				// TODO 各占卜功能落地页待接入，先统一占位
+				// 后台配置了跳转路径则直接跳转，否则占位提示
+				if (item && item.jumpPath) {
+					uni.navigateTo({
+						url: item.jumpPath
+					})
+					return
+				}
 				uni.showToast({
-					title: item.label + '功能开发中',
+					title: (item && item.label ? item.label : '该') + '功能开发中',
 					icon: 'none'
 				})
+			},
+			gridIconStyle(item) {
+				// 切图铺满图标位(本地缓存文件优先)
+				if (!item.icon) return ''
+				return 'background-image:url(' + this.imgSrc(item.icon) + ');background-size:100% 100%;background-repeat:no-repeat;'
 			},
 			onPublish() {
 				uni.navigateTo({
@@ -484,12 +743,23 @@
 		padding-bottom: calc(170rpx + env(safe-area-inset-bottom));
 	}
 
+	/* ------- 固定页头（状态栏+标题搜索栏） ------- */
+	.head-fixed {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 100;
+		/* 黄色渐变，底部色值与下方 top-zone 渐变起点衔接，保证视觉连续 */
+		background: linear-gradient(180deg, #FFEE9C 0%, #FFF7D6 100%);
+	}
+
 	/* ------- 黄色渐变头部区 ------- */
 	.top-zone {
 		position: relative;
-		/* 黄色渐变只覆盖状态栏+标题栏+快捷入口行，避免黄色区域过大 */
-		background: linear-gradient(180deg, #FFEE9C 0%, #FFF7D6 55%, rgba(245, 246, 248, 0) 100%) no-repeat;
-		background-size: 100% calc(var(--status-bar-height, 0px) + 380rpx);
+		/* 黄色渐变从固定页头底部(#FFF7D6)继续覆盖快捷入口行后淡出，避免黄色区域过大 */
+		background: linear-gradient(180deg, #FFF7D6 0%, rgba(245, 246, 248, 0) 100%) no-repeat;
+		background-size: 100% 240rpx;
 		padding-bottom: 24rpx;
 	}
 
@@ -614,10 +884,10 @@
 	}
 
 	.entry-avatar {
-		width: 76rpx;
-		height: 76rpx;
+		width: 60rpx;
+		height: 60rpx;
 		border-radius: 50%;
-		border: 4rpx solid #fff;
+		border: 3rpx solid #fff;
 		background: #f0f1f4;
 	}
 
@@ -651,8 +921,8 @@
 	}
 
 	.entry-add {
-		width: 56rpx;
-		height: 56rpx;
+		width: 46rpx;
+		height: 46rpx;
 		border-radius: 50%;
 		background: #fff;
 		border: 3rpx solid #1a1a1a;
@@ -662,8 +932,8 @@
 	}
 
 	.entry-add-plus {
-		font-size: 36rpx;
-		line-height: 36rpx;
+		font-size: 30rpx;
+		line-height: 30rpx;
 		font-weight: 700;
 		color: #111;
 	}
@@ -909,12 +1179,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-shadow: 0 6rpx 16rpx rgba(120, 90, 200, 0.14);
-	}
-
-	.grid-emoji {
-		font-size: 46rpx;
-		line-height: 1;
+		overflow: hidden;
 	}
 
 	.grid-label {
@@ -923,93 +1188,123 @@
 		margin-top: 12rpx;
 	}
 
-	/* ------- 星盘 banner ------- */
-	.astro-banner {
-		position: relative;
+	/* ------- Banner 轮播(后台配置) ------- */
+	.banner-swiper {
+		border-radius: 32rpx;
+		overflow: hidden;
+	}
+
+	.banner-img {
+		width: 100%;
+		display: block;
+	}
+
+	/* 进度点：仅Banner多于一张时展示 */
+	.banner-dots {
+		display: flex;
+		justify-content: center;
+		gap: 10rpx;
+		margin-top: 14rpx;
+	}
+
+	.banner-dot {
+		width: 12rpx;
+		height: 12rpx;
+		border-radius: 6rpx;
+		background: #d9dbe0;
+		transition: background-color 0.2s ease, width 0.2s ease;
+	}
+
+	.banner-dot.active {
+		width: 28rpx;
+		background: #111;
+	}
+
+	/* ------- 骨架屏(接口未返回时占位) ------- */
+	.skeleton {
+		background: linear-gradient(90deg, #EFF1F4 25%, #F8F9FB 37%, #EFF1F4 63%);
+		background-size: 400% 100%;
+		animation: skeleton-shine 1.4s ease infinite;
+	}
+
+	@keyframes skeleton-shine {
+		0% {
+			background-position: 100% 0;
+		}
+
+		100% {
+			background-position: -100% 0;
+		}
+	}
+
+	.banner-skeleton {
 		height: 160rpx;
 		border-radius: 32rpx;
-		background: linear-gradient(100deg, #FFD9E5 0%, #FFC2D8 55%, #FFB0CE 100%);
-		overflow: hidden;
+	}
+
+	.skeleton-label {
+		width: 64rpx;
+		height: 24rpx;
+		border-radius: 6rpx;
+		margin-top: 12rpx;
+	}
+
+	.feed-skeleton {
+		background: #fff;
+		border-radius: 24rpx;
+		padding: 20rpx;
+	}
+
+	.feed-skeleton-cover {
+		height: 260rpx;
+		border-radius: 16rpx;
+	}
+
+	.feed-skeleton-line {
+		height: 26rpx;
+		border-radius: 6rpx;
+		margin-top: 16rpx;
+	}
+
+	.feed-skeleton-line.short {
+		width: 55%;
+	}
+
+	.feed-skeleton-foot {
 		display: flex;
 		align-items: center;
-		padding: 0 40rpx;
-		box-shadow: 0 6rpx 24rpx rgba(255, 140, 180, 0.22);
+		gap: 14rpx;
+		margin-top: 20rpx;
 	}
 
-	.banner-rings {
-		position: absolute;
-		right: -50rpx;
-		top: 50%;
-		transform: translateY(-50%);
-		width: 230rpx;
-		height: 230rpx;
-		pointer-events: none;
-	}
-
-	.ring {
-		position: absolute;
+	.feed-skeleton-avatar {
+		width: 48rpx;
+		height: 48rpx;
 		border-radius: 50%;
-		border: 3rpx solid rgba(255, 255, 255, 0.65);
+		flex-shrink: 0;
 	}
 
-	.ring-outer {
-		inset: 0;
-	}
-
-	.ring-inner {
-		inset: 38rpx;
-		border-style: dashed;
-	}
-
-	/* 竖向虚线经线，位于星环左侧 */
-	.ring-line {
-		position: absolute;
-		left: -26rpx;
-		top: 24rpx;
-		bottom: 24rpx;
-		width: 0;
-		border-left: 3rpx dashed rgba(255, 255, 255, 0.7);
-	}
-
-	.banner-star {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		transform: translate(-50%, -50%);
-		/* 星光用 mask 着色为白色，与 banner 星环配套 */
-		width: 52rpx;
-		height: 52rpx;
-		background-color: #fff;
-		-webkit-mask: url('/static/community/star_light.svg') no-repeat center / contain;
-		mask: url('/static/community/star_light.svg') no-repeat center / contain;
-	}
-
-	.banner-text {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: 12rpx;
-	}
-
-	.banner-title {
-		font-size: 34rpx;
-		line-height: 1.2;
-		font-weight: 900;
-		color: #fff;
-		text-shadow: 0 2rpx 8rpx rgba(220, 90, 140, 0.25);
-	}
-
-	.banner-sub {
-		font-size: 26rpx;
-		color: rgba(255, 255, 255, 0.92);
+	.feed-skeleton-foot .feed-skeleton-line {
+		flex: 1;
+		margin-top: 0;
 	}
 
 	/* ------- Tab 与信息流 ------- */
 	.tabs-row {
+		position: -webkit-sticky;
+		position: sticky;
+		z-index: 90;
+		/* 不透明背景：信息流从其下方滑过时被遮挡 */
+		background: #f5f6f8;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		padding: 0 30rpx 20rpx;
+	}
+
+	/* 吸顶后：背景切换为黄色，与固定页头连成一块连续的黄色背景 */
+	.tabs-row.stuck {
+		background: linear-gradient(180deg, #FFF7D6 0%, #FFF7D6 100%);
 	}
 
 	.tabs {

@@ -9,9 +9,9 @@
 				<view class="addr-pin"></view>
 				<view class="addr-main">
 					<view class="addr-line1">
-						<text class="addr-tag" v-if="address.isDefault === 1">默认</text>
-						<text class="addr-name">{{ address.receiverName }}</text>
-						<text class="addr-phone">{{ maskPhone(address.receiverPhone) }}</text>
+						<text class="addr-tag" v-if="address && address.isDefault === 1">默认</text>
+						<text class="addr-name" v-if="address">{{ address.receiverName }}</text>
+						<text class="addr-phone" v-if="address">{{ maskPhone(address.receiverPhone) }}</text>
 					</view>
 					<view class="addr-line2">
 						<text class="addr-detail">{{ addressText }}</text>
@@ -125,6 +125,9 @@
 		getPayChannels
 	} from '@/api/mall.js'
 	import {
+		getMyAddresses
+	} from '@/api/address.js'
+	import {
 		useUserStore
 	} from '@/store/user.js'
 
@@ -137,19 +140,6 @@
 		2: '支付宝',
 		3: '云闪付',
 		4: '直接支付'
-	}
-
-	// 默认收货地址(后端地址接口就绪后替换为接口拉取，与 pages/my/address.vue 数据保持一致)
-	const DEFAULT_ADDRESS = {
-		id: 1,
-		receiverName: '林小满',
-		receiverPhone: '13812346620',
-		province: '上海市',
-		city: '浦东新区',
-		district: '张江镇',
-		detailAddress: '张江科学城88号3号楼502室',
-		label: '公司',
-		isDefault: 1
 	}
 
 	export default {
@@ -166,8 +156,8 @@
 					goodsCategory: null
 				},
 				sellPoints: DEFAULT_SELL_POINTS,
-				// 收货地址(可从地址选择页回传更换)
-				address: DEFAULT_ADDRESS,
+				// 收货地址(onLoad 从接口拉取默认地址，可从地址选择页回传更换)
+				address: null,
 				quantity: 1,
 				remark: '',
 				// 支付方式(后端配置，onLoad 时拉取)
@@ -198,6 +188,7 @@
 				return
 			}
 			this.fetchPayOptions()
+			this.fetchDefaultAddress()
 		},
 		computed: {
 			addressText() {
@@ -232,6 +223,15 @@
 					this.payOptions = res || []
 					if (!this.payOptions.some(p => p.key === this.payChannel)) {
 						this.payChannel = this.payOptions.length ? this.payOptions[0].key : ''
+					}
+				} catch (e) {}
+			},
+			// 拉取默认收货地址(无地址时展示空态，由用户进入地址页新增)
+			async fetchDefaultAddress() {
+				try {
+					const list = await getMyAddresses() || []
+					if (list.length) {
+						this.address = list.find(a => a.isDefault === 1) || list[0]
 					}
 				} catch (e) {}
 			},

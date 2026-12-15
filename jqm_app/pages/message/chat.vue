@@ -7,7 +7,7 @@
 			<view class="nav-back" @click="onBack">
 				<image class="nav-back-ico" :src="toSrc(SVG_BACK)" mode="aspectFit" />
 			</view>
-			<image class="nav-avatar" :src="peerAvatar || '/static/role/role1.png'" mode="aspectFill" />
+			<image class="nav-avatar" :src="peerAvatar || '/static/role/role1.png'" mode="aspectFill" @click="onPeerAvatarTap" />
 			<view class="nav-peer">
 				<text class="nav-name">{{ peerName }}</text>
 				<text class="nav-status" :class="{ online: peerOnline }">{{ peerOnline ? '在线' : '离线' }}</text>
@@ -18,13 +18,20 @@
 		</view>
 
 		<!-- 消息列表 -->
-		<scroll-view class="msg-list" scroll-y :scroll-into-view="anchorId" :scroll-with-animation="true">
-			<view class="time-pill">
-				<text class="time-pill-txt">今天 13:25</text>
+		<scroll-view class="msg-list" scroll-y :scroll-into-view="anchorId" :scroll-with-animation="scrollAnim"
+			:upper-threshold="100" @scrolltoupper="onLoadMore">
+			<!-- 向上懒加载指示器 -->
+			<view v-if="loadingMore" class="load-more">
+				<view class="load-ring"></view>
+				<text class="load-txt">加载中</text>
+			</view>
+			<view v-else-if="historyDone && msgList.length" class="load-more">
+				<text class="load-done">没有更多消息了</text>
 			</view>
 			<view class="msg-item" :class="{ mine: msg.role === 'me' }" v-for="msg in msgList" :key="msg.id"
 				:id="'msg-' + msg.id">
-				<image v-if="msg.role !== 'me'" class="msg-avatar" :src="peerAvatar" mode="aspectFill" />
+				<image v-if="msg.role !== 'me'" class="msg-avatar" :src="peerAvatar" mode="aspectFill"
+					@click="onPeerAvatarTap" />
 				<!-- 文本消息 -->
 				<view v-if="msg.type === 'text'" class="bubble" :class="{ mine: msg.role === 'me' }">
 					<text class="bubble-txt" :class="{ mine: msg.role === 'me' }">{{ msg.text }}</text>
@@ -83,6 +90,20 @@
 <script>
 	import { useUserStore } from '@/store/user.js'
 	import { backOrFallback } from '@/common/nav-back.js'
+	import {
+		ZIM_CONV,
+		onZimMessage,
+		onZimUserStatus,
+		ensureZimLoginAs,
+		queryZimHistory,
+		sendZimText,
+		deleteZimAllMessage,
+		queryZimUsersStatus,
+		subscribeZimUsersStatus,
+		getZimUser
+	} from '@/common/zim.js'
+	import { uploadCommunityFile } from '@/api/community.js'
+	import { clearConvUnread } from '@/common/message-center.js'
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
@@ -109,6 +130,11 @@
 
 	let uid = 100
 
+	// 历史消息分页大小（首屏与每次向上懒加载的条数）
+	const PAGE_SIZE = 30
+	// 本地缓存的消息条数上限
+	const CACHE_MAX = 200
+
 	export default {
 		data() {
 			return {
@@ -126,32 +152,21 @@
 				peerOnline: false,
 				isAi: false,
 				peerUserId: '',
+				peerConvId: '',
+				myZimId: '',
+				zimReady: false,
 				myAvatar: '/static/icon/avatar.png',
 				draft: '',
 				anchorId: '',
+				scrollAnim: false,
+				loadingHistory: false,
+				loadingMore: false,
+				historyDone: false,
 				voiceMode: false,
 				recording: false,
 				playingId: null,
 				showEmoji: false,
-				msgList: [{
-						id: 1,
-						role: 'peer',
-						type: 'text',
-						text: '嗨，要不要一起听首歌？'
-					},
-					{
-						id: 2,
-						role: 'me',
-						type: 'text',
-						text: '好呀！刚好戴着手表和耳机，我点进来了'
-					},
-					{
-						id: 3,
-						role: 'peer',
-						type: 'text',
-						text: '这首副歌超级好听，戴上耳机沉浸感拉满！'
-					}
-				],
+				msgList: [],
 				emojiList: ['😊', '😂', '🥰', '😎', '🤔', '😴', '😭', '🤩', '😍', '😜', '🙄', '😮', '🥳', '😡', '👍', '👏', '🙏', '🤝', '💪', '🔥', '❤️', '💔', '✨', '🎵', '🎧', '🎤', '🌙', '☀️', '🌈', '⭐', '🎈', '🎁']
 			}
 		},
@@ -166,6 +181,12 @@
 			this.peerOnline = options.online === '1'
 			this.isAi = options.isAi === '1'
 			this.peerUserId = options.userId || ''
+			// ZIM 单聊会话ID即对方用户ID
+			this.peerConvId = this.peerUserId ? String(this.peerUserId) : ''
+			// 进入会话即视为已读
+			clearConvUnread(this.peerConvId)
+			// 本地缓存优先渲染，无需等待接口即可看到最近聊天并定位到最新消息
+			this.loadCachedMsgs()
 			if (!this.peerAvatar) {
 				this.peerAvatar = '/static/role/role1.png'
 			}
@@ -184,15 +205,52 @@
 			// #endif
 			// 接收聊天设置页的清空事件
 			uni.$on('chat-clear', this.onClearMsgs)
+			// 全局监听新消息（登录前后注册均可，连接建立后才会触发）
+			this.zimOffMessage = onZimMessage(msg => this.onZimMessage(msg))
+			// 监听对方在线状态实时变更
+			this.zimOffStatus = onZimUserStatus(list => this.onPeerStatus(list))
+			// 以真实用户身份登录 ZIM 并拉取历史消息
+			const userStore = useUserStore()
+			const info = userStore.userInfo
+			if (userStore.isLogin && info && info.id != null) {
+				ensureZimLoginAs(String(info.id), info.nickname, info.avatar).then(() => {
+					this.myZimId = String(info.id)
+					this.zimReady = true
+					this.loadHistory()
+					this.refreshPeerOnline()
+				}).catch(err => {
+					console.warn('[chat] ZIM 登录失败', err && err.message)
+					uni.showToast({
+						title: '消息通道连接失败',
+						icon: 'none'
+					})
+				})
+			}
 		},
 		onUnload() {
 			uni.$off('chat-clear', this.onClearMsgs)
+			if (this.zimOffMessage) {
+				this.zimOffMessage()
+				this.zimOffMessage = null
+			}
+			if (this.zimOffStatus) {
+				this.zimOffStatus()
+				this.zimOffStatus = null
+			}
 			this.stopPlay()
 		},
 		methods: {
 			toSrc,
 			onClearMsgs() {
 				this.msgList = []
+				this.historyDone = false
+				this._oldestLocalId = ''
+				// 同步删除本地 storage 缓存，避免清空后重进页面又渲染出旧缓存
+				try {
+					uni.removeStorageSync('chat_hist_' + this.peerConvId)
+				} catch (e) {}
+				// 同步删除 ZIM 本地与云端会话消息，未登录/失败时静默跳过
+				deleteZimAllMessage(this.peerConvId, ZIM_CONV.PEER)
 			},
 			onBack() {
 				backOrFallback('/pages/message/message')
@@ -204,23 +262,197 @@
 						'&userId=' + (this.peerUserId || '')
 				})
 			},
+			// 点击对方头像跳转到对方作者主页
+			onPeerAvatarTap() {
+				if (!this.peerUserId) return
+				uni.navigateTo({
+					url: '/pages/community/author-home?id=' + this.peerUserId
+				})
+			},
 			scrollBottom() {
 				this.$nextTick(() => {
-					const last = this.msgList[this.msgList.length - 1]
-					if (last) {
-						this.anchorId = 'msg-' + last.id
-					}
+					setTimeout(() => {
+						this.anchorId = 'msg-anchor'
+						// 首次定位不播动画，定位完成后恢复后续滚动动画
+						if (!this._positioned) {
+							this._positioned = true
+							setTimeout(() => {
+								this.scrollAnim = true
+							}, 300)
+						}
+					}, 80)
 				})
 			},
 			pushMsg(msg) {
-				this.msgList.push(Object.assign({
+				const item = Object.assign({
 					id: ++uid
-				}, msg))
+				}, msg)
+				this.msgList.push(item)
 				this.scrollBottom()
+				this.saveCachedMsgs()
+				return item
+			},
+			// ---------------- IM 对接 ----------------
+			// 本地缓存优先渲染：进入聊天无需等待接口
+			loadCachedMsgs() {
+				try {
+					const cache = uni.getStorageSync('chat_hist_' + this.peerConvId)
+					if (cache && Array.isArray(cache.list) && cache.list.length) {
+						this.msgList = cache.list
+						this.historyDone = !!cache.historyDone
+						this._oldestLocalId = cache.oldestLocalId || ''
+						this.scrollBottom()
+					}
+				} catch (e) {}
+			},
+			// 缓存最近消息到本地（上限 CACHE_MAX 条）
+			saveCachedMsgs() {
+				try {
+					uni.setStorageSync('chat_hist_' + this.peerConvId, {
+						list: this.msgList.slice(-CACHE_MAX),
+						oldestLocalId: this._oldestLocalId || '',
+						historyDone: !!this.historyDone
+					})
+				} catch (e) {}
+			},
+			// 首屏拉取最近一页历史消息
+			async loadHistory() {
+				if (!this.peerConvId || this.loadingHistory) return
+				this.loadingHistory = true
+				try {
+					const list = await queryZimHistory(this.peerConvId, ZIM_CONV.PEER, PAGE_SIZE)
+					this.applyHistoryPage(list, false)
+					this.scrollBottom()
+				} catch (e) {
+					console.warn('[chat] load history failed', e)
+				} finally {
+					this.loadingHistory = false
+				}
+			},
+			// 应用一页历史消息（首屏整体替换 / 向上翻页前插）
+			applyHistoryPage(list, prepend) {
+				const items = (list || [])
+					.map(m => this.zimToItem(m))
+					.filter(Boolean)
+					.sort((a, b) => (a.ts || 0) - (b.ts || 0))
+				const firstRaw = (list || [])[0]
+				if (firstRaw && firstRaw.localMessageID) {
+					this._oldestLocalId = firstRaw.localMessageID
+				}
+				this.historyDone = (list || []).length < PAGE_SIZE
+				if (prepend) {
+					this.msgList = items.concat(this.msgList)
+				} else {
+					this.msgList = items
+				}
+				this.saveCachedMsgs()
+			},
+			// 向上滚动懒加载更早的历史消息
+			async onLoadMore() {
+				if (this.historyDone || this.loadingMore || !this.peerConvId || !this._oldestLocalId) return
+				this.loadingMore = true
+				const anchorId = this.msgList.length ? 'msg-' + this.msgList[0].id : ''
+				try {
+					const list = await queryZimHistory(this.peerConvId, ZIM_CONV.PEER, PAGE_SIZE, this._oldestLocalId)
+					if (!list.length) {
+						this.historyDone = true
+						this.loadingMore = false
+						return
+					}
+					this.applyHistoryPage(list, true)
+					// 前插后锚定原首条消息，保持视口位置不跳动
+					if (anchorId) {
+						this.scrollAnim = false
+						this.$nextTick(() => {
+							setTimeout(() => {
+								this.anchorId = anchorId
+								setTimeout(() => {
+									this.loadingMore = false
+									this.scrollAnim = true
+								}, 150)
+							}, 50)
+						})
+					} else {
+						this.loadingMore = false
+					}
+				} catch (e) {
+					console.warn('[chat] load more failed', e)
+					this.loadingMore = false
+				}
+			},
+			// 提取消息文本（兼容不同端 SDK 的包装结构）
+			extractText(msg) {
+				if (!msg) return ''
+				return typeof msg.message === 'string'
+					? msg.message
+					: (msg.message && msg.message.message) || ''
+			},
+			// 判断消息是否由自己发送
+			isMine(msg) {
+				const myId = this.myZimId || getZimUser().userID
+				if (msg.senderUserID != null && msg.senderUserID !== '') {
+					return String(msg.senderUserID) === String(myId)
+				}
+				return msg.direction === 0
+			},
+			// ZIM 消息转渲染条目：JSON 协议承载图片/语音，其余为文本
+			zimToItem(msg) {
+				const mine = this.isMine(msg)
+				const content = this.extractText(msg)
+				if (!content) return null
+				const ts = msg.timestamp || 0
+				try {
+					const data = JSON.parse(content)
+					if (data && data.ztype === 'image' && data.url) {
+						return { role: mine ? 'me' : 'peer', type: 'image', image: data.url, ts }
+					}
+					if (data && data.ztype === 'voice' && data.url) {
+						return { role: mine ? 'me' : 'peer', type: 'voice', voice: data.url, duration: data.duration || 1, ts }
+					}
+				} catch (e) {}
+				return { role: mine ? 'me' : 'peer', type: 'text', text: content, ts }
+			},
+			// 查询对方实时在线状态并订阅后续变更（覆盖会话列表带来的过期快照）
+			async refreshPeerOnline() {
+				if (!this.peerConvId || !this.zimReady) return
+				try {
+					const map = await queryZimUsersStatus([this.peerConvId])
+					if (map[this.peerConvId] !== undefined) {
+						this.peerOnline = map[this.peerConvId]
+					}
+					subscribeZimUsersStatus([this.peerConvId])
+				} catch (e) {}
+			},
+			// 在线状态实时回调：仅处理当前会话对方
+			onPeerStatus(list) {
+				const target = (list || []).find(s => String(s.userID) === this.peerConvId)
+				if (target) {
+					this.peerOnline = target.onlineStatus === 0
+				}
+			},
+			// 实时接收对方消息
+			onZimMessage(msg) {				if (!msg || msg.conversationType !== ZIM_CONV.PEER) return
+				if (!this.peerConvId || msg.conversationID !== this.peerConvId) return
+				if (this.isMine(msg)) return
+				const item = this.zimToItem(msg)
+				if (!item) return
+				this.pushMsg(item)
+				// 正在本会话内查看，本会话未读清零
+				clearConvUnread(this.peerConvId)
+			},
+			// 消息通道就绪校验
+			checkZimReady() {
+				if (this.zimReady && this.peerConvId) return true
+				uni.showToast({
+					title: '消息通道未就绪，请稍后重试',
+					icon: 'none'
+				})
+				return false
 			},
 			onSend() {
 				const text = (this.draft || '').trim()
 				if (!text) return
+				if (!this.checkZimReady()) return
 				this.showEmoji = false
 				this.pushMsg({
 					role: 'me',
@@ -228,27 +460,12 @@
 					text
 				})
 				this.draft = ''
-				this.mockReply(text)
-			},
-			// 演示用自动回复
-			mockReply() {
-				setTimeout(() => {
-					const replies = this.isAi ? [
-						'今晚的风很适合听点轻摇滚，要试试吗？',
-						'我在呢，想听点什么？',
-						'给你推荐一首新歌，戴上耳机试试～'
-					] : [
-						'哈哈，是吧！',
-						'这首也超好听，推荐给你～',
-						'等等，我马上建个听歌房！'
-					]
-					const text = replies[Math.floor(Math.random() * replies.length)]
-					this.pushMsg({
-						role: 'peer',
-						type: 'text',
-						text
+				sendZimText(text, this.peerConvId, ZIM_CONV.PEER).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '发送失败',
+						icon: 'none'
 					})
-				}, 1000)
+				})
 			},
 			toggleEmoji() {
 				this.showEmoji = !this.showEmoji
@@ -266,15 +483,28 @@
 			},
 			chooseImage() {
 				this.showEmoji = false
+				if (!this.checkZimReady()) return
 				uni.chooseImage({
 					count: 1,
 					success: (res) => {
 						const filePath = res.tempFilePaths && res.tempFilePaths[0]
 						if (!filePath) return
-						this.pushMsg({
+						// 先本地展示，上传成功后经 IM 发送图片协议消息
+						const item = this.pushMsg({
 							role: 'me',
 							type: 'image',
 							image: filePath
+						})
+						uploadCommunityFile({ filePath, type: 'image' }).then(up => {
+							if (!up || !up.url) throw new Error('上传失败')
+							item.image = up.url
+							return sendZimText(JSON.stringify({ ztype: 'image', url: up.url }),
+								this.peerConvId, ZIM_CONV.PEER)
+						}).catch(err => {
+							uni.showToast({
+								title: (err && err.message) || '图片发送失败',
+								icon: 'none'
+							})
 						})
 					}
 				})
@@ -321,11 +551,23 @@
 			},
 			onRecordStop(res) {
 				if (!res || !res.tempFilePath) return
-				this.pushMsg({
+				// 先本地展示，上传成功后经 IM 发送语音协议消息
+				const item = this.pushMsg({
 					role: 'me',
 					type: 'voice',
 					duration: this._recordDur || 1,
 					voice: res.tempFilePath
+				})
+				uploadCommunityFile({ filePath: res.tempFilePath, type: 'voice' }).then(up => {
+					if (!up || !up.url) throw new Error('上传失败')
+					item.voice = up.url
+					return sendZimText(JSON.stringify({ ztype: 'voice', url: up.url, duration: item.duration }),
+						this.peerConvId, ZIM_CONV.PEER)
+				}).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '语音发送失败',
+						icon: 'none'
+					})
 				})
 			},
 			playVoice(msg) {
@@ -452,17 +694,6 @@
 		box-sizing: border-box;
 	}
 
-	.time-pill {
-		margin: 8rpx auto 24rpx;
-		padding: 0;
-		width: max-content;
-	}
-
-	.time-pill-txt {
-		font-size: 22rpx;
-		color: #9a9a9a;
-	}
-
 	.msg-item {
 		display: flex;
 		align-items: flex-start;
@@ -539,6 +770,40 @@
 
 	.msg-anchor {
 		height: 4rpx;
+	}
+
+	/* 向上懒加载指示器 */
+	.load-more {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 14rpx;
+		padding: 20rpx 0 8rpx;
+	}
+
+	.load-ring {
+		width: 30rpx;
+		height: 30rpx;
+		border: 4rpx solid #e3e4e8;
+		border-top-color: #111111;
+		border-radius: 50%;
+		animation: ring-spin 0.8s linear infinite;
+	}
+
+	@keyframes ring-spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.load-txt {
+		font-size: 22rpx;
+		color: #9a9a9a;
+	}
+
+	.load-done {
+		font-size: 22rpx;
+		color: #c2c2c2;
 	}
 
 	/* 表情面板 */

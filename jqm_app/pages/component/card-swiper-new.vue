@@ -31,6 +31,11 @@
 						<image class="lid-frame" :src="lidImg" mode="aspectFit"></image>
 					</view>
 				</view>
+
+				<!-- 未拥有角色：左下角未解锁标识，禁止开盖 -->
+				<view class="card-lock" v-if="!item.owned">
+					<text class="card-lock-text">未解锁</text>
+				</view>
 			</view>
 		</view>
 
@@ -38,15 +43,18 @@
 			<view v-if="showMiniBar" class="mini-card-bar">
 				<view class="fade-mask fade-left"></view>
 				<view class="fade-mask fade-right"></view>
-				<scroll-view class="mini-scroll" scroll-x :show-scrollbar="false">
+				<scroll-view class="mini-scroll" scroll-x :show-scrollbar="false" scroll-with-animation
+					:scroll-left="miniScrollLeft" @scroll="onMiniScroll" @touchstart="onMiniTouchStart">
 					<view class="mini-inner">
-						<view v-for="(item, idx) in allList" :key="'mini_' + item.id" class="mini-card"
+						<view class="mini-pad" :style="{ width: miniPadWidth + 'px' }"></view>
+						<view v-for="(item, idx) in allList" :key="'mini_' + item.id" class="mini-card" :id="'mini_card_' + idx"
 							:class="{ 'is-active': activeCardId === item.id }" @click="selectCardFromList(item)">
 							<image :src="item.src" mode="aspectFill"></image>
 							<view class="mini-card-mask" v-if="!item.owned">
 								<text class="mini-lock">🔒</text>
 							</view>
 						</view>
+						<view class="mini-pad" :style="{ width: miniPadWidth + 'px' }"></view>
 					</view>
 				</scroll-view>
 			</view>
@@ -139,7 +147,15 @@
 				closingCardId: '',
 				closeTimer: null,
 				navigating: false,
-				openBgSrc: ''
+				openBgSrc: '',
+				miniScrollLeft: 0,
+				miniCurScrollLeft: 0,
+				miniPadWidth: 0,
+				miniScrollWidth: 0,
+				miniScrollDebounceTimer: null,
+				miniCorrectTimer: null,
+				miniSnapIgnoreUntil: 0,
+				miniUserScrolling: false
 			}
 		},
 		computed: {
@@ -190,6 +206,20 @@
 			closingCardId() {
 				this.emitOpenBg()
 			},
+			activeCardId(newId) {
+				// 选中卡片变化时，把缩略条滚动到该卡片正中
+				if (!this.showMiniBar || !newId) return
+				if (this.miniUserScrolling) return
+				const idx = this.allList.findIndex(c => c.id === newId)
+				if (idx < 0) return
+				this.applyMiniScroll(this.miniTargetScrollFor(idx))
+				if (this.miniCorrectTimer) clearTimeout(this.miniCorrectTimer)
+				// 选中卡片宽度变化（64→84rpx）动画结束后，按实际 DOM 位置精确校正居中
+				this.miniCorrectTimer = setTimeout(() => {
+					this.miniCorrectTimer = null
+					this.measureAndCenter(idx)
+				}, 320)
+			},
 			focusCardIdx(newVal) {
 				this.selectCardIndex = newVal
 				const card = this.bigList[newVal]
@@ -209,6 +239,7 @@
 			this.clearSnapTimer();
 			this.clearOpenTimer();
 			this.clearCloseTimer();
+			this.clearMiniTimers();
 		},
 		methods: {
 			clearSnapTimer() {
@@ -255,6 +286,122 @@
 				this.showMiniBar = !this.showMiniBar
 				if (this.showMiniBar) {
 					this.selectCardIndex = this.focusCardIdx
+					// v-if 重建 scroll-view 后按实际 DOM 位置校正选中卡片居中
+					this.$nextTick(() => this.measureAndCenter(this.idxOfActive()))
+				}
+			},
+			clearMiniTimers() {
+				if (this.miniScrollDebounceTimer) {
+					clearTimeout(this.miniScrollDebounceTimer)
+					this.miniScrollDebounceTimer = null
+				}
+				if (this.miniCorrectTimer) {
+					clearTimeout(this.miniCorrectTimer)
+					this.miniCorrectTimer = null
+				}
+			},
+			computeMiniLayout() {
+				// .mini-card-bar 宽度为容器的 60%，同步计算避免首帧补位宽度为 0 闪跳
+				const info = uni.getSystemInfoSync()
+				const w = (info.windowWidth || 0) * 0.6
+				this.miniScrollWidth = w
+				this.miniPadWidth = Math.max(0, (w - uni.upx2px(64)) / 2)
+			},
+			idxOfActive() {
+				return this.allList.findIndex(c => c.id === this.activeCardId)
+			},
+			miniTargetScrollFor(idx) {
+				// 计算让第 idx 张卡片（选中态 84rpx）居中所需的 scrollLeft
+				const n = this.allList.length
+				if (idx < 0 || idx >= n || this.miniScrollWidth <= 0) return null
+				const upx = v => uni.upx2px(v)
+				const p0 = upx(24), g = upx(14), cw = upx(64), a = upx(84)
+				const pad = this.miniPadWidth
+				const left = p0 + pad + (idx + 1) * g + idx * cw
+				const maxScroll = Math.max(0, 2 * p0 + 2 * pad + (n + 1) * g + n * cw + (a - cw) - this.miniScrollWidth)
+				return Math.max(0, Math.min(maxScroll, left + a / 2 - this.miniScrollWidth / 2))
+			},
+			applyMiniScroll(target) {
+				if (target == null) return
+				if (Math.abs(target - this.miniCurScrollLeft) < 0.5) return
+				this.miniSnapIgnoreUntil = Date.now() + 400
+				if (Math.abs(target - this.miniScrollLeft) < 0.5) {
+					// 绑定值与目标值相同时不会触发属性变化，先制造微小偏移再回设
+					this.miniScrollLeft = target + 0.1
+					this.$nextTick(() => { this.miniScrollLeft = target })
+				} else {
+					this.miniScrollLeft = target
+				}
+			},
+			centerMiniBar() {
+				this.applyMiniScroll(this.miniTargetScrollFor(this.idxOfActive()))
+			},
+			measureAndCenter(idx) {
+				// 按实际 DOM 位置把第 idx 张卡片精确校正到正中（兜底 CSS 尺寸误差）
+				if (!this.showMiniBar || idx < 0 || idx >= this.allList.length) return
+				const q = uni.createSelectorQuery().in(this)
+				q.select('.mini-scroll').boundingClientRect()
+				q.select('#mini_card_' + idx).boundingClientRect()
+				q.select('.mini-scroll').scrollOffset()
+				q.exec(res => {
+					const sRect = res && res[0]
+					const cRect = res && res[1]
+					const off = res && res[2]
+					if (!sRect || !cRect || !off) return
+					const delta = (cRect.left + cRect.width / 2) - (sRect.left + sRect.width / 2)
+					if (Math.abs(delta) < 1) return
+					this.applyMiniScroll(Math.max(0, (off.scrollLeft || 0) + delta))
+				})
+			},
+			onMiniTouchStart() {
+				// 用户重新触摸时立即接管，取消程序吸附的忽略窗口
+				this.miniSnapIgnoreUntil = 0
+				this.miniUserScrolling = true
+				if (this.miniScrollDebounceTimer) {
+					clearTimeout(this.miniScrollDebounceTimer)
+					this.miniScrollDebounceTimer = null
+				}
+			},
+			onMiniScroll(e) {
+				this.miniCurScrollLeft = (e && e.detail && e.detail.scrollLeft) || 0
+				if (Date.now() < this.miniSnapIgnoreUntil) return
+				// 滚动过程中实时选中：离正中最近的卡片立即选中并切换上方内容
+				this.selectNearestMiniCard()
+				// 滚动停止（含惯性）后吸附居中
+				if (this.miniScrollDebounceTimer) clearTimeout(this.miniScrollDebounceTimer)
+				this.miniScrollDebounceTimer = setTimeout(() => {
+					this.miniScrollDebounceTimer = null
+					this.snapMiniToCenter()
+				}, 140)
+			},
+			miniNearestIndex() {
+				const n = this.allList.length
+				if (!n || this.miniScrollWidth <= 0) return -1
+				const upx = v => uni.upx2px(v)
+				const p0 = upx(24), g = upx(14), cw = upx(64)
+				const pad = this.miniPadWidth
+				const centerDist = this.miniCurScrollLeft + this.miniScrollWidth / 2
+				let idx = Math.round((centerDist - p0 - pad - g - cw / 2) / (cw + g))
+				return Math.max(0, Math.min(n - 1, idx))
+			},
+			selectNearestMiniCard() {
+				const idx = this.miniNearestIndex()
+				if (idx < 0) return
+				const item = this.allList[idx]
+				if (!item || item.id === this.activeCardId) return
+				this.switchBigCardTo(item)
+			},
+			snapMiniToCenter() {
+				this.miniUserScrolling = false
+				const idx = this.miniNearestIndex()
+				if (idx < 0) return
+				const id = this.allList[idx].id
+				if (id === this.activeCardId) {
+					// 选中未变化也要保证精确回到正中
+					this.measureAndCenter(idx)
+				} else {
+					// 极端情况下实时选中滞后：补选并切换，由 watcher 居中吸附
+					this.switchBigCardTo(this.allList[idx])
 				}
 			},
 			onArrowTap() {
@@ -279,7 +426,12 @@
 				// 小卡片点击始终允许，并重新播放大卡片开卡动画
 				const picked = typeof item === 'object' ? item : this.allList[item]
 				if (!picked) return
-				// 若该卡正处于合盖倒放中，先打断倒放再重新开盖
+				this.switchBigCardTo(picked)
+			},
+			switchBigCardTo(picked) {
+				// 将上方大卡堆切换到指定卡片（供点击缩略卡与滚动实时选中共用）
+				if (!picked) return
+				// 若该卡正处于合盖倒放中，先打断倒放再切换
 				if (this.closingCardId === picked.id) {
 					this.closingCardId = ''
 					this.clearCloseTimer()
@@ -335,6 +487,7 @@
 				this.clearSnapTimer();
 				this.clearOpenTimer();
 				this.clearCloseTimer();
+				this.clearMiniTimers();
 				this.allList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.bigList = JSON.parse(JSON.stringify(this.imgList || []))
 				this.activeCardId = this.allList[0] ? this.allList[0].id : ''
@@ -352,8 +505,16 @@
 				this.openingCardId = null
 				this.closingCardId = ''
 				this.emptyBig = false
+				this.miniScrollLeft = 0
+				this.miniCurScrollLeft = 0
+				this.miniSnapIgnoreUntil = 0
+				this.miniUserScrolling = false
+				this.computeMiniLayout();
+				this.$nextTick(() => { this.centerMiniBar() })
 			},
 			onCardClick(item) {
+				// 未拥有角色：上锁卡片不接受点击，无法开盖进入聊天
+				if (!item.owned) return
 				if (item.absIdx !== this.focusCardIdx) return
 				// 合盖倒放中不接受点击，避免动画状态冲突
 				if (this.closingCardId) return
@@ -735,6 +896,23 @@
 		pointer-events: none;
 	}
 
+	/* 未拥有角色标识：左下角文字标签，不遮盖卡片内容 */
+	.card-lock {
+		position: absolute;
+		left: 90rpx;
+		bottom: 26rpx;
+		z-index: 4;
+		pointer-events: none;
+	}
+
+	.card-lock-text {
+		font-size: 24rpx;
+		color: #fff;
+		background: rgba(0, 0, 0, 0.5);
+		padding: 6rpx 18rpx;
+		border-radius: 999rpx;
+	}
+
 	.lid-shadow {
 		position: absolute;
 		top: var(--lid-top);
@@ -934,7 +1112,13 @@
 		box-sizing: border-box;
 	}
 
+	.mini-pad {
+		flex-shrink: 0;
+		height: 100%;
+	}
+
 	.mini-card {
+		box-sizing: border-box;
 		width: 64rpx;
 		height: 64rpx;
 		border-radius: 12rpx;

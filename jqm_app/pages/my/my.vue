@@ -4,10 +4,10 @@
 
 		<!-- 黑色顶部栏 -->
 		<view class="nav">
-			<image class="nav-icon" src="/static/top-nav-icon/menu.svg" mode="aspectFit" @click="onMenu"></image>
+			<image class="nav-icon menu-white" src="/static/top-nav-icon/menu.svg" mode="aspectFit" @click="onMenu"></image>
 			<view class="nav-right">
-				<image class="nav-icon" :src="toSrc(SVG_EDIT)" mode="aspectFit" @click="onEdit"></image>
-				<image class="nav-icon" :src="toSrc(SVG_GEAR)" mode="aspectFit" @click="onSetting"></image>
+				<image class="nav-icon" src="/static/community/edit.svg" mode="aspectFit" @click="onEdit"></image>
+				<image class="nav-icon" src="/static/community/settings.svg" mode="aspectFit" @click="onSetting"></image>
 			</view>
 		</view>
 
@@ -73,12 +73,16 @@
 
 		<!-- 底部 tabbar -->
 		<custom-tabbar :current="4" @change="onTabChange"></custom-tabbar>
+
+		<!-- 左上角菜单抽屉（与首页共用） -->
+		<menu-drawer v-if="drawerOpen" @close="drawerOpen = false"></menu-drawer>
 	</view>
 </template>
 
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import communityCard from '@/pages/component/community-card.vue'
+	import menuDrawer from '@/pages/component/menu-drawer.vue'
 	import {
 		getFeed,
 		likePost
@@ -95,10 +99,6 @@
 		ai: '/pages/community/ai-chat?id='
 	}
 
-	const SVG_EDIT =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z'/></svg>"
-	const SVG_GEAR =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01A1.7 1.7 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z'/></svg>"
 	const SVG_CHECK =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='#f7c948'/><path d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='#333333' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>"
 	const SVG_HEART =
@@ -111,15 +111,16 @@
 	export default {
 		components: {
 			customTabbar,
-			communityCard
+			communityCard,
+			menuDrawer
 		},
 		data() {
 			return {
-				SVG_EDIT,
-				SVG_GEAR,
 				SVG_CHECK,
 				SVG_HEART,
 				SVG_BELL,
+				// 左上角菜单抽屉显隐（与首页共用同一抽屉组件）
+				drawerOpen: false,
 				tabIndex: 0,
 				tabs: ['最近动态', '作品', '收藏'],
 				stats: [{
@@ -237,7 +238,8 @@
 				})
 			},
 			onMenu() {
-				console.log('点击菜单')
+				// 与首页左上角菜单一致：打开共用抽屉
+				this.drawerOpen = true
 			},
 			onStat(s) {
 				// 粉丝/关注跳转列表页，获赞无跳转
@@ -348,6 +350,11 @@
 	.nav-icon {
 		width: 44rpx;
 		height: 44rpx;
+	}
+
+	/* menu.svg为黑色且被首页共用，个人中心顶部栏需白色，用filter翻白而不改源文件 */
+	.menu-white {
+		filter: brightness(0) invert(1);
 	}
 
 	.nav-right {

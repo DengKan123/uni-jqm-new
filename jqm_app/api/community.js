@@ -155,6 +155,16 @@ export function followUser(params = {}) {
 }
 
 /**
+ * 作者主页资料（粉丝/关注/获赞/流量 + 关注状态）
+ * GET /community/users/:id/profile
+ */
+export function getAuthorProfile(params = {}) {
+	return call({
+		url: '/community/users/' + params.id + '/profile'
+	}, () => null)
+}
+
+/**
  * AI 角色点赞
  * POST /community/ai/:id/like  { liked }
  */
@@ -483,4 +493,32 @@ export function uploadCommunityCoverData(dataUrl) {
 
 export function getHomeCards() {
 	return request({ url: '/home/cards' })
+}
+
+/* ---------------- 页面配置（Banner/功能按钮，后台可维护） ---------------- */
+
+/**
+ * 社区页面配置：启用的 Banner 轮播与功能按钮（后台内容维护）
+ * GET /community/page_config/enabled
+ * 返回 { banners, funcs }，图片为相对路径时自动补全 BASE_URL
+ */
+export function getCommunityPageConfig() {
+	const resolveUrl = url => {
+		if (!url) return url
+		return /^https?:\/\//i.test(url) ? url : BASE_URL + url
+	}
+	return request({ url: '/community/page_config/enabled' }).then(data => {
+		const banners = ((data && data.banners) || []).map(item => ({
+			id: item.id,
+			imageUrl: resolveUrl(item.imageUrl),
+			jumpPath: item.jumpPath || ''
+		}))
+		const funcs = ((data && data.funcs) || []).map(item => ({
+			id: item.id,
+			label: item.title,
+			icon: resolveUrl(item.imageUrl),
+			jumpPath: item.jumpPath || ''
+		}))
+		return { banners, funcs }
+	})
 }

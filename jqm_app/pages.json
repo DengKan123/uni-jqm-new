@@ -47,6 +47,14 @@
 				"backgroundColor": "#ffffff"
 			}
 		}, {
+			"path": "pages/community/author-home",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black",
+				"backgroundColor": "#f7f8fa"
+			}
+		}, {
 			"path": "pages/community/report-article",
 			"style": {
 				"navigationBarTitleText": "",

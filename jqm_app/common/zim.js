@@ -61,6 +61,12 @@ const utsAdapter = {
 		instance.onTokenWillExpire(() => {
 			handlers.onTokenExpire()
 		})
+		// 用户在线状态实时变更（SDK 版本不支持该事件时静默跳过）
+		if (typeof instance.onUserStatusUpdated === 'function') {
+			instance.onUserStatusUpdated(data => {
+				handlers.onUserStatus((data && data.userStatusList) || [])
+			})
+		}
 	},
 	send(instance, text, conversationID, conversationType) {
 		return instance.sendMessage({
@@ -70,10 +76,19 @@ const utsAdapter = {
 			priority: 1
 		})
 	},
-	history(instance, conversationID, conversationType, count) {
-		return instance.queryHistoryMessage(conversationID, conversationType, {
+	history(instance, conversationID, conversationType, count, nextMessage) {
+		const config = {
 			count,
 			reverse: true
+		}
+		// 传入最早一条已加载消息的 localMessageID，向上翻页查询更早的历史
+		if (nextMessage) config.nextMessage = nextMessage
+		return instance.queryHistoryMessage(conversationID, conversationType, config)
+	},
+	deleteAllMessage(instance, conversationID, conversationType) {
+		// 同时删除本地与云端的服务端消息，保证清空后重新拉取历史不再返回旧记录
+		return instance.deleteAllMessage(conversationID, conversationType, {
+			isAlsoDeleteServerMessage: true
 		})
 	},
 	async enterRoom(instance, roomID) {
@@ -116,6 +131,7 @@ let status = 'idle'
 let eventsBound = false
 const messageHandlers = new Set()
 const statusHandlers = new Set()
+const userStatusHandlers = new Set()
 
 function setStatus(next) {
 	if (status === next) return
@@ -142,6 +158,11 @@ export function onZimStatus(fn) {
 export function onZimMessage(fn) {
 	messageHandlers.add(fn)
 	return () => messageHandlers.delete(fn)
+}
+
+export function onZimUserStatus(fn) {
+	userStatusHandlers.add(fn)
+	return () => userStatusHandlers.delete(fn)
 }
 
 /** 当前用户：登录后请把真实 userId 写入 storage 的 zim_user */
@@ -240,6 +261,13 @@ function bindEvents(instance) {
 				})
 			})
 		},
+		onUserStatus(userStatusList) {
+			userStatusHandlers.forEach(fn => {
+				try {
+					fn(userStatusList || [])
+				} catch (e) {}
+			})
+		},
 		onTokenExpire() {
 			refreshToken()
 		}
@@ -312,11 +340,11 @@ export async function sendZimText(text, conversationID, conversationType) {
 	return adapter.send(zim, text, conversationID, conversationType)
 }
 
-/** 拉取最近历史消息（按时间正序） */
-export async function queryZimHistory(conversationID, conversationType, count) {
+/** 拉取最近历史消息（按时间正序）；beforeLocalMessageID 传入最早一条已加载消息的 localMessageID 时向上翻页 */
+export async function queryZimHistory(conversationID, conversationType, count, beforeLocalMessageID) {
 	await ensureZimLogin()
 	if (!zim || !adapter) throw new Error('ZIM 未登录')
-	const res = await adapter.history(zim, conversationID, conversationType, count || 30)
+	const res = await adapter.history(zim, conversationID, conversationType, count || 30, beforeLocalMessageID || '')
 	const list = (res && res.messageList) || []
 	return list.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))
 }
@@ -360,8 +388,7 @@ export async function ensureZimLoginAs(userID, userName, userAvatarUrl) {
 	return ensureZimLogin()
 }
 
-/**
- * 通知 IM 已读：对指定会话的消息发送已读回执。
+/** 通知 IM 已读：对指定会话的消息发送已读回执。
  * SDK 未暴露该能力时静默跳过（本地已读时间戳兜底）。
  */
 export async function markZimRead(conversationID, conversationType, messageIDs) {
@@ -372,5 +399,61 @@ export async function markZimRead(conversationID, conversationType, messageIDs) 
 		await zim.sendMessageReadReceipts(ids, conversationID, conversationType)
 	} catch (e) {
 		console.warn('[zim] send read receipts failed', e)
+	}
+}
+
+/** 清空指定会话的全部消息（本地 + 云端）。
+ * 未登录、SDK 未暴露该能力或删除失败时静默跳过，不阻塞业务流程。
+ */
+export async function deleteZimAllMessage(conversationID, conversationType) {
+	if (!zim || !adapter || typeof zim.deleteAllMessage !== 'function') return
+	try {
+		await adapter.deleteAllMessage(zim, conversationID, conversationType)
+	} catch (e) {
+		console.warn('[zim] delete all message failed', e)
+	}
+}
+
+/* ---------------- 用户在线状态 ---------------- */
+
+// ZIMUserOnlineStatus：0 在线 / 1 离线 / 2 未登录 / 99 未知
+const USER_STATUS_ONLINE = 0
+
+/**
+ * 查询指定用户的在线状态，返回 { userID: 是否在线 }。
+ * SDK 未暴露该能力或查询失败时返回空对象（调用方保留服务端快照结果）。
+ */
+export async function queryZimUsersStatus(userIds) {
+	await ensureZimLogin()
+	if (!zim || typeof zim.queryUsersStatus !== 'function') return {}
+	const ids = (userIds || []).map(String).filter(Boolean)
+	if (!ids.length) return {}
+	try {
+		const res = await zim.queryUsersStatus(ids)
+		const map = {}
+		;((res && res.userStatusList) || []).forEach(item => {
+			if (item && item.userID != null) {
+				map[String(item.userID)] = item.onlineStatus === USER_STATUS_ONLINE
+			}
+		})
+		return map
+	} catch (e) {
+		console.warn('[zim] query users status failed', e)
+		return {}
+	}
+}
+
+/**
+ * 订阅指定用户的在线状态变更（订阅后由 onZimUserStatus 回调推送）。
+ * 订阅时长 24 小时，SDK 未暴露该能力时静默跳过。
+ */
+export async function subscribeZimUsersStatus(userIds) {
+	if (!zim || typeof zim.subscribeUsersStatus !== 'function') return
+	const ids = (userIds || []).map(String).filter(Boolean)
+	if (!ids.length) return
+	try {
+		await zim.subscribeUsersStatus(ids, { subscriptionDuration: 86400 })
+	} catch (e) {
+		console.warn('[zim] subscribe users status failed', e)
 	}
 }

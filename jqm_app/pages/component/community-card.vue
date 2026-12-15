@@ -175,9 +175,7 @@
 		font-size: 24rpx;
 		line-height: 1;
 		color: #666;
-		/* 固定最小宽度并右对齐：数字变化(含位数不变时字形宽度差异)不再推动左侧icon位移 */
-		min-width: 2em;
-		text-align: right;
+		/* 数字紧跟icon，整个点赞组居右；tabular-nums保证位数变化时数字宽度稳定 */
 		font-variant-numeric: tabular-nums;
 	}
 </style>

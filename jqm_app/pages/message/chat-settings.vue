@@ -137,13 +137,20 @@
 					'&avatar=' + encodeURIComponent(this.peerAvatar) +
 					'&userId=' + (this.peerUserId || '')
 			},
+			// 清除聊天页的本地消息缓存，兜住页面栈被重置、聊天页未挂载收不到 chat-clear 事件的场景
+			removeCachedMsgs() {
+				if (!this.peerUserId) return
+				try {
+					uni.removeStorageSync('chat_hist_' + this.peerUserId)
+				} catch (e) {}
+			},
 			onBack() {
 				backOrFallback(this.chatUrl())
 			},
 			onProfile() {
-				uni.showToast({
-					title: '个人主页开发中',
-					icon: 'none'
+				if (!this.peerUserId) return
+				uni.navigateTo({
+					url: '/pages/community/author-home?id=' + this.peerUserId
 				})
 			},
 			onSearch() {
@@ -162,6 +169,7 @@
 					confirmColor: '#111111',
 					success: (res) => {
 						if (res.confirm) {
+							this.removeCachedMsgs()
 							uni.$emit('chat-clear')
 							backOrFallback(this.chatUrl())
 						}
@@ -182,6 +190,7 @@
 					confirmColor: '#e0342f',
 					success: (res) => {
 						if (res.confirm) {
+							this.removeCachedMsgs()
 							uni.$emit('chat-clear')
 							uni.showToast({
 								title: '已删除该好友',

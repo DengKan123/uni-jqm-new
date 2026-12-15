@@ -81,6 +81,11 @@
 	 *   })
 	 */
 	import pageNav from '@/pages/component/page-nav.vue'
+	import {
+		getMyAddresses,
+		deleteAddress,
+		setDefaultAddress
+	} from '@/api/address.js'
 
 	export default {
 		components: {
@@ -92,38 +97,9 @@
 				selectMode: false,
 				// 选择模式下当前选中的地址id
 				selectedId: null,
-				// TODO: 后端地址接口就绪后替换为接口拉取
-				addressList: [{
-					id: 1,
-					receiverName: '林小满',
-					receiverPhone: '13812346620',
-					province: '上海市',
-					city: '浦东新区',
-					district: '张江镇',
-					detailAddress: '张江科学城88号3号楼502室',
-					label: '公司',
-					isDefault: 1
-				}, {
-					id: 2,
-					receiverName: '林小满',
-					receiverPhone: '13812346620',
-					province: '上海市',
-					city: '徐汇区',
-					district: '漕河泾开发区',
-					detailAddress: '桂平路391号A座1204',
-					label: '家',
-					isDefault: 0
-				}, {
-					id: 3,
-					receiverName: '陈思远',
-					receiverPhone: '13956784108',
-					province: '北京市',
-					city: '朝阳区',
-					district: '望京',
-					detailAddress: 'SOHO T1座1806室',
-					label: '家人',
-					isDefault: 0
-				}]
+				// 设为默认在途标记(防重复点击)
+				settingDefault: false,
+				addressList: []
 			}
 		},
 		onLoad(options) {
@@ -131,18 +107,18 @@
 			if (options && options.mode === 'select') {
 				this.selectMode = true
 			}
-			// 接收编辑页保存/删除后的数据回传
-			const channel = this.getOpenerEventChannel && this.getOpenerEventChannel()
-			if (channel && channel.on) {
-				channel.on('addressSaved', (data) => {
-					this.applySaved(data)
-				})
-				channel.on('addressDeleted', (id) => {
-					this.addressList = this.addressList.filter(it => it.id !== id)
-				})
-			}
+		},
+		onShow() {
+			// 每次回到本页从接口拉取最新列表(新增/编辑/删除返回后自动刷新)
+			this.fetchList()
 		},
 		methods: {
+			async fetchList() {
+				try {
+					const res = await getMyAddresses()
+					this.addressList = res || []
+				} catch (e) {}
+			},
 			maskPhone(phone) {
 				if (!phone || phone.length < 7) return phone
 				return phone.slice(0, 3) + '****' + phone.slice(-4)
@@ -163,13 +139,17 @@
 					uni.navigateBack()
 				}, 150)
 			},
-			// 设为默认地址
-			onSetDefault(item) {
-				if (item.isDefault === 1) return
-				this.addressList.forEach(it => {
-					it.isDefault = it.id === item.id ? 1 : 0
-				})
-				// TODO: 调用后端设默认接口
+			// 设为默认地址：调用后端接口后按返回刷新
+			async onSetDefault(item) {
+				if (item.isDefault === 1 || this.settingDefault) return
+				this.settingDefault = true
+				try {
+					await setDefaultAddress(item.id)
+					this.addressList.forEach(it => {
+						it.isDefault = it.id === item.id ? 1 : 0
+					})
+				} catch (e) {}
+				this.settingDefault = false
 			},
 			onAdd() {
 				uni.navigateTo({
@@ -189,27 +169,14 @@
 					title: '删除地址',
 					content: '确定要删除该收货地址吗？',
 					confirmColor: '#ee4a56',
-					success: (res) => {
+					success: async (res) => {
 						if (!res.confirm) return
-						this.addressList = this.addressList.filter(it => it.id !== item.id)
-						// TODO: 调用后端删除接口
+						try {
+							await deleteAddress(item.id)
+							this.fetchList()
+						} catch (e) {}
 					}
 				})
-			},
-			// 编辑页保存后回写列表数据
-			applySaved(data) {
-				const index = this.addressList.findIndex(it => it.id === data.id)
-				if (index > -1) {
-					// 保持原有默认状态由编辑页回传
-					this.addressList.splice(index, 1, data)
-				} else {
-					this.addressList.push(data)
-				}
-				if (data.isDefault === 1) {
-					this.addressList.forEach(it => {
-						if (it.id !== data.id) it.isDefault = 0
-					})
-				}
 			}
 		}
 	}

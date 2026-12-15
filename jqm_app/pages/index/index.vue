@@ -14,9 +14,9 @@
 			<view class="header-right">
 				<view class="bell-wrap" @click="onMessageClick">
 					<image class="bell-img" src="/static/top-nav-icon/msg.svg" mode="aspectFit"></image>
-					<view class="red-dot"></view>
+					<view v-if="hasMsgUnread" class="red-dot"></view>
 				</view>
-				<image class="avatar-img" src="/static/top-nav-icon/hand.png" mode="aspectFill"></image>
+				<image class="avatar-img" :src="userAvatar" mode="aspectFill"></image>
 			</view>
 		</view>
 
@@ -35,66 +35,34 @@
 		<!-- 底部tab -->
 		<custom-tabbar :current="tabIndex" @change="onTabChange"></custom-tabbar>
 
-		<!-- 右侧菜单抽屉 -->
-		<view v-if="drawerOpen" class="drawer-mask" @click="closeDrawer">
-			<view class="drawer" @click.stop>
-				<scroll-view class="drawer-scroll" scroll-y>
-					<view class="drawer-group first">
-						<view class="drawer-item" v-for="item in starMenus" :key="item.label" @click="onMenu(item)">
-							<text class="drawer-icon">{{ item.icon }}</text>
-							<text class="drawer-label">{{ item.label }}</text>
-						</view>
-					</view>
-
-					<view class="drawer-group">
-						<view class="drawer-item" v-for="item in shopMenus" :key="item.label" @click="onMenu(item)">
-							<text class="drawer-icon">{{ item.icon }}</text>
-							<text class="drawer-label">{{ item.label }}</text>
-						</view>
-					</view>
-
-					<view class="drawer-group">
-						<view v-if="hostStatusLoaded && hostApproved" class="drawer-item" @click="onMenu({ label: '开播', route: '/pages/live/host' })">
-							<text class="drawer-icon">▣</text>
-							<text class="drawer-label">开播</text>
-						</view>
-						<view v-else-if="hostStatusLoaded" class="drawer-item" @click="onMenu({ label: '主播申请入口', route: '/pages/live/apply' })">
-							<text class="drawer-icon">♙</text>
-							<text class="drawer-label">主播申请入口</text>
-							<text class="drawer-badge">D</text>
-						</view>
-						<view class="drawer-item" @click="onMenu({ label: '连线记录' })">
-							<text class="drawer-icon">▤</text>
-							<text class="drawer-label">连线记录</text>
-						</view>
-					</view>
-				</scroll-view>
-
-				<view class="drawer-bottom">
-					<view class="bottom-item" v-for="item in bottomMenus" :key="item.label" @click="onMenu(item)">
-						<view class="bottom-icon">{{ item.icon }}</view>
-						<text class="bottom-label">{{ item.label }}</text>
-					</view>
-				</view>
-			</view>
-		</view>
+		<!-- 右侧菜单抽屉（共用组件，由 drawerOpen 控制显隐） -->
+		<menu-drawer v-if="drawerOpen" @close="closeDrawer"></menu-drawer>
 	</view>
 </template>
 
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import cardSwiper from '@/pages/component/card-swiper-new.vue'
+	import menuDrawer from '@/pages/component/menu-drawer.vue'
 	import {
 		useUserStore
 	} from '@/store/user.js'
 	import { getHomeCards } from '@/api/community.js'
-	import { getMyLiveHost } from '@/api/live.js'
+	import { BASE_URL } from '@/config/env.js'
 	import { refreshUserProfile } from '@/utils/userProfile.js'
+	import { initMessageCenter, hasAnyUnread } from '@/common/message-center.js'
+	import { ensureZimLoginAs } from '@/common/zim.js'
+
+	// 首页卡片本地缓存：图片文件持久化到设备本地，启动时直接用本地文件渲染，无需等待网络
+	const CARD_CACHE_KEY = 'home_card_cache'
+	// 角色无封面时的兜底占位图
+	const DEFAULT_CARD_IMG = '/static/role/role1.png'
 
 	export default {
 		components: {
 			cardSwiper,
-			customTabbar
+			customTabbar,
+			menuDrawer
 		},
 		data() {
 			return {
@@ -104,33 +72,17 @@
 				originCardList: [],
 				openBgSrc: '',
 				drawerOpen: false,
-				hostApproved: false,
-				hostStatusLoaded: false,
-				starMenus: [
-					{ label: '星盘', icon: '✧' },
-					{ label: '星座', icon: '♈' },
-					{ label: '生辰', icon: '◔' },
-					{ label: '缘分合盘', icon: '♡' },
-					{ label: '紫微', icon: '✦' },
-					{ label: '智慧卡', icon: '▣' },
-					{ label: '星盘报告', icon: '◎' },
-					{ label: '生辰历', icon: '☰' }
-				],
-				shopMenus: [
-					{ label: '购物车', icon: '🛒', route: '/pages/mall/cart-favorites' },
-					{ label: '收藏夹', icon: '☆', route: '/pages/mall/cart-favorites?tab=fav' },
-					{ label: '订单', icon: '▤', route: '/pages/mall/orders' }
-				],
-				bottomMenus: [
-					{ label: '官方客服', icon: '☎', route: '/pages/my/feedback' },
-					{ label: '创作', icon: '✎', route: '/pages/community/publish' },
-					{ label: '设置', icon: '⚙', route: '/pages/my/settings' }
-				]
+				hasMsgUnread: false
 			}
 		},
 		computed: {
 			hasUnLockCard() {
 				return this.cardImgArr.some(item => item.owned === true)
+			},
+			// 顶部头像展示当前登录用户的头像，未登录或无头像时回退默认图
+			userAvatar() {
+				const userStore = useUserStore()
+				return (userStore.isLogin && userStore.userInfo && userStore.userInfo.avatar) || '/static/top-nav-icon/hand.png'
 			}
 		},
 		onLoad() {
@@ -138,29 +90,36 @@
 				const info = uni.getSystemInfoSync()
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
+			// 优先用本地缓存文件立即渲染卡片，避免启动等待网络
+			this.loadCachedCards()
 			this.initCards()
 			this.loadHomeCards()
-			this.loadHostStatus()
+			// 全局消息中心：红点跟随未读状态实时变化
+			initMessageCenter()
+			this.refreshMsgUnread()
+			uni.$on('msg-center-update', this.refreshMsgUnread)
+			// 首页即建立 IM 长连接，保证挂在首页时对其他用户展示在线
+			this.connectZim()
 		},
 		onShow() {
 			refreshUserProfile()
-			this.loadHostStatus()
+			this.refreshMsgUnread()
+			this.connectZim()
+		},
+		onUnload() {
+			uni.$off('msg-center-update', this.refreshMsgUnread)
 		},
 		methods: {
-			async loadHostStatus() {
-				if (!useUserStore().isLogin) {
-					this.hostApproved = false
-					this.hostStatusLoaded = true
-					return
-				}
-				try {
-					const host = await getMyLiveHost()
-					this.hostApproved = !!host && host.applyStatus === 'approved'
-				} catch (e) {
-					this.hostApproved = false
-				} finally {
-					this.hostStatusLoaded = true
-				}
+			// 刷新首页消息图标红点：仅存在未读消息时展示
+			refreshMsgUnread() {
+				this.hasMsgUnread = hasAnyUnread()
+			},
+			// 以真实用户身份登录 ZIM（幂等），保持全局在线状态
+			connectZim() {
+				const userStore = useUserStore()
+				const info = userStore.userInfo
+				if (!userStore.isLogin || !info || info.id == null) return
+				ensureZimLoginAs(String(info.id), info.nickname, info.avatar).catch(() => {})
 			},
 			openDrawer() {
 				this.drawerOpen = true
@@ -171,36 +130,111 @@
 			closeDrawer() {
 				this.drawerOpen = false
 			},
-			onMenu(item) {
-				this.drawerOpen = false
-				if (item && item.route) {
-					// 需要登录的入口：未登录先跳登录页（与底部tab商城/我的入口逻辑一致）
-					if (!useUserStore().isLogin) {
-						uni.navigateTo({
-							url: '/pages/login/login'
-						})
-						return
-					}
-					uni.navigateTo({
-						url: item.route
-					})
-					return
-				}
-				uni.showToast({
-					title: (item && item.label ? item.label : '功能') + '开发中',
-					icon: 'none'
-				})
+			// 读取本地缓存的卡片记录，直接用已保存的本地文件渲染
+			loadCachedCards() {
+				try {
+					const cached = uni.getStorageSync(CARD_CACHE_KEY)
+					if (!Array.isArray(cached) || !cached.length) return
+					const list = cached.filter(c => c && c.id != null && c.localPath)
+					if (!list.length) return
+					this.originCardList = list
+					this.cardImgArr = list.map(c => ({
+						id: c.id,
+						src: c.localPath,
+						owned: !!c.owned,
+						starCount: c.starCount || 0
+					}))
+				} catch (e) {}
 			},
 			loadHomeCards() {
 				getHomeCards().then(list => {
 					if (!Array.isArray(list) || !list.length) return
-					this.cardImgArr = list.map(item => ({
+					this.syncCardCache(list)
+				}).catch(() => {})
+			},
+			// 与本地缓存对比，仅当接口数据有变化（图片地址变更/卡片增删/状态变化）才更新资源与展示
+			async syncCardCache(list) {
+				const cached = Array.isArray(uni.getStorageSync(CARD_CACHE_KEY)) ? uni.getStorageSync(CARD_CACHE_KEY) : []
+				const cacheMap = new Map(cached.map(c => [c.id, c]))
+				let changed = false
+				const next = []
+				for (const item of list) {
+					const old = cacheMap.get(item.id)
+					// 图片地址相同且本地文件存在则复用，仅同步 owned/starCount 状态
+					if (old && old.localPath && old.imageUrl === item.imageUrl) {
+						const rec = {
+							...old,
+							owned: !!item.owned,
+							starCount: item.starCount || 0
+						}
+						if (rec.owned !== old.owned || rec.starCount !== old.starCount) changed = true
+						next.push(rec)
+						continue
+					}
+					changed = true
+					const localPath = await this.resolveCardImage(item.imageUrl)
+					next.push({
 						id: item.id,
-						src: item.imageUrl,
+						imageUrl: item.imageUrl,
+						localPath,
 						owned: !!item.owned,
 						starCount: item.starCount || 0
-					}))
-				}).catch(() => {})
+					})
+				}
+				// 清理已被移除的卡片对应的本地文件
+				const nextIds = new Set(next.map(c => c.id))
+				for (const c of cached) {
+					if (!nextIds.has(c.id)) {
+						changed = true
+						if (c.localPath) {
+							uni.removeSavedFile({
+								filePath: c.localPath,
+								fail: () => {}
+							})
+						}
+					}
+				}
+				if (!changed) return
+				this.originCardList = JSON.parse(JSON.stringify(next))
+				this.cardImgArr = next.map(c => ({
+					id: c.id,
+					// 下载失败时回退远程地址，保证卡片仍可展示
+					src: c.localPath || c.imageUrl,
+					owned: c.owned,
+					starCount: c.starCount
+				}))
+				uni.setStorageSync(CARD_CACHE_KEY, next)
+			},
+			// 解析卡片图片：App本地静态资源直接使用；远程/服务器相对路径下载持久化到本地
+			async resolveCardImage(url) {
+				if (!url) return DEFAULT_CARD_IMG
+				// 服务器相对路径（后台上传资源）补全域名后走下载缓存
+				if (!/^https?:\/\//i.test(url) && url.indexOf('/static/') !== 0) {
+					url = BASE_URL + url
+				}
+				// App本地静态资源无需下载，直接使用包内路径
+				if (!/^https?:\/\//i.test(url)) return url
+				const localPath = await this.downloadCardImage(url)
+				// 下载失败回退远程地址，保证卡片仍可展示
+				return localPath || url
+			},
+			// 下载图片并持久化保存到设备本地，返回本地文件路径（失败返回空串）
+			downloadCardImage(url) {
+				return new Promise(resolve => {
+					if (!url) return resolve('')
+					uni.downloadFile({
+						url,
+						success: res => {
+							if (res.statusCode !== 200 || !res.tempFilePath) return resolve('')
+							uni.saveFile({
+								tempFilePath: res.tempFilePath,
+								success: s => resolve(s.savedFilePath || ''),
+								fail: () => resolve('')
+							})
+						},
+						fail: () => resolve('')
+					})
+				})
 			},
 			initCards() {
 				if (this.originCardList.length === 0) {					this.cardImgArr = [{
@@ -525,113 +559,5 @@
 
 	.watch-status.is-glass .more-icon {
 		filter: brightness(0) invert(1);
-	}
-
-	.drawer-mask {
-		position: fixed;
-		left: 0;
-		right: 0;
-		top: 0;
-		bottom: 0;
-		z-index: 1000;
-		background: rgba(0, 0, 0, 0.32);
-		display: flex;
-		justify-content: flex-start;
-	}
-
-	.drawer {
-		position: relative;
-		left: 0;
-		top: 0;
-		width: 70vw;
-		max-width: 560rpx;
-		height: 100%;
-		background: #f7f7f7;
-		box-sizing: border-box;
-		padding: calc(var(--status-bar-height, 0px) + 50rpx) 24rpx calc(24rpx + env(safe-area-inset-bottom));
-		display: flex;
-		flex-direction: column;
-	}
-
-	.drawer-scroll {
-		flex: 1;
-		height: 0;
-	}
-
-	.drawer-group {
-		margin-bottom: 20rpx;
-		padding: 10rpx 18rpx;
-		border-radius: 24rpx;
-		background: #fff;
-	}
-
-	.drawer-group.first {
-		padding-top: 14rpx;
-	}
-
-	.drawer-item {
-		display: flex;
-		align-items: center;
-		height: 96rpx;
-		border-bottom: 1rpx solid #f5f5f5;
-	}
-
-	.drawer-item:last-child {
-		border-bottom: 0;
-	}
-
-	.drawer-icon {
-		width: 48rpx;
-		font-size: 30rpx;
-		color: #222;
-		text-align: center;
-	}
-
-	.drawer-label {
-		margin-left: 10rpx;
-		font-size: 26rpx;
-		color: #222;
-	}
-
-	.drawer-badge {
-		margin-left: auto;
-		width: 40rpx;
-		height: 40rpx;
-		border-radius: 50%;
-		background: linear-gradient(135deg, #d7a2ff, #9b6bff);
-		color: #fff;
-		font-size: 20rpx;
-		line-height: 40rpx;
-		text-align: center;
-	}
-
-	.drawer-bottom {
-		display: flex;
-		justify-content: space-around;
-		padding-top: 24rpx;
-	}
-
-	.bottom-item {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-
-	.bottom-icon {
-		width: 92rpx;
-		height: 92rpx;
-		border-radius: 50%;
-		background: #fff;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 34rpx;
-		color: #222;
-	}
-
-	.bottom-label {
-		margin-top: 12rpx;
-		font-size: 21rpx;
-		color: #333;
 	}
 </style>

@@ -70,6 +70,10 @@
 
 <script>
 	import pageNav from '@/pages/component/page-nav.vue'
+	import {
+		saveAddress,
+		deleteAddress
+	} from '@/api/address.js'
 
 	export default {
 		components: {
@@ -89,7 +93,9 @@
 					label: '',
 					isDefault: 0
 				},
-				labelOptions: ['家', '公司', '学校', '家人']
+				labelOptions: ['家', '公司', '学校', '家人'],
+				// 保存/删除在途标记(防重复提交)
+				submitting: false
 			}
 		},
 		computed: {
@@ -128,20 +134,36 @@
 				this.form.isDefault = e.detail.value ? 1 : 0
 			},
 			onDelete() {
+				if (this.submitting) return
 				uni.showModal({
 					title: '删除地址',
 					content: '确定要删除该收货地址吗？',
 					confirmColor: '#ee4a56',
-					success: (res) => {
+					success: async (res) => {
 						if (!res.confirm) return
-						// TODO: 调用后端删除接口
-						const channel = this.getOpenerEventChannel && this.getOpenerEventChannel()
-						if (channel && channel.emit) channel.emit('addressDeleted', this.form.id)
-						uni.navigateBack()
+						this.submitting = true
+						uni.showLoading({
+							title: '正在删除'
+						})
+						try {
+							await deleteAddress(this.form.id)
+							uni.hideLoading()
+							uni.showToast({
+								title: '删除成功',
+								icon: 'success'
+							})
+							setTimeout(() => {
+								uni.navigateBack()
+							}, 600)
+						} catch (e) {
+							uni.hideLoading()
+							this.submitting = false
+						}
 					}
 				})
 			},
-			onSave() {
+			async onSave() {
+				if (this.submitting) return
 				if (!this.form.receiverName.trim()) {
 					return uni.showToast({ title: '请输入收货人姓名', icon: 'none' })
 				}
@@ -154,16 +176,28 @@
 				if (!this.form.detailAddress.trim()) {
 					return uni.showToast({ title: '请输入详细地址', icon: 'none' })
 				}
-				// TODO: 调用后端新增/更新接口
-				const data = {
-					...this.form,
-					receiverName: this.form.receiverName.trim(),
-					detailAddress: this.form.detailAddress.trim()
-				}
-				if (!data.id) data.id = Date.now()
-				const channel = this.getOpenerEventChannel && this.getOpenerEventChannel()
-				if (channel && channel.emit) channel.emit('addressSaved', data)
-				uni.navigateBack()
+				this.submitting = true
+				try {
+					await saveAddress({
+						id: this.form.id || null,
+						receiverName: this.form.receiverName.trim(),
+						receiverPhone: this.form.receiverPhone.trim(),
+						province: this.form.province,
+						city: this.form.city,
+						district: this.form.district,
+						detailAddress: this.form.detailAddress.trim(),
+						label: this.form.label,
+						isDefault: this.form.isDefault
+					})
+					uni.showToast({
+						title: '保存成功',
+						icon: 'success'
+					})
+					setTimeout(() => {
+						uni.navigateBack()
+					}, 600)
+				} catch (e) {}
+				this.submitting = false
 			}
 		}
 	}

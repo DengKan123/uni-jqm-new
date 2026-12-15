@@ -441,9 +441,9 @@
 				})
 			},
 			onAuthorTap() {
-				uni.showToast({
-					title: '作者主页开发中',
-					icon: 'none'
+				if (!this.post || !this.post.author || !this.post.author.id) return
+				uni.navigateTo({
+					url: '/pages/community/author-home?id=' + this.post.author.id
 				})
 			},
 			share() {

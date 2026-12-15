@@ -27,7 +27,7 @@
 
 		<!-- 聚合入口：系统消息 / 互动消息 -->
 		<view class="entry-list">
-			<view class="entry-card" v-for="entry in sysEntries" :key="entry.id" @click="onEntryClick(entry)">
+			<view class="entry-card" :class="{ flash: entry.flash }" v-for="entry in sysEntries" :key="entry.id" @click="onEntryClick(entry)">
 				<view class="entry-icon-wrap" :style="{ background: entry.iconBg }">
 					<image class="entry-icon" :src="toSrc(entry.icon)" mode="aspectFit" />
 				</view>
@@ -63,7 +63,7 @@
 		<view class="section">
 			<view class="conv-list">
 				<view class="conv-wrap" :id="'conv-' + item.id"
-					:class="{ swiped: swipeId === item.id, deleting: deletingId === item.id, collapsing: collapsingId === item.id }"
+					:class="{ swiped: swipeId === item.id, deleting: deletingId === item.id, collapsing: collapsingId === item.id, entering: item.entering, flash: item.flash }"
 					:style="deletingId === item.id ? { height: deletingHeight, overflow: 'hidden' } : {}"
 					v-for="item in mergedList" :key="item.id">
 					<!-- 左滑操作按钮（垫在卡片下方） -->
@@ -115,6 +115,8 @@
 	import {
 		fetchConversations
 	} from '@/api/community.js'
+	import { initMessageCenter, clearChatUnread, clearConvUnread, getConvUnread } from '@/common/message-center.js'
+	import { queryZimUsersStatus } from '@/common/zim.js'
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
@@ -209,36 +211,67 @@
 				const info = uni.getSystemInfoSync()
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
+			// 全局消息中心：新消息到达时实时刷新会话列表与聚合入口
+			initMessageCenter()
+			uni.$on('msg-center-update', this.onMsgCenterUpdate)
+			// 本地缓存优先渲染，进入页面无需等待接口
+			this.loadConvCache()
+		},
+		onUnload() {
+			uni.$off('msg-center-update', this.onMsgCenterUpdate)
 		},
 		onShow() {
+			// 进入消息列表即视为已查看聊天消息，清零聊天未读供首页红点判断
+			clearChatUnread()
 			// 从后端拉取聊天会话列表（后端调用 ZIM 服务端组装用户/AI信息与最近消息）
 			this.loadConversations()
-			// 聚合入口摘要：由互动消息页/系统消息页在浏览、已读后写入
-			try {
-				const item = this.sysEntries.find(e => e.id === 'interact')
-				const entry = uni.getStorageSync('interact_entry')
-				if (item && entry) {
-					item.unread = Number(entry.unread) || 0
-					item.sub = entry.sub || '暂无互动消息'
-					item.time = entry.ts ? this.entryTime(entry.ts) : ''
-				}
-			} catch (e) {}
-			try {
-				const item = this.sysEntries.find(e => e.id === 'system')
-				const entry = uni.getStorageSync('system_entry')
-				if (item && entry) {
-					item.unread = Number(entry.unread) || 0
-					item.sub = entry.sub || '暂无消息'
-					item.time = entry.ts ? this.entryTime(entry.ts) : ''
-				}
-			} catch (e) {}
+			this.refreshEntries()
 		},
 		methods: {
 			toSrc,
+			// 全局新消息广播：刷新会话列表与聚合入口摘要
+			onMsgCenterUpdate() {
+				this.loadConversations()
+				this.refreshEntries()
+			},
+			// 聚合入口摘要：由互动消息页/系统消息页在浏览、已读后写入；未读增加时高亮提示
+			refreshEntries() {
+				const animate = this._entryLoaded === true
+				this.applyEntryFlash('interact', animate)
+				this.applyEntryFlash('system', animate)
+				this._entryLoaded = true
+			},
+			applyEntryFlash(id, animate) {
+				const item = this.sysEntries.find(e => e.id === id)
+				const key = id === 'interact' ? 'interact_entry' : 'system_entry'
+				try {
+					const entry = uni.getStorageSync(key)
+					if (item && entry) {
+						const before = item.unread
+						item.unread = Number(entry.unread) || 0
+						item.sub = entry.sub || (id === 'interact' ? '暂无互动消息' : '暂无消息')
+						item.time = entry.ts ? this.entryTime(entry.ts) : ''
+						if (animate && item.unread > before) {
+							item.flash = true
+						}
+					}
+				} catch (e) {}
+			},
 			async loadConversations() {
 				try {
 					const list = await fetchConversations()
 					const format = ts => this.entryTime(ts)
+					// 兜底解析图片/语音协议消息预览，正常应显示为 [图片]/[语音] 而非 JSON 原文
+					const previewText = p => {
+						if (p && p.indexOf('{') === 0) {
+							try {
+								const d = JSON.parse(p)
+								if (d && d.ztype === 'image') return '[图片]'
+								if (d && d.ztype === 'voice') return '[语音]'
+							} catch (e) {}
+						}
+						return p || ''
+					}
 					const userConvs = []
 					const aiConvs = []
 					for (const item of (list || [])) {
@@ -247,7 +280,7 @@
 								id: 'ai_' + item.roleId,
 								name: item.name,
 								avatar: item.avatar || '/static/icon/avatar.png',
-								preview: item.preview || '',
+								preview: previewText(item.preview),
 								time: item.ts ? format(item.ts) : '',
 								unread: 0,
 								isAi: true,
@@ -260,17 +293,23 @@
 								name: item.name,
 								userId: Number(item.convId),
 								avatar: item.avatar || '/static/icon/avatar.png',
-								preview: item.preview || '',
+								preview: previewText(item.preview),
 								time: item.ts ? format(item.ts) : '',
-								unread: 0,
+								unread: getConvUnread(item.convId),
 								online: !!item.online,
 								isAi: false,
 								ts: item.ts || 0
 							})
 						}
 					}
-					this.convList = userConvs
-					this.aiList = aiConvs
+					// 过滤已从列表删除（本地隐藏）的会话；删除后有新动态（ts 晚于删除时间）则自动恢复展示
+					const hiddenMap = this.loadHiddenMap()
+					this.convList = userConvs.filter(i => !this.isConvHidden(i, hiddenMap))
+					this.aiList = aiConvs.filter(i => !this.isConvHidden(i, hiddenMap))
+					this.applyConvAnim(userConvs, aiConvs)
+					this.saveConvCache(userConvs, aiConvs)
+					// 服务端在线状态快照有延迟，用 IM 客户端实时查询覆盖用户会话在线状态
+					this.refreshOnlineStatus()
 				} catch (e) {
 					// 未登录或接口失败时保持空列表
 					console.warn('[message] load conversations failed', e)
@@ -284,6 +323,110 @@
 				const yesterday = new Date(now.getTime() - 24 * 3600 * 1000)
 				if (d.toDateString() === yesterday.toDateString()) return '昨天 ' + hm
 				return `${d.getMonth() + 1}-${d.getDate()} ${hm}`
+			},
+			// IM 客户端实时查询用户会话在线状态，覆盖服务端快照
+			async refreshOnlineStatus() {
+				const userConvs = this.convList
+				if (!userConvs.length) return
+				try {
+					const map = await queryZimUsersStatus(userConvs.map(c => String(c.userId)))
+					userConvs.forEach(item => {
+						const online = map[String(item.userId)]
+						if (online !== undefined) {
+							item.online = online
+						}
+					})
+				} catch (e) {}
+			},
+			// 本地缓存优先渲染：进入页面立即展示上次会话列表，接口返回后异步更新
+			loadConvCache() {
+				try {
+					const cache = uni.getStorageSync('msg_conv_cache')
+					if (cache && Array.isArray(cache.convList) && cache.convList.length) {
+						const hiddenMap = this.loadHiddenMap()
+						const snapshot = {}
+						this.convList = cache.convList.map(i => {
+							const unread = getConvUnread(String(i.userId || ''))
+							snapshot['u_' + i.userId] = { preview: i.preview }
+							return Object.assign({}, i, { unread, entering: false, flash: false })
+						}).filter(i => !this.isConvHidden(i, hiddenMap))
+						this.aiList = (cache.aiList || []).map(i => {
+							snapshot[i.id] = { preview: i.preview }
+							return Object.assign({}, i, { unread: 0, entering: false, flash: false })
+						}).filter(i => !this.isConvHidden(i, hiddenMap))
+						// 缓存作为首屏快照，接口返回后仅对变化部分播动画
+						this._convSnapshot = snapshot
+						this._convLoaded = true
+					}
+				} catch (e) {}
+			},
+			// ---------------- 会话列表删除（仅隐藏） ----------------
+			// 删除仅从会话列表隐藏，不删好友、不删聊天记录；记录删除时间，会话有新消息（ts 更新）后自动恢复
+			loadHiddenMap() {
+				try {
+					const map = uni.getStorageSync('msg_conv_hidden')
+					return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {}
+				} catch (e) {
+					return {}
+				}
+			},
+			saveHiddenMap(map) {
+				try {
+					uni.setStorageSync('msg_conv_hidden', map)
+				} catch (e) {}
+			},
+			// 会话删除时间之后无新动态（ts 未更新）则视为仍处于隐藏状态
+			isConvHidden(item, hiddenMap) {
+				const hiddenAt = Number(hiddenMap[item.id]) || 0
+				return hiddenAt > 0 && (Number(item.ts) || 0) <= hiddenAt
+			},
+			// 会话列表写入本地缓存
+			saveConvCache(userConvs, aiConvs) {
+				try {
+					const strip = i => {
+						const { entering, flash, ...rest } = i
+						return rest
+					}
+					uni.setStorageSync('msg_conv_cache', {
+						convList: userConvs.map(strip),
+						aiList: aiConvs.map(strip)
+					})
+				} catch (e) {}
+			},
+			// 新消息到达动画：新会话卡片滑入，已有会话收到新消息时高亮闪烁（首次加载不播动画）
+			applyConvAnim(userConvs, aiConvs) {
+				const animate = this._convLoaded === true
+				const oldMap = this._convSnapshot || {}
+				if (animate) {
+					userConvs.concat(aiConvs).forEach(item => {
+						const old = oldMap[item.id]
+						if (!old) {
+							item.entering = true
+						} else if (old.preview !== item.preview) {
+							item.flash = true
+						}
+					})
+				}
+				// 记录快照供下次对比
+				const snapshot = {}
+				userConvs.concat(aiConvs).forEach(item => {
+					snapshot[item.id] = { preview: item.preview }
+				})
+				this._convSnapshot = snapshot
+				this._convLoaded = true
+				if (animate) this.clearAnimFlags(userConvs.concat(aiConvs))
+			},
+			// 动画播完后清除标记，保证下次收到新消息能重复播放
+			clearAnimFlags(items) {
+				setTimeout(() => {
+					items.forEach(item => {
+						item.entering = false
+						item.flash = false
+					})
+					this.sysEntries.forEach(entry => {
+						entry.flash = false
+					})
+				}, 1000)
 			},
 			onBack() {
 				uni.navigateBack()
@@ -302,15 +445,19 @@
 				})
 			},
 			onClear() {
-				if (!this.convList.length && !this.aiList.length) return
+				const hasUnread = this.convList.some(c => c.unread > 0) || this.aiList.some(c => c.unread > 0)
+				if (!hasUnread) return
 				uni.showModal({
-					title: '清空聊天记录',
-					content: '确定清空所有聊天记录吗？',
+					title: '全部已读',
+					content: '确定将所有未读消息标为已读吗？',
 					confirmColor: '#111111',
 					success: (res) => {
 						if (res.confirm) {
-							this.convList = []
-							this.aiList = []
+							this.convList.concat(this.aiList).forEach(item => {
+								item.unread = 0
+							})
+							// 清空全部会话未读计数（storage 持久化），首页红点同步消失
+							clearChatUnread()
 						}
 					}
 				})
@@ -339,8 +486,9 @@
 					this.swipeId = null
 					return
 				}
-				// 进入时清除该会话红点
+				// 进入时清除该会话红点（本地同步清零，返回列表后不再展示）
 				item.unread = 0
+				clearConvUnread(item.isAi ? item.id : (item.userId || ''))
 				if (item.isAi && item.roleId) {
 					// AI 会话进入 AI 聊天页
 					uni.navigateTo({
@@ -382,6 +530,7 @@
 			},
 			onMarkRead(item) {
 				item.unread = 0
+				clearConvUnread(item.isAi ? item.id : (item.userId || ''))
 				this.swipeId = null
 			},
 			onDelete(item) {
@@ -401,6 +550,10 @@
 						setTimeout(() => {
 							this.convList = this.convList.filter(c => c.id !== item.id)
 							this.aiList = this.aiList.filter(c => c.id !== item.id)
+							// 持久化删除时间：仅从列表隐藏（不删好友、不删聊天记录），会话有新消息后自动恢复
+							const hidden = this.loadHiddenMap()
+							hidden[item.id] = Date.now()
+							this.saveHiddenMap(hidden)
 							this.deletingId = null
 							this.collapsingId = null
 						}, 480)
@@ -652,6 +805,39 @@
 		margin-bottom: 24rpx;
 		border-radius: 28rpx;
 		overflow: hidden;
+	}
+
+	/* 新会话卡片进入动画：从上方滑入并淡入 */
+	.conv-wrap.entering {
+		animation: conv-in 0.45s ease-out;
+	}
+
+	@keyframes conv-in {
+		from {
+			opacity: 0;
+			transform: translateY(-36rpx);
+		}
+
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	/* 收到新消息的卡片高亮闪烁 */
+	.conv-wrap.flash .conv-card,
+	.entry-card.flash {
+		animation: conv-flash 0.9s ease-out;
+	}
+
+	@keyframes conv-flash {
+		0% {
+			background: #fff3cd;
+		}
+
+		100% {
+			background: #ffffff;
+		}
 	}
 
 	.swipe-actions {
