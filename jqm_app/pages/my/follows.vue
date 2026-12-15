@@ -70,70 +70,20 @@
 	const SVG_BACK =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12H5'/><path d='M12 19l-7-7 7-7'/></svg>"
 
+	import {
+		getMyFollowList,
+		followUser
+	} from '@/api/community.js'
+
 	export default {
 		data() {
 			return {
 				SVG_BACK,
 				statusBarHeight: 0,
 				tab: 'fans',
-				fansList: [{
-						id: 1,
-						name: '小晚',
-						sub: '情感导师',
-						avatar: '/static/role/role1.png',
-						mutual: false
-					},
-					{
-						id: 2,
-						name: '神秘河畔',
-						sub: '',
-						avatar: '/static/role/role2.png',
-						mutual: true
-					},
-					{
-						id: 3,
-						name: '小晚',
-						sub: '情感导师',
-						avatar: '/static/role/role1.png',
-						mutual: false
-					},
-					{
-						id: 4,
-						name: '神秘河畔',
-						sub: '',
-						avatar: '/static/role/role2.png',
-						mutual: true
-					}
-				],
-				followList: [{
-						id: 1,
-						name: '小晚',
-						sub: '情感导师',
-						avatar: '/static/role/role1.png',
-						state: 'none'
-					},
-					{
-						id: 2,
-						name: '神秘河畔',
-						sub: '',
-						avatar: '/static/role/role2.png',
-						state: 'mutual'
-					},
-					{
-						id: 3,
-						name: '小晚',
-						sub: '情感导师',
-						avatar: '/static/role/role1.png',
-						state: 'none'
-					},
-					{
-						id: 4,
-						name: '神秘河畔',
-						sub: '',
-						avatar: '/static/role/role2.png',
-						state: 'followed'
-					}
-				]
+				loading: false,
+				fansList: [],
+				followList: []
 			}
 		},
 		onLoad(options = {}) {
@@ -144,40 +94,61 @@
 			if (options && options.tab === 'follow') {
 				this.tab = 'follow'
 			}
+			this.loadList()
 		},
 		methods: {
 			toSrc,
+			async loadList() {
+				if (!uni.getStorageSync('token')) {
+					uni.redirectTo({ url: '/pages/login/login' })
+					return
+				}
+				this.loading = true
+				try {
+					const list = await getMyFollowList(this.tab)
+					if (this.tab === 'fans') this.fansList = list || []
+					else this.followList = list || []
+				} catch (e) {
+					if (this.tab === 'fans') this.fansList = []
+					else this.followList = []
+				} finally {
+					this.loading = false
+				}
+			},
 			onBack() {
 				uni.navigateBack()
 			},
 			switchTab(tab) {
 				if (this.tab === tab) return
 				this.tab = tab
+				this.loadList()
 			},
 			// 粉丝列表：回关
-			onFollowBack(item) {
+			async onFollowBack(item) {
 				if (item.mutual) return
-				item.mutual = true
-				uni.showToast({
-					title: '已回关',
-					icon: 'none'
-				})
+				try {
+					await followUser({ targetId: item.id, following: true })
+					item.mutual = true
+					if (!this.followList.some(user => user.id === item.id)) {
+						this.followList.push({ ...item, state: 'mutual' })
+					}
+					uni.showToast({ title: '已回关', icon: 'none' })
+				} catch (e) {}
 			},
-			// 关注列表：关注/取关切换
-			onFollowToggle(item) {
-				if (item.state === 'none') {
-					item.state = 'followed'
-					uni.showToast({
-						title: '已关注',
-						icon: 'none'
-					})
-				} else if (item.state === 'followed') {
-					item.state = 'none'
-					uni.showToast({
-						title: '已取消关注',
-						icon: 'none'
-					})
-				}
+			// 关注列表：取关
+			async onFollowToggle(item) {
+				const following = item.state === 'none'
+				try {
+					await followUser({ targetId: item.id, following })
+					if (following) {
+						item.state = 'followed'
+						uni.showToast({ title: '已关注', icon: 'none' })
+					} else {
+						this.followList = this.followList.filter(user => user.id !== item.id)
+						this.fansList = this.fansList.map(user => user.id === item.id ? { ...user, mutual: false } : user)
+						uni.showToast({ title: '已取消关注', icon: 'none' })
+					}
+				} catch (e) {}
 			}
 		}
 	}

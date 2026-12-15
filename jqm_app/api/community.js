@@ -133,6 +133,14 @@ export function followUser(params = {}) {
 	}, () => mock.setFollow(params))
 }
 
+/** 当前用户的关注/粉丝列表 tab=fans|follow */
+export function getMyFollowList(tab = 'fans') {
+	return request({
+		url: '/community/follows',
+		data: { tab }
+	})
+}
+
 /**
  * AI 角色点赞
  * POST /community/ai/:id/like  { liked }
