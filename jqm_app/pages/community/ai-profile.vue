@@ -59,8 +59,8 @@
 				</view>
 			</view>
 
-			<view v-if="settingText" class="view-setting" hover-class="hover-dim" @click="openSetting">
-				<text class="view-setting-text">查看设定</text>
+			<view class="view-setting" hover-class="hover-dim" @click="goChat">
+				<text class="view-setting-text">立即聊天</text>
 				<text class="view-setting-arrow">›</text>
 			</view>
 		</view>
@@ -100,6 +100,7 @@
 		data() {
 			return {
 				characterId: '',
+				bgImage: '',
 				character: null,
 				loading: true,
 				settingVisible: false,
@@ -152,6 +153,11 @@
 		},
 		onLoad(options = {}) {
 			this.characterId = String(options.id || options.characterId || '')
+			try {
+				this.bgImage = decodeURIComponent(String(options.bg || ''))
+			} catch (e) {
+				this.bgImage = String(options.bg || '')
+			}
 			if (!this.characterId) {
 				uni.showToast({
 					title: '缺少角色 ID',
@@ -362,6 +368,13 @@
 				}
 				const number = parseInt(value, 16)
 				return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`
+			},
+			goChat() {
+				if (!this.characterId) return
+				const bg = this.bgImage ? '&bg=' + encodeURIComponent(this.bgImage) : ''
+				uni.redirectTo({
+					url: '/pages/community/ai-chat?id=' + this.characterId + bg
+				})
 			},
 			openSetting() {
 				if (!this.settingText) {

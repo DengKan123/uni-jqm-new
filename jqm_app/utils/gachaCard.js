@@ -5,5 +5,5 @@ export function openGachaCard(card) {
 		return
 	}
 	const bg = card.image ? '&bg=' + encodeURIComponent(card.image) : ''
-	uni.redirectTo({ url: '/pages/community/ai-chat?id=' + card.roleId + bg })
+	uni.redirectTo({ url: '/pages/community/ai-profile?id=' + card.roleId + bg })
 }
