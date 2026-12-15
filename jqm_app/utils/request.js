@@ -11,6 +11,8 @@ import {
 	BASE_URL
 } from '@/config/env.js'
 
+let redirectingLogin = false
+
 export {
 	BASE_URL
 }
@@ -30,6 +32,20 @@ export function request(options) {
 			},
 			data: options.data || {},
 			success: (res) => {
+				if (res.statusCode === 401) {
+					userStore.clearUser()
+					const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+					const current = stack.length ? '/' + stack[stack.length - 1].route : ''
+					if (!redirectingLogin && current !== '/pages/login/login') {
+						redirectingLogin = true
+						uni.reLaunch({
+							url: '/pages/login/login',
+							complete: () => setTimeout(() => { redirectingLogin = false }, 1200)
+						})
+					}
+					reject({ message: '登录已失效，请重新登录' })
+					return
+				}
 				const body = res.data || {}
 				if (res.statusCode === 200 && body.success) {
 					resolve(body.data)
