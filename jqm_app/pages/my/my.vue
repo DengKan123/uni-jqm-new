@@ -148,6 +148,7 @@
 			}
 		},
 		onShow() {
+			getApp().globalData.lastTabUrl = '/pages/my/my'
 			refreshUserProfile()
 			this.fetchMine()
 			this.fetchStats()

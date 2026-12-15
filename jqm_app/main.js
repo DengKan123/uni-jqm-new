@@ -14,19 +14,66 @@ if (typeof JSON !== 'undefined' && typeof JSON.parseObject !== 'function') {
 }
 
 // 默认页面跳转关闭当前页面，避免页面栈持续堆积。
-// 仍保留 navigateBack 用于返回，栈为空时回到首页，避免返回失效。
-const rawNavigateTo = uni.navigateTo
-uni.navigateTo = function(options = {}) {
-	const task = uni.redirectTo(options)
+// 记录当前底部 tab，栈为空时返回该 tab。
+const TAB_ROUTES = [
+	'/pages/index/index',
+	'/pages/community/community',
+	'/pages/live/live',
+	'/pages/mall/mall',
+	'/pages/my/my'
+]
+
+const rawRedirectTo = uni.redirectTo
+const rawNavigateBack = uni.navigateBack
+
+function currentPageUrl() {
+	const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+	const page = stack && stack.length ? stack[stack.length - 1] : null
+	if (!page || !page.route) return ''
+	const options = page.options || (page.$page && page.$page.options) || {}
+	const query = Object.keys(options)
+		.filter(key => options[key] !== undefined && options[key] !== null && options[key] !== '')
+		.map(key => key + '=' + encodeURIComponent(options[key]))
+		.join('&')
+	return '/' + page.route + (query ? '?' + query : '')
+}
+
+function rememberTabOrigin(options = {}) {
+	const fromUrl = currentPageUrl()
+	if (!fromUrl) return
+	const fromRoute = fromUrl.split('?')[0]
+	if (!TAB_ROUTES.includes(fromRoute)) return
+	const app = getApp()
+	if (!app || !app.globalData) return
+	app.globalData.lastTabUrl = fromUrl
+	const toRoute = String(options.url || '').split('?')[0]
+	if (fromRoute !== '/pages/live/live' && toRoute === '/pages/live/live') {
+		app.globalData.liveReturnUrl = fromUrl
+	}
+}
+
+uni.redirectTo = function(options = {}) {
+	rememberTabOrigin(options)
+	const task = rawRedirectTo(options)
 	if (task && typeof task.catch === 'function') task.catch(() => {})
 	return task
 }
 
-const rawNavigateBack = uni.navigateBack
+uni.navigateTo = function(options = {}) {
+	return uni.redirectTo(options)
+}
+
 uni.navigateBack = function(options = {}) {
 	const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
 	if (stack && stack.length > 1) return rawNavigateBack(options)
-	return uni.reLaunch({ url: '/pages/index/index' })
+	const app = getApp()
+	const data = (app && app.globalData) || {}
+	const current = stack && stack.length ? '/' + stack[stack.length - 1].route : ''
+	let target = data.lastTabUrl || '/pages/index/index'
+	if (current === '/pages/live/live') {
+		target = data.liveReturnUrl || '/pages/index/index'
+	}
+	return uni.reLaunch({ url: target })
 }
 
 // #ifndef VUE3

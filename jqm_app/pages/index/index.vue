@@ -143,6 +143,7 @@
 			this.loadHostStatus()
 		},
 		onShow() {
+			getApp().globalData.lastTabUrl = '/pages/index/index'
 			refreshUserProfile()
 			this.loadHostStatus()
 		},

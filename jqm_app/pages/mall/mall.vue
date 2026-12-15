@@ -261,6 +261,7 @@
 			}
 		},
 		onShow() {
+			getApp().globalData.lastTabUrl = '/pages/mall/mall'
 			this.isIos = uni.getSystemInfoSync().platform === 'ios'
 			// 优先渲染商品列表；余额和支付方式不再阻塞进入页面
 			if (this.catIndex === 3) {

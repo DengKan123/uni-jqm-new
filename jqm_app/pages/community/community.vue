@@ -105,6 +105,7 @@ const FEED_CACHE_PREFIX = 'community_feed_cache_v3_'
 			this.fetchFeed()
 		},
 		onShow() {
+			getApp().globalData.lastTabUrl = '/pages/community/community'
 			this.globalTab = getApp().globalData.activeTab
 			if (uni.getStorageSync('community_need_refresh')) {
 				uni.removeStorageSync('community_need_refresh')
