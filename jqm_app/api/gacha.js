@@ -4,6 +4,10 @@ export function getGachaPool() {
 	return request({ url: '/gacha/pool', method: 'GET' })
 }
 
+export function getGachaPools() {
+	return request({ url: '/gacha/pools', method: 'GET' })
+}
+
 export function getGachaBag() {
 	return request({ url: '/gacha/bag', method: 'GET' })
 }
