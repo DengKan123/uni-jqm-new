@@ -341,3 +341,36 @@ export function logoutZim() {
 	eventsBound = false
 	setStatus('idle')
 }
+
+/**
+ * 以指定身份登录（幂等）。
+ * 当前身份与目标一致时直接走 ensureZimLogin；不一致时先销毁旧会话再以新身份登录。
+ * 用于登录后把 ZIM 身份切换为真实用户ID，保证服务端能按 userId 定向推送。
+ */
+export async function ensureZimLoginAs(userID, userName, userAvatarUrl) {
+	const target = String(userID)
+	const current = getZimUser()
+	if (status === 'connected' && current && current.userID === target) {
+		return me
+	}
+	if (status !== 'idle' || zim) {
+		logoutZim()
+	}
+	setZimUser(target, userName, userAvatarUrl)
+	return ensureZimLogin()
+}
+
+/**
+ * 通知 IM 已读：对指定会话的消息发送已读回执。
+ * SDK 未暴露该能力时静默跳过（本地已读时间戳兜底）。
+ */
+export async function markZimRead(conversationID, conversationType, messageIDs) {
+	if (!zim || typeof zim.sendMessageReadReceipts !== 'function') return
+	const ids = (messageIDs || []).map(String).filter(Boolean)
+	if (!ids.length) return
+	try {
+		await zim.sendMessageReadReceipts(ids, conversationID, conversationType)
+	} catch (e) {
+		console.warn('[zim] send read receipts failed', e)
+	}
+}

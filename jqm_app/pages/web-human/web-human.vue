@@ -1107,7 +1107,7 @@
 	.video-wrap {
 		width: 100%;
 		height: 600rpx;
-		background: #000;
+		background: #333;
 		position: relative;
 		margin-bottom: 20rpx;
 		overflow: hidden;

@@ -18,7 +18,9 @@
 import * as mock from './mock/community.mock.js'
 // 接口域名：统一从 utils/request.js 读取(环境变量 VITE_API_BASE_URL)
 import {
-	BASE_URL
+	BASE_URL,
+	handleUnauthorized,
+	LOGIN_EXPIRED_MESSAGE
 } from '@/utils/request.js'
 
 const USE_MOCK = false
@@ -43,6 +45,12 @@ function request(options = {}) {
 			header,
 			success: res => {
 				if (res.statusCode !== 200) {
+					// 登录过期：清除登录信息并跳登录页，提示固定文案
+					if (res.statusCode === 401) {
+						handleUnauthorized()
+						reject(new Error(LOGIN_EXPIRED_MESSAGE))
+						return
+					}
 					const body = res.data || {}
 					reject(body.message ? new Error(body.message) : res)
 					return
@@ -62,6 +70,19 @@ function request(options = {}) {
 
 function call(realOptions, mockHandler) {
 	return USE_MOCK ? mockHandler() : request(realOptions)
+}
+
+/* ---------------- 消息会话 ---------------- */
+
+/**
+ * 消息页聊天会话列表（用户 + AI 混排，按最近消息时间倒序）
+ * GET /community/conversations
+ * 返回 [{ convId, isAi, roleId, userId, name, avatar, preview, ts, online }]
+ */
+export function fetchConversations() {
+	return call({
+		url: '/community/conversations'
+	}, () => [])
 }
 
 /* ---------------- 列表 / 详情 ---------------- */

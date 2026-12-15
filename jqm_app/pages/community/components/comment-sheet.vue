@@ -27,7 +27,7 @@
 			<view class="sheet-input-bar">
 				<view class="sheet-input-wrap">
 					<input class="sheet-input" v-model="inputText" placeholder="说点什么..." placeholder-class="sheet-ph"
-						confirm-type="send" :maxlength="200" :cursor-spacing="24" :adjust-position="true"
+						confirm-type="send" :maxlength="300" :cursor-spacing="24" :adjust-position="true"
 						@confirm="submit" />
 				</view>
 				<view v-if="inputText.trim()" class="sheet-send" :class="{ on: inputText.trim() && !sending }"
@@ -120,7 +120,7 @@
 				})
 			},
 			submit() {
-				const content = this.inputText.trim()
+				const content = this.inputText.trim().slice(0, 300)
 				if (!content || this.sending) return
 				this.sending = true
 				addComment({

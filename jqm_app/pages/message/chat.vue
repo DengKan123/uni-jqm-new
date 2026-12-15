@@ -82,6 +82,7 @@
 
 <script>
 	import { useUserStore } from '@/store/user.js'
+	import { backOrFallback } from '@/common/nav-back.js'
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
@@ -194,7 +195,7 @@
 				this.msgList = []
 			},
 			onBack() {
-				uni.navigateBack()
+				backOrFallback('/pages/message/message')
 			},
 			onMore() {
 				uni.navigateTo({

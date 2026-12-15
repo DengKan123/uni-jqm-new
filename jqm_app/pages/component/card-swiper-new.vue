@@ -974,7 +974,7 @@
 		width: 60%;
 		height: 112rpx;
 		/* 默认纯黑，开盖选中时底色淡出为透明，由 ::before 玻璃层接管 */
-		background: #000;
+		background: #333;
 		border-radius: 30rpx;
 		display: flex;
 		align-items: center;

@@ -245,7 +245,7 @@
 	.stash-box {
 		width: 460rpx;
 		height: 96rpx;
-		background: #000;
+		background: #333;
 		border-radius: 999rpx;
 		z-index: 1;
 		display: flex;

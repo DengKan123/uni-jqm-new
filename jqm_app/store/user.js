@@ -1,6 +1,9 @@
 import {
 	defineStore
 } from 'pinia'
+import {
+	setZimUser
+} from '@/common/zim.js'
 
 const TOKEN_KEY = 'token'
 const USER_KEY = 'userInfo'
@@ -26,6 +29,10 @@ export const useUserStore = defineStore('user', {
 			if (userInfo.token) this.token = userInfo.token
 			uni.setStorageSync(USER_KEY, userInfo)
 			if (this.token) uni.setStorageSync(TOKEN_KEY, this.token)
+			// ZIM 身份使用真实用户ID，服务端互动通知按 userId 定向推送
+			if (userInfo.id != null) {
+				setZimUser(userInfo.id, userInfo.nickname, userInfo.avatar)
+			}
 		},
 		clearUser() {
 			this.token = ''

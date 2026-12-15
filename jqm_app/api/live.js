@@ -1,5 +1,7 @@
 import {
-	BASE_URL
+	BASE_URL,
+	handleUnauthorized,
+	LOGIN_EXPIRED_MESSAGE
 } from '@/utils/request.js'
 
 function request(options = {}) {
@@ -16,6 +18,12 @@ function request(options = {}) {
 			} : {}),
 			success: res => {
 				const body = res.data || {}
+				if (res.statusCode === 401) {
+					// 登录过期：清除登录信息并跳登录页，提示固定文案
+					handleUnauthorized()
+					reject(new Error(LOGIN_EXPIRED_MESSAGE))
+					return
+				}
 				if (res.statusCode !== 200 || (body.code !== undefined && body.code !== 0 && body.code !== 200)) {
 					reject(new Error(body.message || '请求失败'))
 					return

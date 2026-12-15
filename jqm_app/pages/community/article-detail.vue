@@ -4,7 +4,7 @@
 		<view class="nav">
 			<view class="nav-inner">
 				<view class="back" hover-class="hover-dim" @click="goBack">
-					<view class="back-arrow"></view>
+					<image class="back-icon" src="/static/icon/back.svg" mode="aspectFit"></image>
 				</view>
 				<template v-if="post">
 					<view class="author" hover-class="hover-dim" @click="onAuthorTap">
@@ -88,7 +88,7 @@
 			</view>
 			<view class="input-pill">
 				<input v-if="inputMode === 'text'" class="text-input" v-model="inputText" :focus="inputFocused"
-					placeholder="说点什么..." placeholder-class="text-ph" confirm-type="send" :maxlength="200"
+					placeholder="说点什么..." placeholder-class="text-ph" confirm-type="send" :maxlength="300"
 					:cursor-spacing="24" @confirm="submitComment" @blur="inputFocused = false" />
 				<text v-else class="hold-tip" @touchstart.stop="onVoiceStart" @touchend.stop="onVoiceEnd"
 					@touchcancel.stop="onVoiceCancel">{{ recording ? '松开 结束' : '按住语音转文字' }}</text>
@@ -105,11 +105,22 @@
 				</view>
 			</view>
 		</view>
+
+		<!-- 分享操作面板：先选择操作，再进入对应功能 -->
+		<share-action-sheet v-if="post" :visible="actionSheetVisible" @close="actionSheetVisible = false"
+			@generate="onGenerateShare" @copy-link="onCopyLink" @report="onReport"></share-action-sheet>
+
+		<!-- 分享卡片浮层 -->
+		<share-card v-if="post" :visible="shareVisible" :cover="post.cover" :title="post.title"
+			:avatar="post.author.avatar" :author-name="post.author.name" :tags="post.tags"
+			@close="shareVisible = false"></share-card>
 	</view>
 </template>
 
 <script>
 	import commentItem from './components/comment-item.vue'
+	import shareCard from './components/share-card.vue'
+	import shareActionSheet from './components/share-action-sheet.vue'
 	import {
 		getPostDetail,
 		getComments,
@@ -131,7 +142,9 @@
 
 	export default {
 		components: {
-			commentItem
+			commentItem,
+			shareCard,
+			shareActionSheet
 		},
 		data() {
 			return {
@@ -146,7 +159,9 @@
 				recording: false,
 				recordStartAt: 0,
 				recordSeconds: 0,
-				recordTimer: null
+				recordTimer: null,
+				actionSheetVisible: false,
+				shareVisible: false
 			}
 		},
 		computed: {
@@ -372,7 +387,7 @@
 				})
 			},
 			submitComment() {
-				const content = this.inputText.trim()
+				const content = this.inputText.trim().slice(0, 300)
 				if (!content) return
 				if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard()
 				addComment({
@@ -432,14 +447,34 @@
 				})
 			},
 			share() {
+				this.actionSheetVisible = true
+			},
+			// 生成分享图：关闭操作面板后打开分享海报浮层
+			onGenerateShare() {
+				this.actionSheetVisible = false
+				this.shareVisible = true
+			},
+			// 复制链接：复制当前笔记分享链接
+			onCopyLink() {
+				this.actionSheetVisible = false
+				if (!this.post) return
+				// TODO 分享域名待接入正式配置，当前拼接占位链接
+				const link = 'https://app.rikalm.com/pages/community/article-detail?id=' + this.postId
 				uni.setClipboardData({
-					data: 'roro://community/post/' + this.postId,
+					data: '【' + this.post.author.name + '的笔记】' + this.post.title + '\n' + link,
 					success: () => {
 						uni.showToast({
 							title: '链接已复制',
 							icon: 'none'
 						})
 					}
+				})
+			},
+			// 举报：跳转举报页
+			onReport() {
+				this.actionSheetVisible = false
+				uni.navigateTo({
+					url: '/pages/community/report-article?id=' + this.postId
 				})
 			},
 			goBack() {
@@ -462,7 +497,7 @@
 	.page {
 		position: relative;
 		min-height: 100vh;
-		padding-top: calc(var(--status-bar-height, 0px) + 92rpx);
+		padding-top: calc(var(--status-bar-height, 0px) + 120rpx);
 		padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
 		background: #ffffff;
 		box-sizing: border-box;
@@ -482,7 +517,7 @@
 	.nav-inner {
 		display: flex;
 		align-items: center;
-		height: 92rpx;
+		height: 120rpx;
 		padding: 0 24rpx;
 	}
 
@@ -495,13 +530,9 @@
 		justify-content: center;
 	}
 
-	.back-arrow {
-		width: 22rpx;
-		height: 22rpx;
-		border-left: 4rpx solid #111111;
-		border-bottom: 4rpx solid #111111;
-		border-radius: 2rpx;
-		transform: rotate(45deg);
+	.back-icon {
+		width: 28rpx;
+		height: 28rpx;
 	}
 
 	.author {
@@ -515,9 +546,7 @@
 		width: 76rpx;
 		height: 76rpx;
 		border-radius: 50%;
-		border: 3rpx solid #ffd9e1;
 		background: #f4f5f7;
-		box-sizing: border-box;
 	}
 
 	.author-name {
@@ -576,24 +605,27 @@
 		height: 34rpx;
 	}
 
-	/* 心形用 mask 着色(与AI聊天页同款 like.svg)：默认黑色，点赞后变红 */
+	/* 心形用 mask 着色：默认空心黑色(/static/icon/like.svg)，点赞后实心变红(/static/community/like.svg) */
 	.nav-heart {
 		width: 38rpx;
 		height: 32rpx;
 		background-color: #111111;
-		-webkit-mask: url('/static/community/like.svg') no-repeat center / contain;
-		mask: url('/static/community/like.svg') no-repeat center / contain;
+		-webkit-mask: url('/static/icon/like.svg') no-repeat center / contain;
+		mask: url('/static/icon/like.svg') no-repeat center / contain;
 	}
 
 	.nav-heart.liked {
-		background-color: #ff3b5c;
+		background-color: #F84848;
+		-webkit-mask: url('/static/icon/like-active.svg') no-repeat center / contain;
+		mask: url('/static/icon/like-active.svg') no-repeat center / contain;
 	}
 
 	.nav-count {
-		margin-top: 2rpx;
+		margin-top: 10rpx;
 		font-size: 18rpx;
 		line-height: 1.2;
-		color: #9a9a9a;
+		/* 三个操作(收藏/喜欢/分享)下方的数字统一色值，与社区卡片点赞数一致 */
+		color: #666666;
 		min-height: 22rpx;
 	}
 
@@ -690,7 +722,7 @@
 		height: 52rpx;
 		margin: 0 16rpx 12rpx 0;
 		padding: 0 20rpx;
-		border-radius: 10rpx;
+		border-radius: 999rpx;
 		background: #f4f5f7;
 		display: flex;
 		align-items: center;
@@ -714,10 +746,12 @@
 
 	.comments-title {
 		display: block;
-		font-size: 26rpx;
-		font-weight: 600;
-		color: #111111;
-		line-height: 1.6;
+		font-family: PingFang SC;
+		font-size: 20rpx;
+		font-weight: 400;
+		color: #9a9a9a;
+		line-height: 1;
+		letter-spacing: 0;
 	}
 
 	.comments-state {
@@ -753,10 +787,10 @@
 		position: fixed;
 		left: 0;
 		right: 0;
-		bottom: 0;
+		bottom: calc(48rpx + env(safe-area-inset-bottom));
 		z-index: 40;
 		padding: 16rpx 24rpx;
-		padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+		padding-bottom: 0;
 		/* 背景透明，胶囊悬空于内容之上(参考AI聊天页输入区) */
 	}
 
@@ -791,8 +825,8 @@
 		height: 88rpx;
 		padding: 0 14rpx 0 32rpx;
 		border-radius: 999rpx;
-		background: rgba(11, 11, 11, 0.55);
-		border: 1rpx solid rgba(255, 255, 255, 0.22);
+		background: rgba(11, 11, 11, 0.85);
+		border: 1rpx solid rgba(255, 255, 255, 0.18);
 		-webkit-backdrop-filter: blur(24rpx);
 		backdrop-filter: blur(24rpx);
 		box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.14);

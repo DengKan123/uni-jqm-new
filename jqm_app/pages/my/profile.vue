@@ -54,7 +54,7 @@
 	import { updateZimProfile } from '@/common/zim.js'
 
 	const SVG_CAMERA =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='#000000'/><rect x='5' y='8' width='11' height='8' rx='1.8' fill='#ffffff'/><circle cx='10.5' cy='12' r='2.2' fill='none' stroke='#000000' stroke-width='1.4'/><path d='M17.5 10.5l3.5-2v7l-3.5-2z' fill='#ffffff'/></svg>"
+		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='#333333'/><rect x='5' y='8' width='11' height='8' rx='1.8' fill='#ffffff'/><circle cx='10.5' cy='12' r='2.2' fill='none' stroke='#333333' stroke-width='1.4'/><path d='M17.5 10.5l3.5-2v7l-3.5-2z' fill='#ffffff'/></svg>"
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 

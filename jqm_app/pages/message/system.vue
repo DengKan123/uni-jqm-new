@@ -52,6 +52,23 @@
 </template>
 
 <script>
+	import { backOrFallback } from '@/common/nav-back.js'
+	import {
+		ZIM_CONV,
+		onZimMessage,
+		ensureZimLoginAs,
+		queryZimHistory,
+		markZimRead
+	} from '@/common/zim.js'
+	import { useUserStore } from '@/store/user.js'
+
+	// 系统通知机器人（后端 SystemNotifyService 统一发送方）
+	const SYSTEM_BOT = '@RBT#system'
+	// 本地已读时间戳（毫秒），配合 IM 已读回执实现"全部已读"
+	const LAST_READ_KEY = 'system_last_read_ts'
+	// 系统消息入口摘要（消息页聚合入口展示）
+	const ENTRY_KEY = 'system_entry'
+
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
 	const SVG_BACK =
@@ -63,14 +80,32 @@
 	const ICON_TRUCK =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#2b6de5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='1.5' y='6' width='13' height='10' rx='1.5'/><path d='M14.5 9h4l3 3.5V16h-7'/><circle cx='6' cy='17.5' r='2'/><circle cx='17.5' cy='17.5' r='2'/></svg>"
 
-	const ICON_SHIELD =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#c99400' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.5l7.5 3v6c0 4.8-3.2 8.3-7.5 10-4.3-1.7-7.5-5.2-7.5-10v-6z'/><path d='M8.8 12l2.2 2.2 4.2-4.4'/></svg>"
-
 	const ICON_SPEAKER =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#555555' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10v4l4 .5L14 19V5L7 9.5z'/><path d='M17.5 8.5a5 5 0 0 1 0 7'/><path d='M20 6a8.5 8.5 0 0 1 0 12'/></svg>"
 
-	const ICON_WALLET =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#555555' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='6' width='18' height='13' rx='2'/><path d='M3 10h18'/><path d='M7 15h4'/></svg>"
+	function formatTime(ts) {
+		if (!ts) return ''
+		const d = new Date(ts)
+		const now = new Date()
+		const hm = `${d.getHours()}:${d.getMinutes() < 10 ? '0' + d.getMinutes() : d.getMinutes()}`
+		if (d.toDateString() === now.toDateString()) return hm
+		const yesterday = new Date(now.getTime() - 24 * 3600 * 1000)
+		if (d.toDateString() === yesterday.toDateString()) return '昨天 ' + hm
+		return `${d.getMonth() + 1}月${d.getDate()}日`
+	}
+
+	function parsePayload(msg) {
+		let content = msg && (msg.message || msg.payload)
+		if (typeof content !== 'string' || !content) return null
+		let data
+		try {
+			data = JSON.parse(content)
+		} catch (e) {
+			return null
+		}
+		if (!data || data.type !== 'system') return null
+		return data
+	}
 
 	export default {
 		data() {
@@ -79,58 +114,13 @@
 				SVG_ARROW,
 				statusBarHeight: 0,
 				tab: 'all',
-				noticeList: [{
-						id: 1,
-						type: 'logistics',
-						title: '订单派送提醒',
-						icon: ICON_TRUCK,
-						iconBg: '#e8f0fe',
-						content: '您购买的「Vora FW26 曜方 Active」已到达【上海浦东张江营业部】，派件员张师傅正在为您派送。',
-						time: '13:20',
-						read: false,
-						action: '查看物流'
-					},
-					{
-						id: 2,
-						type: 'official',
-						title: '账号登录保护提醒',
-						icon: ICON_SHIELD,
-						iconBg: '#fdf3d8',
-						content: '您的账号已在 iPhone 18 Pro（上海市）完成安全验证登录，如非本人操作请及时修改密码。',
-						time: '昨天 21:05',
-						read: false,
-						action: '账号安全中心'
-					},
-					{
-						id: 3,
-						type: 'official',
-						title: 'Rikalmv 3.2.0 版本更新',
-						icon: ICON_SPEAKER,
-						iconBg: '#f2f3f5',
-						content: '全新一起听歌功能上线！现在可在好友聊天中发起实时音乐同步，快来和好友体验吧。',
-						time: '12月08日',
-						read: true,
-						action: '',
-						announce: true
-					},
-					{
-						id: 4,
-						type: 'official',
-						title: '收益结算到账通知',
-						icon: ICON_WALLET,
-						iconBg: '#f2f3f5',
-						content: '您申请的 ¥ 5,000.00 提现已打款至支付宝账户（138****6620），请注意查收。',
-						time: '12月06日',
-						read: true,
-						action: ''
-					}
-				]
+				noticeList: []
 			}
 		},
 		computed: {
 			filteredList() {
 				if (this.tab === 'all') return this.noticeList
-				return this.noticeList.filter(item => item.type === this.tab)
+				return this.noticeList.filter(item => item.category === this.tab)
 			}
 		},
 		onLoad() {
@@ -138,45 +128,126 @@
 				const info = uni.getSystemInfoSync()
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
+			// 实时监听：收到新的系统通知时插入列表头部
+			this.unsubMessage = onZimMessage(msg => {
+				if (msg.conversationID !== SYSTEM_BOT || msg.conversationType !== ZIM_CONV.PEER) return
+				const data = parsePayload(msg)
+				if (!data) return
+				const item = this.toItem(data, msg)
+				if (this.noticeList.some(old => old.id === item.id)) return
+				this.noticeList.unshift(item)
+				this.saveEntrySummary()
+			})
+			this.load()
+		},
+		onUnload() {
+			this.saveEntrySummary()
+			if (this.unsubMessage) {
+				this.unsubMessage()
+				this.unsubMessage = null
+			}
 		},
 		methods: {
 			toSrc,
 			onBack() {
-				uni.navigateBack()
+				backOrFallback('/pages/message/message')
 			},
-			switchTab(tab) {
-				if (this.tab === tab) return
-				this.tab = tab
+			async load() {
+				const userStore = useUserStore()
+				const info = userStore.userInfo
+				if (!userStore.isLogin || !info || info.id == null) return
+				try {
+					// 以真实用户ID登录 ZIM，与后端系统通知的接收方身份保持一致
+					await ensureZimLoginAs(String(info.id), info.nickname, info.avatar)
+					const list = await queryZimHistory(SYSTEM_BOT, ZIM_CONV.PEER, 50)
+					const lastReadTs = this.getLastReadTs()
+					this.noticeList = (list || [])
+						.map(msg => {
+							const data = parsePayload(msg)
+							return data ? this.toItem(data, msg, lastReadTs) : null
+						})
+						.filter(Boolean)
+						.sort((a, b) => b.ts - a.ts)
+					this.saveEntrySummary()
+				} catch (e) {
+					console.warn('[system] load failed', e)
+				}
+			},
+			toItem(data, msg, lastReadTs) {
+				const ts = data.ts || msg.timestamp || Date.now()
+				const readTs = lastReadTs == null ? this.getLastReadTs() : lastReadTs
+				const category = data.category === 'logistics' ? 'logistics' : 'official'
+				return {
+					id: String(msg.messageID || msg.clientMsgID || msg.timestamp || ts),
+					msgID: msg.messageID || msg.clientMsgID,
+					ts,
+					category,
+					title: data.title || '系统通知',
+					content: data.content || '',
+					icon: category === 'logistics' ? ICON_TRUCK : ICON_SPEAKER,
+					iconBg: category === 'logistics' ? '#e8f0fe' : '#f2f3f5',
+					time: formatTime(ts),
+					read: ts <= readTs,
+					action: data.action || '',
+					bizId: data.bizId || ''
+				}
+			},
+			getLastReadTs() {
+				try {
+					return Number(uni.getStorageSync(LAST_READ_KEY)) || 0
+				} catch (e) {
+					return 0
+				}
 			},
 			onReadAll() {
 				this.noticeList.forEach(item => {
 					item.read = true
 				})
+				try {
+					uni.setStorageSync(LAST_READ_KEY, Date.now())
+				} catch (e) {}
+				// 全部已读同步通知 IM（发送已读回执）
+				const ids = this.noticeList.map(item => item.msgID).filter(Boolean)
+				markZimRead(SYSTEM_BOT, ZIM_CONV.PEER, ids)
+				this.saveEntrySummary()
 				uni.showToast({
 					title: '已全部标记为已读',
 					icon: 'none'
 				})
 			},
+			saveEntrySummary() {
+				const unread = this.noticeList.filter(item => !item.read).length
+				const latest = this.noticeList[0]
+				try {
+					uni.setStorageSync(ENTRY_KEY, {
+						unread,
+						sub: latest ? latest.title : '',
+						ts: latest ? latest.ts : 0
+					})
+				} catch (e) {}
+			},
+			switchTab(tab) {
+				if (this.tab === tab) return
+				this.tab = tab
+			},
 			onCardClick(item) {
 				item.read = true
-				// 版本更新公告跳转公告详情页
-				if (item.announce) {
-					uni.navigateTo({
-						url: '/pages/message/announce'
-					})
-				}
+				this.saveEntrySummary()
+				this.onAction(item)
 			},
 			onAction(item) {
-				// 查看物流 → 商城订单列表；账号安全中心 → 账号设置页
-				if (item.action === '查看物流') {
+				if (!item.action || !item.bizId) return
+				if (item.category === 'logistics') {
+					// 订单物流类：跳转商城订单列表
 					uni.navigateTo({
 						url: '/pages/mall/orders'
 					})
-				} else if (item.action === '账号安全中心') {
-					uni.navigateTo({
-						url: '/pages/my/account-settings'
-					})
+					return
 				}
+				uni.showToast({
+					title: '功能开发中',
+					icon: 'none'
+				})
 			}
 		}
 	}

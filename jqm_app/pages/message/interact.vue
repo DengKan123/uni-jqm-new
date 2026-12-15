@@ -45,13 +45,10 @@
 						<text class="desc">{{ item.desc }}</text>
 						<text v-if="item.time" class="time">{{ item.time }}</text>
 					</view>
-					<!-- 右侧：缩略图 / 按钮 -->
+					<!-- 右侧：缩略图 / 回关按钮 -->
 					<image v-if="item.thumb" class="thumb" :src="item.thumb" mode="aspectFill" />
-					<view v-else-if="item.action === 'back-follow'" class="pill-btn dark" @click.stop="onBackFollow(item)">
+					<view v-else-if="item.type === 'follow'" class="pill-btn dark" @click.stop="onBackFollow(item)">
 						<text class="pill-txt white">{{ item.followed ? '已回关' : '回关' }}</text>
-					</view>
-					<view v-else-if="item.action === 'view'" class="pill-btn light" @click.stop="onItemClick(item)">
-						<text class="pill-txt">查看</text>
 					</view>
 				</view>
 				<!-- 评论引用气泡 -->
@@ -69,10 +66,61 @@
 </template>
 
 <script>
+	import { backOrFallback } from '@/common/nav-back.js'
+	import {
+		ZIM_CONV,
+		onZimMessage,
+		ensureZimLoginAs,
+		queryZimHistory,
+		markZimRead
+	} from '@/common/zim.js'
+	import { followUser } from '@/api/community.js'
+	import { useUserStore } from '@/store/user.js'
+
+	// 互动通知系统机器人（后端 InteractionNotifyService 统一发送方）
+	const INTERACTION_BOT = '@RBT#interaction'
+	// 本地已读时间戳（毫秒），配合 IM 已读回执实现"全部已读"
+	const LAST_READ_KEY = 'interact_last_read_ts'
+	// 互动消息入口摘要（消息页聚合入口展示）
+	const ENTRY_KEY = 'interact_entry'
+
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
 	const SVG_BACK =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12H5'/><path d='M12 19l-7-7 7-7'/></svg>"
+
+	function formatTime(ts) {
+		if (!ts) return ''
+		const d = new Date(ts)
+		const now = new Date()
+		const hm = `${d.getHours()}:${d.getMinutes() < 10 ? '0' + d.getMinutes() : d.getMinutes()}`
+		if (d.toDateString() === now.toDateString()) return hm
+		const yesterday = new Date(now.getTime() - 24 * 3600 * 1000)
+		if (d.toDateString() === yesterday.toDateString()) return '昨天 ' + hm
+		return `${d.getMonth() + 1}-${d.getDate()} ${hm}`
+	}
+
+	function parsePayload(msg) {
+		let content = msg && (msg.message || msg.payload)
+		if (typeof content !== 'string' || !content) return null
+		let data
+		try {
+			data = JSON.parse(content)
+		} catch (e) {
+			return null
+		}
+		if (!data || data.type !== 'interaction') return null
+		return data
+	}
+
+	function descText(data) {
+		const title = data.postTitle ? `「${data.postTitle}」` : ''
+		if (data.category === 'like') return `赞了你发布的动态${title}`
+		if (data.category === 'collect') return `收藏了你发布的动态${title}`
+		if (data.category === 'comment') return '评论了你的动态'
+		if (data.category === 'follow') return '关注了你'
+		return '与你互动'
+	}
 
 	export default {
 		data() {
@@ -80,62 +128,9 @@
 				SVG_BACK,
 				statusBarHeight: 0,
 				tab: 'all',
-				msgList: [{
-						id: 1,
-						category: 'like',
-						name: '阿听',
-						avatar: '/static/role/role1.png',
-						desc: '赞了你发布的动态「戴着手表和耳机一起听歌」',
-						time: '13:25',
-						unread: true,
-						thumb: '/static/sq/1.png'
-					},
-					{
-						id: 2,
-						category: 'comment',
-						name: '陈思远',
-						avatar: '/static/role/role2.png',
-						desc: '评论了你的动态',
-						unread: true,
-						thumb: '/static/sq/2.png',
-						quote: '这首歌真的太好听了，求歌单！',
-						quoteTime: '12:50'
-					},
-					{
-						id: 3,
-						category: 'like',
-						name: '苏晚',
-						avatar: '/static/role/role4.png',
-						desc: '收藏了你发布的动态「秋日午后的光影抓拍」',
-						time: '11:18',
-						unread: true,
-						thumb: '/static/sq/3.png'
-					},
-					{
-						id: 4,
-						category: 'social',
-						type: 'follow',
-						name: '美少女战士',
-						avatar: '/static/icon/avatar.png',
-						desc: '关注了你',
-						time: '昨天 21:30',
-						unread: true,
-						action: 'back-follow',
-						followed: false
-					},
-					{
-						id: 5,
-						category: 'social',
-						type: 'visit',
-						name: '凌夜',
-						count: 3,
-						avatar: '/static/role/role3.png',
-						desc: '访问了你的个人主页',
-						time: '昨天 19:05',
-						unread: true,
-						action: 'view'
-					}
-				]
+				msgList: [],
+				loading: false,
+				unsubMessage: null
 			}
 		},
 		computed: {
@@ -155,16 +150,107 @@
 				const info = uni.getSystemInfoSync()
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
+			// 实时监听：收到新的互动通知时插入列表头部
+			this.unsubMessage = onZimMessage(msg => {
+				if (msg.conversationID !== INTERACTION_BOT || msg.conversationType !== ZIM_CONV.PEER) return
+				const data = parsePayload(msg)
+				if (!data) return
+				const item = this.toItem(data, msg)
+				if (this.msgList.some(old => old.id === item.id)) return
+				this.msgList.unshift(item)
+				this.saveEntrySummary()
+			})
+			this.load()
+		},
+		onUnload() {
+			this.saveEntrySummary()
+			if (this.unsubMessage) {
+				this.unsubMessage()
+				this.unsubMessage = null
+			}
 		},
 		methods: {
 			toSrc,
 			onBack() {
-				uni.navigateBack()
+				backOrFallback('/pages/message/message')
+			},
+			async load() {
+				const userStore = useUserStore()
+				const info = userStore.userInfo
+				if (!userStore.isLogin || !info || info.id == null) return
+				this.loading = true
+				try {
+					// 以真实用户ID登录 ZIM，与后端互动通知的接收方身份保持一致
+					await ensureZimLoginAs(String(info.id), info.nickname, info.avatar)
+					const list = await queryZimHistory(INTERACTION_BOT, ZIM_CONV.PEER, 50)
+					const lastReadTs = this.getLastReadTs()
+					this.msgList = (list || [])
+						.map(msg => {
+							const data = parsePayload(msg)
+							return data ? this.toItem(data, msg, lastReadTs) : null
+						})
+						.filter(Boolean)
+						.sort((a, b) => b.ts - a.ts)
+					this.saveEntrySummary()
+				} catch (e) {
+					console.warn('[interact] load failed', e)
+				} finally {
+					this.loading = false
+				}
+			},
+			toItem(data, msg, lastReadTs) {
+				const ts = data.ts || msg.timestamp || Date.now()
+				const readTs = lastReadTs == null ? this.getLastReadTs() : lastReadTs
+				const category = data.category === 'collect' ? 'like'
+					: data.category === 'follow' ? 'social'
+					: data.category
+				return {
+					id: String(msg.messageID || msg.clientMsgID || msg.timestamp || ts),
+					msgID: msg.messageID || msg.clientMsgID,
+					ts,
+					category,
+					type: data.category === 'follow' ? 'follow' : '',
+					name: data.operatorName || '用户',
+					avatar: data.operatorAvatar || '/static/icon/avatar.png',
+					desc: descText(data),
+					time: formatTime(ts),
+					unread: ts > readTs,
+					thumb: data.postCover || '',
+					quote: data.category === 'comment' ? (data.commentContent || '') : '',
+					quoteTime: formatTime(ts),
+					operatorId: data.operatorId,
+					followed: false
+				}
+			},
+			getLastReadTs() {
+				try {
+					return Number(uni.getStorageSync(LAST_READ_KEY)) || 0
+				} catch (e) {
+					return 0
+				}
 			},
 			onReadAll() {
 				this.msgList.forEach(item => {
 					item.unread = false
 				})
+				try {
+					uni.setStorageSync(LAST_READ_KEY, Date.now())
+				} catch (e) {}
+				// 全部已读同步通知 IM（发送已读回执）
+				const ids = this.msgList.map(item => item.msgID).filter(Boolean)
+				markZimRead(INTERACTION_BOT, ZIM_CONV.PEER, ids)
+				this.saveEntrySummary()
+			},
+			saveEntrySummary() {
+				const unread = this.msgList.filter(item => item.unread).length
+				const latest = this.msgList[0]
+				try {
+					uni.setStorageSync(ENTRY_KEY, {
+						unread,
+						sub: latest ? (latest.name + latest.desc) : '',
+						ts: latest ? latest.ts : 0
+					})
+				} catch (e) {}
 			},
 			switchTab(tab) {
 				if (this.tab === tab) return
@@ -172,7 +258,14 @@
 			},
 			onItemClick(item) {
 				item.unread = false
+				this.saveEntrySummary()
 				if (item.type === 'follow') {
+					return
+				}
+				if (item.postId) {
+					uni.navigateTo({
+						url: '/pages/community/article-detail?id=' + item.postId
+					})
 					return
 				}
 				uni.showToast({
@@ -181,11 +274,21 @@
 				})
 			},
 			onBackFollow(item) {
-				if (item.followed) return
-				item.followed = true
-				uni.showToast({
-					title: '已回关',
-					icon: 'none'
+				if (item.followed || !item.operatorId) return
+				followUser({
+					targetId: item.operatorId,
+					following: true
+				}).then(() => {
+					item.followed = true
+					uni.showToast({
+						title: '已回关',
+						icon: 'none'
+					})
+				}).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '回关失败，请重试',
+						icon: 'none'
+					})
 				})
 			}
 		}

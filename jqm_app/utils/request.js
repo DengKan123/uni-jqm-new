@@ -15,6 +15,33 @@ export {
 	BASE_URL
 }
 
+/** 登录过期提示文案 */
+export const LOGIN_EXPIRED_MESSAGE = '登陆过期啦~请重新登录！'
+
+// 防止并发请求同时触发多次跳转
+let redirectingLogin = false
+
+/**
+ * 401 统一处理：清除登录信息，提示登录过期并跳转登录页（各请求封装共用）
+ */
+export function handleUnauthorized() {
+	const userStore = useUserStore()
+	userStore.clearUser()
+	if (redirectingLogin) return
+	redirectingLogin = true
+	uni.showToast({
+		title: LOGIN_EXPIRED_MESSAGE,
+		icon: 'none',
+		duration: 1800
+	})
+	setTimeout(() => {
+		redirectingLogin = false
+		uni.reLaunch({
+			url: '/pages/login/login'
+		})
+	}, 300)
+}
+
 export function request(options) {
 	const userStore = useUserStore()
 	return new Promise((resolve, reject) => {
@@ -31,6 +58,12 @@ export function request(options) {
 			data: options.data || {},
 			success: (res) => {
 				const body = res.data || {}
+				// 登录过期：清除登录信息并跳登录页，提示固定文案
+				if (res.statusCode === 401) {
+					handleUnauthorized()
+					reject(new Error(LOGIN_EXPIRED_MESSAGE))
+					return
+				}
 				if (res.statusCode === 200 && body.success) {
 					resolve(body.data)
 				} else {

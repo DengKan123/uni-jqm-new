@@ -565,7 +565,7 @@
 		height: 68rpx;
 		padding: 0 22rpx 0 26rpx;
 		border-radius: 999rpx;
-		background: #000;
+		background: #333;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;

@@ -62,6 +62,8 @@
 </template>
 
 <script>
+	import { backOrFallback } from '@/common/nav-back.js'
+
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
 	const SVG_BACK =
@@ -129,8 +131,14 @@
 		},
 		methods: {
 			toSrc,
+			chatUrl() {
+				// 兜底重进聊天页所需的参数
+				return '/pages/message/chat?name=' + encodeURIComponent(this.peerName) +
+					'&avatar=' + encodeURIComponent(this.peerAvatar) +
+					'&userId=' + (this.peerUserId || '')
+			},
 			onBack() {
-				uni.navigateBack()
+				backOrFallback(this.chatUrl())
 			},
 			onProfile() {
 				uni.showToast({
@@ -155,7 +163,7 @@
 					success: (res) => {
 						if (res.confirm) {
 							uni.$emit('chat-clear')
-							uni.navigateBack()
+							backOrFallback(this.chatUrl())
 						}
 					}
 				})
@@ -181,7 +189,7 @@
 							})
 							setTimeout(() => {
 								// 连续返回：设置页 → 聊天页 → 消息页
-								uni.navigateBack()
+								backOrFallback(this.chatUrl())
 							}, 600)
 						}
 					}

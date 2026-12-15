@@ -36,6 +36,8 @@
 </template>
 
 <script>
+	import { backOrFallback } from '@/common/nav-back.js'
+
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
 	const SVG_BACK =
@@ -88,7 +90,7 @@
 		methods: {
 			toSrc,
 			onBack() {
-				uni.navigateBack()
+				backOrFallback('/pages/message/message')
 			}
 		}
 	}

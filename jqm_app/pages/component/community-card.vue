@@ -12,7 +12,7 @@
 					<text class="author-name">{{ item.author && item.author.name }}</text>
 				</view>
 				<view class="like" @click.stop="$emit('like', item)">
-					<text class="like-icon" :class="{ liked: item.liked }">{{ item.liked ? '♥' : '♡' }}</text>
+					<view class="like-icon" :class="{ liked: item.liked }"></view>
 					<text class="like-num">{{ formatLikes(item.stats && item.stats.likes) }}</text>
 				</view>
 			</view>
@@ -113,8 +113,8 @@
 	}
 
 	.card-title {
-		font-size: 28rpx;
-		color: #111;
+		font-size: 26rpx;
+		color: #333;
 		line-height: 1.5;
 		display: block;
 		margin-bottom: 18rpx;
@@ -143,6 +143,7 @@
 
 	.author-name {
 		font-size: 24rpx;
+		line-height: 1;
 		color: #666;
 		white-space: nowrap;
 		overflow: hidden;
@@ -157,18 +158,26 @@
 		margin-left: 12rpx;
 	}
 
+	/* 心形用 mask 着色：统一使用 /static/community/like.svg，未点赞灰色，点赞后变红 */
 	.like-icon {
-		font-size: 30rpx;
-		line-height: 1;
-		color: #ccc;
+		width: 26rpx;
+		height: 24rpx;
+		background-color: #666;
+		-webkit-mask: url('/static/community/like.svg') no-repeat center / contain;
+		mask: url('/static/community/like.svg') no-repeat center / contain;
 	}
 
 	.like-icon.liked {
-		color: #ff4d4f;
+		background-color: #ff4d4f;
 	}
 
 	.like-num {
 		font-size: 24rpx;
+		line-height: 1;
 		color: #666;
+		/* 固定最小宽度并右对齐：数字变化(含位数不变时字形宽度差异)不再推动左侧icon位移 */
+		min-width: 2em;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

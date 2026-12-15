@@ -356,7 +356,7 @@
 		display: flex;
 		flex-direction: column;
 		height: 100vh;
-		background: #000000;
+		background: #333333;
 		overflow: hidden;
 	}
 
@@ -364,7 +364,7 @@
 		position: relative;
 		flex: 1;
 		min-height: 0;
-		background: #000000;
+		background: #333333;
 		overflow: hidden;
 	}
 
@@ -570,7 +570,7 @@
 		align-items: center;
 		padding: 18rpx 24rpx;
 		padding-bottom: calc(18rpx + env(safe-area-inset-bottom));
-		background: #000000;
+		background: #333333;
 	}
 
 	.danmaku-input {
@@ -665,7 +665,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: #000000;
+		background: #333333;
 		z-index: 1;
 	}
 

@@ -670,7 +670,7 @@
 		margin: 10rpx 30rpx 8rpx;
 		padding: 0 28rpx;
 		height: 76rpx;
-		background: #000;
+		background: #333;
 		border-radius: 999rpx;
 	}
 
@@ -977,7 +977,7 @@
 
 	.buy-btn {
 		height: 96rpx;
-		background: #000;
+		background: #333;
 		border-radius: 999rpx;
 		display: flex;
 		align-items: center;

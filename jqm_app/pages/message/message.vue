@@ -9,7 +9,7 @@
 			</view>
 			<text class="nav-title">消息</text>
 			<view class="nav-right" @click="onClear">
-				<image class="nav-right-ico" :src="toSrc(SVG_BROOM)" mode="aspectFit" />
+				<image class="nav-right-ico" src="/static/icon/clean.svg" mode="aspectFit" />
 			</view>
 		</view>
 
@@ -112,13 +112,14 @@
 </template>
 
 <script>
+	import {
+		fetchConversations
+	} from '@/api/community.js'
+
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
 	const SVG_BACK =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12H5'/><path d='M12 19l-7-7 7-7'/></svg>"
-
-	const SVG_BROOM =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M19 3l-7 7'/><path d='M12.5 6.5l5 5'/><path d='M14 8l-8.5 8.5c-.6.6-.9 1.4-.9 2.2V21h2.3c.8 0 1.6-.3 2.2-.9L17 11.5'/></svg>"
 
 	const SVG_SEARCH =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>"
@@ -142,7 +143,6 @@
 		data() {
 			return {
 				SVG_BACK,
-				SVG_BROOM,
 				SVG_SEARCH,
 				SVG_PLUS,
 				SVG_CHECK_ALL,
@@ -157,9 +157,9 @@
 				sysEntries: [{
 						id: 'system',
 						title: '系统消息',
-						time: '13:20',
-						sub: '订单派送提醒 · Vora FW26 已到达营业部',
-						unread: 2,
+						time: '',
+						sub: '暂无消息',
+						unread: 0,
 						iconBg: '#e9e5fc',
 						icon: SVG_BELL,
 						type: 'system'
@@ -167,47 +167,16 @@
 					{
 						id: 'interact',
 						title: '互动消息',
-						time: '13:25',
-						sub: '阿听赞了你的动态 · 凌夜等3人访问主页',
-						unread: 5,
+						time: '',
+						sub: '暂无互动消息',
+						unread: 0,
 						iconBg: '#fbe956',
 						icon: SVG_HEART,
 						type: 'interact'
 					}
 				],
-				convList: [{
-						id: 1,
-						name: '阿听',
-						userId: 101,
-						avatar: '/static/role/role1.png',
-						preview: '嗨，要不要一起听首歌？',
-						time: '13:28',
-						unread: 1,
-						online: true,
-						ts: 3
-					},
-					{
-						id: 2,
-						name: '陈思远',
-						userId: 102,
-						avatar: '/static/role/role2.png',
-						preview: '今晚九点建个听歌房，记得来呀',
-						time: '昨天',
-						unread: 0,
-						online: false,
-						ts: 1
-					}
-				],
-				aiList: [{
-					id: 'ai-1',
-					name: '凌夜',
-					avatar: '/static/role/role3.png',
-					preview: '今晚的风很适合听点轻摇滚，要试试吗？',
-					time: '12:40',
-					unread: 1,
-					isAi: true,
-					ts: 2
-				}]
+				convList: [],
+				aiList: []
 			}
 		},
 		computed: {
@@ -241,8 +210,81 @@
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
 		},
+		onShow() {
+			// 从后端拉取聊天会话列表（后端调用 ZIM 服务端组装用户/AI信息与最近消息）
+			this.loadConversations()
+			// 聚合入口摘要：由互动消息页/系统消息页在浏览、已读后写入
+			try {
+				const item = this.sysEntries.find(e => e.id === 'interact')
+				const entry = uni.getStorageSync('interact_entry')
+				if (item && entry) {
+					item.unread = Number(entry.unread) || 0
+					item.sub = entry.sub || '暂无互动消息'
+					item.time = entry.ts ? this.entryTime(entry.ts) : ''
+				}
+			} catch (e) {}
+			try {
+				const item = this.sysEntries.find(e => e.id === 'system')
+				const entry = uni.getStorageSync('system_entry')
+				if (item && entry) {
+					item.unread = Number(entry.unread) || 0
+					item.sub = entry.sub || '暂无消息'
+					item.time = entry.ts ? this.entryTime(entry.ts) : ''
+				}
+			} catch (e) {}
+		},
 		methods: {
 			toSrc,
+			async loadConversations() {
+				try {
+					const list = await fetchConversations()
+					const format = ts => this.entryTime(ts)
+					const userConvs = []
+					const aiConvs = []
+					for (const item of (list || [])) {
+						if (item.isAi) {
+							aiConvs.push({
+								id: 'ai_' + item.roleId,
+								name: item.name,
+								avatar: item.avatar || '/static/icon/avatar.png',
+								preview: item.preview || '',
+								time: item.ts ? format(item.ts) : '',
+								unread: 0,
+								isAi: true,
+								roleId: item.roleId,
+								ts: item.ts || 0
+							})
+						} else {
+							userConvs.push({
+								id: 'u_' + item.convId,
+								name: item.name,
+								userId: Number(item.convId),
+								avatar: item.avatar || '/static/icon/avatar.png',
+								preview: item.preview || '',
+								time: item.ts ? format(item.ts) : '',
+								unread: 0,
+								online: !!item.online,
+								isAi: false,
+								ts: item.ts || 0
+							})
+						}
+					}
+					this.convList = userConvs
+					this.aiList = aiConvs
+				} catch (e) {
+					// 未登录或接口失败时保持空列表
+					console.warn('[message] load conversations failed', e)
+				}
+			},
+			entryTime(ts) {
+				const d = new Date(ts)
+				const now = new Date()
+				const hm = `${d.getHours()}:${d.getMinutes() < 10 ? '0' + d.getMinutes() : d.getMinutes()}`
+				if (d.toDateString() === now.toDateString()) return hm
+				const yesterday = new Date(now.getTime() - 24 * 3600 * 1000)
+				if (d.toDateString() === yesterday.toDateString()) return '昨天 ' + hm
+				return `${d.getMonth() + 1}-${d.getDate()} ${hm}`
+			},
 			onBack() {
 				uni.navigateBack()
 			},
@@ -299,6 +341,13 @@
 				}
 				// 进入时清除该会话红点
 				item.unread = 0
+				if (item.isAi && item.roleId) {
+					// AI 会话进入 AI 聊天页
+					uni.navigateTo({
+						url: '/pages/community/ai-chat?id=' + item.roleId
+					})
+					return
+				}
 				uni.navigateTo({
 					url: '/pages/message/chat?name=' + encodeURIComponent(item.name) +
 						'&avatar=' + encodeURIComponent(item.avatar || '') +

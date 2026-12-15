@@ -100,7 +100,7 @@
 	const SVG_GEAR =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01A1.7 1.7 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z'/></svg>"
 	const SVG_CHECK =
-		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='#f7c948'/><path d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='#000000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='#f7c948'/><path d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='#333333' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>"
 	const SVG_HEART =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='#f7c948'><path d='M12 21s-7.5-4.6-10-9.3C.6 8.6 2.6 5 6.2 5c2 0 3.4 1.1 4.2 2.4h3.2C14.4 6.1 15.8 5 17.8 5c3.6 0 5.6 3.6 4.2 6.7C19.5 16.4 12 21 12 21z' transform='scale(0.92) translate(1,0.5)'/></svg>"
 	const SVG_BELL =
@@ -312,7 +312,7 @@
 
 <style>
 	page {
-		background-color: #000000;
+		background-color: #333333;
 	}
 </style>
 
@@ -323,7 +323,7 @@
 		flex-direction: column;
 		height: 100vh;
 		overflow: hidden;
-		background-color: #000000;
+		background-color: #333333;
 		color: #0b0b0c;
 		font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
 			'Microsoft YaHei', sans-serif;
@@ -331,7 +331,7 @@
 
 	.status-bar {
 		height: var(--status-bar-height);
-		background-color: #000000;
+		background-color: #333333;
 		flex-shrink: 0;
 	}
 

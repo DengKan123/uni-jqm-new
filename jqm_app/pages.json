@@ -36,7 +36,7 @@
 				"navigationBarTitleText": "",
 				"navigationStyle": "custom",
 				"navigationBarTextStyle": "white",
-				"backgroundColor": "#000000",
+				"backgroundColor": "#333333",
 				"disableScroll": true
 			}
 		}, {
@@ -45,6 +45,14 @@
 				"navigationBarTitleText": "",
 				"navigationStyle": "custom",
 				"backgroundColor": "#ffffff"
+			}
+		}, {
+			"path": "pages/community/report-article",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black",
+				"backgroundColor": "#f5f6f8"
 			}
 		}, {
 			"path": "pages/community/ai-chat",

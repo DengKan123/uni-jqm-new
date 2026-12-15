@@ -133,7 +133,7 @@
 	}
 
 	.tab-icon.active {
-		background-color: #000;
+		background-color: #333;
 	}
 
 	/* 图标用CSS背景渲染：无image组件的异步加载过程，页面重建时不闪烁 */
@@ -169,7 +169,7 @@
 		width: 76rpx;
 		height: 76rpx;
 		border-radius: 24rpx;
-		background-color: #000;
+		background-color: #333;
 		overflow: hidden;
 		box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.15);
 	}
