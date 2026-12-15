@@ -63,7 +63,7 @@
 				} catch (e) {}
 			},
 			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) },
-			openCard(card) { openGachaCard(card) },
+			openCard(card) { openGachaCard(card, '/pages/mall/gacha-bag') },
 			tabCount(key) {
 				if (key === 'all') return this.cards.length
 				return this.cards.filter(item => item.rarity === key).length

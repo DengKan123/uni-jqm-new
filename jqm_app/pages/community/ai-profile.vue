@@ -107,6 +107,7 @@
 				cardOwned: false,
 				checkingCardOwned: false,
 				bgImage: '',
+				backUrl: '',
 				character: null,
 				loading: true,
 				settingVisible: false,
@@ -167,6 +168,11 @@
 				this.bgImage = decodeURIComponent(String(options.bg || ''))
 			} catch (e) {
 				this.bgImage = String(options.bg || '')
+			}
+			try {
+				this.backUrl = decodeURIComponent(String(options.back || ''))
+			} catch (e) {
+				this.backUrl = String(options.back || '')
 			}
 			if (this.cardId) this.checkCardOwned()
 			if (!this.characterId) {
@@ -401,8 +407,9 @@
 					return
 				}
 				const bg = this.bgImage ? '&bg=' + encodeURIComponent(this.bgImage) : ''
+				const back = this.backUrl ? '&back=' + encodeURIComponent(this.backUrl) : ''
 				uni.redirectTo({
-					url: '/pages/community/ai-chat?id=' + this.characterId + bg
+					url: '/pages/community/ai-chat?id=' + this.characterId + bg + back
 				})
 			},
 			openSetting() {
@@ -436,6 +443,10 @@
 				})
 			},
 			goBack() {
+				if (this.backUrl) {
+					uni.redirectTo({ url: this.backUrl })
+					return
+				}
 				const pages = getCurrentPages()
 				if (pages && pages.length > 1) {
 					uni.navigateBack({

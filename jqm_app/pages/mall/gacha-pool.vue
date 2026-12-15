@@ -65,7 +65,7 @@
 				} catch (e) { this.pools = [] }
 			},
 			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) },
-			openCard(card) { openGachaCard(card) }
+			openCard(card) { openGachaCard(card, '/pages/mall/gacha-pool') }
 		}
 	}
 </script>

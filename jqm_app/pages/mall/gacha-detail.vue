@@ -51,7 +51,13 @@
 				} catch (e) {}
 			},
 			onCarouselClick(index) {
-				openGachaCard(this.poolCards[index])
+				openGachaCard(this.poolCards[index], this.gachaBackUrl())
+			},
+			gachaBackUrl() {
+				const query = []
+				if (this.productId) query.push('id=' + encodeURIComponent(this.productId))
+				if (this.title) query.push('name=' + encodeURIComponent(this.title))
+				return '/pages/mall/gacha-detail' + (query.length ? '?' + query.join('&') : '')
 			},
 			async requestDraw(count) {
 				if (!useUserStore().isLogin) {
@@ -76,7 +82,7 @@
 			},
 			onCardClick(index) {
 				const card = this.lastDraw && this.lastDraw.cards ? this.lastDraw.cards[index] : null
-				openGachaCard(card)
+				openGachaCard(card, this.gachaBackUrl())
 			},
 			go(path) { uni.redirectTo({ url: path }) },
 			goBack() {

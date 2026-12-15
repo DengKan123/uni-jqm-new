@@ -40,7 +40,7 @@
 				try { this.records = await getGachaHistory() || [] } catch (e) { this.records = [] }
 			},
 			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) },
-			openCard(card) { openGachaCard(card) }
+			openCard(card) { openGachaCard(card, '/pages/mall/gacha-history') }
 		}
 	}
 </script>
