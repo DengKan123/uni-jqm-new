@@ -75,10 +75,10 @@
 
 	.gacha-back-hotspot {
 		position: fixed;
-		left: 16rpx;
-		top: calc(var(--status-bar-height, 0px) + 100rpx);
-		width: 96rpx;
-		height: 96rpx;
+		left: 3.5%;
+		top: 7.7%;
+		width: 8%;
+		height: 4.2%;
 		z-index: 200;
 	}
 
@@ -97,21 +97,21 @@
 	}
 
 	.hs-records {
-		top: 8.7%;
-		width: 31%;
-		height: 4.6%;
+		top: 6.2%;
+		width: 25%;
+		height: 3.2%;
 	}
 
 	.hs-bag {
-		top: 13%;
-		width: 31%;
-		height: 4.6%;
+		top: 10.1%;
+		width: 25%;
+		height: 3.2%;
 	}
 
 	.hs-rules {
-		top: 17.3%;
-		width: 31%;
-		height: 4.6%;
+		top: 13.9%;
+		width: 25%;
+		height: 3.2%;
 	}
 
 	.hs-pool-more {
