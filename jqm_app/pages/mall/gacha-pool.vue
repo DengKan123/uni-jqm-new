@@ -1,7 +1,5 @@
 <template>
-	<view class="page">
-		<view class="status-bar"></view>
-		<view class="nav"><view class="back" @click="goBack">‹</view><text class="title">卡池一览</text><view class="space"></view></view>
+	<gacha-sub-page title="卡池一览" subtitle="GACHA POOL" @back="goBack">
 		<view class="pool-card" v-if="pool">
 			<view class="pool-head"><text class="pool-name">{{ pool.name }}</text><text class="pool-tag">本期卡池</text></view>
 			<view class="rates">
@@ -31,12 +29,14 @@
 				</view>
 			</view>
 		</view>
-	</view>
+	</gacha-sub-page>
 </template>
 
 <script>
 	import { getGachaPool } from '@/api/gacha.js'
+	import GachaSubPage from '@/pages/component/GachaSubPage.vue'
 	export default {
+		components: { GachaSubPage },
 		data() { return { pool: null, allCards: [] } },
 		computed: {
 			upCards() { return (this.pool && this.pool.cards || []).filter(c => c.isUp) }
@@ -55,12 +55,6 @@
 </script>
 
 <style scoped>
-	.page { min-height: 100vh; background: #f5f5f7; padding: 0 24rpx 50rpx; box-sizing: border-box; }
-	.status-bar { height: var(--status-bar-height, 0px); }
-	.nav { height: 90rpx; display: flex; align-items: center; }
-	.back { width: 56rpx; font-size: 52rpx; color: #111; }
-	.title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 700; color: #111; }
-	.space { width: 56rpx; }
 	.pool-card, .section { background: #fff; border-radius: 22rpx; padding: 22rpx; margin-top: 20rpx; }
 	.pool-head { display: flex; align-items: center; justify-content: space-between; }
 	.pool-name { font-size: 26rpx; font-weight: 700; color: #111; }

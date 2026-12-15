@@ -1,7 +1,5 @@
 <template>
-	<view class="page">
-		<view class="status-bar"></view>
-		<view class="nav"><view class="back" @click="goBack">‹</view><text class="title">抽卡记录</text><view class="space"></view></view>
+	<gacha-sub-page title="抽卡记录" subtitle="GACHA HISTORY" @back="goBack">
 		<view class="tabs">
 			<view class="tab on">全部记录</view>
 			<view class="tab">本期卡池</view>
@@ -19,13 +17,15 @@
 				</view>
 			</view>
 		</view>
-	</view>
+	</gacha-sub-page>
 </template>
 
 <script>
 	import { getGachaHistory } from '@/api/gacha.js'
+	import GachaSubPage from '@/pages/component/GachaSubPage.vue'
 	import { useUserStore } from '@/store/user.js'
 	export default {
+		components: { GachaSubPage },
 		data() { return { records: [] } },
 		onShow() {
 			if (!useUserStore().isLogin) {
@@ -44,12 +44,6 @@
 </script>
 
 <style scoped>
-	.page { min-height: 100vh; background: #f5f5f7; padding: 0 24rpx 50rpx; box-sizing: border-box; }
-	.status-bar { height: var(--status-bar-height, 0px); }
-	.nav { height: 90rpx; display: flex; align-items: center; }
-	.back { width: 56rpx; font-size: 52rpx; color: #111; }
-	.title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 700; color: #111; }
-	.space { width: 56rpx; }
 	.tabs { display: flex; gap: 14rpx; margin-bottom: 20rpx; }
 	.tab { padding: 10rpx 22rpx; border-radius: 999rpx; background: #fff; font-size: 20rpx; color: #666; }
 	.tab.on { background: #111; color: #fff; }

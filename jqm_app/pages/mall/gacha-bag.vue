@@ -1,14 +1,12 @@
 <template>
-	<view class="page">
-		<view class="status-bar"></view>
-		<view class="nav"><view class="back" @click="goBack">‹</view><text class="title">我的背包</text><view class="space"></view></view>
+	<gacha-sub-page title="我的背包" subtitle="MY BACKPACK" @back="goBack">
 		<view class="fragment-bar">
-			<image class="frag-icon" src="/static/sc-mh-sb/coin.png" mode="aspectFit" />
+			<image class="frag-icon" src="/static/sc-mh-sb/gacha-fragment.png" mode="aspectFit" />
 			<view><text class="frag-label">卡牌碎片</text><text class="frag-num">{{ fragments }}</text></view>
 			<text class="frag-tip">重复卡牌会自动分解为碎片</text>
 		</view>
 		<view class="tabs">
-			<view v-for="tab in tabs" :key="tab.key" class="tab" :class="{ on: activeTab === tab.key }" @click="activeTab = tab.key">{{ tab.name }}</view>
+			<view v-for="tab in tabs" :key="tab.key" class="tab" :class="{ on: activeTab === tab.key }" @click="activeTab = tab.key">{{ tab.name }}<text v-if="cards.length">({{ tabCount(tab.key) }})</text></view>
 		</view>
 		<view v-if="filteredCards.length === 0" class="empty">还没有抽到卡牌</view>
 		<view v-else class="grid">
@@ -20,13 +18,15 @@
 				</view>
 			</view>
 		</view>
-	</view>
+	</gacha-sub-page>
 </template>
 
 <script>
 	import { getGachaBag } from '@/api/gacha.js'
+	import GachaSubPage from '@/pages/component/GachaSubPage.vue'
 	import { useUserStore } from '@/store/user.js'
 	export default {
+		components: { GachaSubPage },
 		data() {
 			return {
 				fragments: 0,
@@ -61,18 +61,16 @@
 					this.fragments = Number(res && res.fragments) || 0
 				} catch (e) {}
 			},
-			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) }
+			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) },
+			tabCount(key) {
+				if (key === 'all') return this.cards.length
+				return this.cards.filter(item => item.rarity === key).length
+			}
 		}
 	}
 </script>
 
 <style scoped>
-	.page { min-height: 100vh; background: #f5f5f7; padding: 0 24rpx 50rpx; box-sizing: border-box; }
-	.status-bar { height: var(--status-bar-height, 0px); }
-	.nav { height: 90rpx; display: flex; align-items: center; }
-	.back { width: 56rpx; font-size: 52rpx; color: #111; }
-	.title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 700; color: #111; }
-	.space { width: 56rpx; }
 	.fragment-bar { display: flex; align-items: center; padding: 22rpx; border-radius: 22rpx; background: #fff; }
 	.frag-icon { width: 50rpx; height: 50rpx; margin-right: 12rpx; }
 	.frag-label { display: block; font-size: 18rpx; color: #999; }
