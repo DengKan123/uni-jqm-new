@@ -3,12 +3,11 @@
 		<gacha-machine :request-draw="requestDraw" @draw="onDraw" />
 		<!-- 覆盖组件背景中的返回箭头，保持原页面视觉不变 -->
 		<view class="gacha-back-hotspot" @click="goBack"></view>
-		<view class="gacha-menu">
-			<view class="menu-item" @click="go('/pages/mall/gacha-history')">记录</view>
-			<view class="menu-item" @click="go('/pages/mall/gacha-bag')">背包</view>
-			<view class="menu-item" @click="go('/pages/mall/gacha-pool')">卡池</view>
-			<view class="menu-item" @click="go('/pages/mall/gacha-rules')">规则</view>
-		</view>
+		<!-- 设计图中的抽卡记录/我的背包/规则/查看更多使用透明热区，不再生成额外按钮 -->
+		<view class="gacha-hotspot hs-records" @click="go('/pages/mall/gacha-history')"></view>
+		<view class="gacha-hotspot hs-bag" @click="go('/pages/mall/gacha-bag')"></view>
+		<view class="gacha-hotspot hs-rules" @click="go('/pages/mall/gacha-rules')"></view>
+		<view class="gacha-hotspot hs-pool-more" @click="go('/pages/mall/gacha-pool')"></view>
 	</view>
 </template>
 
@@ -78,22 +77,33 @@
 		z-index: 200;
 	}
 
-	.gacha-menu {
+	.gacha-hotspot {
 		position: fixed;
-		right: 16rpx;
-		top: calc(var(--status-bar-height, 0px) + 150rpx);
+		right: 2.4%;
 		z-index: 210;
-		display: flex;
-		flex-direction: column;
-		gap: 12rpx;
 	}
 
-	.menu-item {
-		padding: 10rpx 16rpx;
-		border-radius: 999rpx;
-		background: rgba(255, 255, 255, .82);
-		color: #333;
-		font-size: 18rpx;
-		box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, .08);
+	.hs-records {
+		top: 7.2%;
+		width: 23%;
+		height: 4.4%;
+	}
+
+	.hs-bag {
+		top: 11.5%;
+		width: 23%;
+		height: 4.4%;
+	}
+
+	.hs-rules {
+		top: 15.8%;
+		width: 23%;
+		height: 4.4%;
+	}
+
+	.hs-pool-more {
+		top: 77.7%;
+		width: 21%;
+		height: 3.8%;
 	}
 </style>
