@@ -11,13 +11,14 @@
 			@draw="onDraw"
 			@flip-complete="onFlipComplete"
 			@card-click="onCardClick"
+			@carousel-click="onCarouselClick"
 		/>
 	</view>
 </template>
 
 <script>
 	import GachaMachine from '@/pages/component/GachaMachine.vue'
-	import { drawGacha } from '@/api/gacha.js'
+	import { drawGacha, getGachaPool } from '@/api/gacha.js'
 	import { openGachaCard } from '@/utils/gachaCard.js'
 	import { useUserStore } from '@/store/user.js'
 
@@ -27,7 +28,8 @@
 			return {
 				productId: '',
 				title: '神秘盲盒',
-				lastDraw: null
+				lastDraw: null,
+				poolCards: []
 			}
 		},
 		onLoad(options = {}) {
@@ -39,8 +41,18 @@
 					this.title = options.name
 				}
 			}
+			this.loadPool()
 		},
 		methods: {
+			async loadPool() {
+				try {
+					const res = await getGachaPool()
+					this.poolCards = (res && res.cards) || []
+				} catch (e) {}
+			},
+			onCarouselClick(index) {
+				openGachaCard(this.poolCards[index])
+			},
 			async requestDraw(count) {
 				if (!useUserStore().isLogin) {
 					uni.redirectTo({ url: '/pages/login/login' })

@@ -4,7 +4,7 @@
       <image class="page-art" :src="background" mode="widthFix" />
       <image class="chamber" :src="emptyMachine" mode="scaleToFill" />
       <view class="carousel">
-        <image v-for="(src,i) in carouselCards" :key="i" class="carousel-card" :src="src" mode="scaleToFill" :style="carouselStyle(i)" />
+        <image v-for="(src,i) in carouselCards" :key="i" class="carousel-card" :src="src" mode="scaleToFill" :style="carouselStyle(i)" @tap="$emit('carousel-click', i)" />
       </view>
       <view v-if="turning" class="dial" :style="dialStyle" />
       <view class="slot" id="gacha-slot" />
@@ -69,7 +69,7 @@ const BACK = '/static/gacha/card-back.png'
 const CARDS = ['/static/gacha/card-01.png', '/static/gacha/card-02.png', '/static/gacha/card-03.png', '/static/gacha/card-04.png', '/static/gacha/card-05.png', '/static/gacha/card-06.png', '/static/gacha/card-07.png', '/static/gacha/card-08.png', '/static/gacha/card-09.png', '/static/gacha/card-10.png']
 export default {
   name: 'GachaMachine',
-  emits: ['draw', 'flip-complete', 'card-click', 'records', 'bag', 'rules', 'pool', 'back'],
+  emits: ['draw', 'flip-complete', 'card-click', 'carousel-click', 'records', 'bag', 'rules', 'pool', 'back'],
   props: { requestDraw: { type: Function, default: null }, drawResult: { type: Object, default: null } },
   data() { return { background: BACKGROUND, emptyMachine: EMPTY_MACHINE, back: BACK, cards: CARDS, featured: 1, turning: false, overlay: false, stage: '', count: 1, selected: [], flipped: [], flying: [], showActions: false, flipDone: false, opening: 0, slotLeft: 0, slotWidth: 0, winWidth: 375, winHeight: 812, timers: [], carouselTimer: null } },
   computed: {
