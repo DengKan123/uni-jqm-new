@@ -17,16 +17,23 @@ export {
 	BASE_URL
 }
 
+const PUBLIC_AUTH_URLS = [
+	'/user/user_account/login',
+	'/user/user_account/captcha',
+	'/user/user_account/bind'
+]
+
 export function request(options) {
 	const userStore = useUserStore()
+	const isPublicAuth = PUBLIC_AUTH_URLS.some(path => String(options.url || '').startsWith(path))
 	return new Promise((resolve, reject) => {
 		uni.request({
 			url: BASE_URL + options.url,
 			method: options.method || 'POST',
 			header: {
 				'Content-Type': 'application/json',
-				// token 已是完整 "Bearer xxx" 格式，未登录时不携带
-				...(userStore.token ? {
+				// 登录/验证码接口不携带旧 token，避免旧会话导致登录 401
+				...(!isPublicAuth && userStore.token ? {
 					Authorization: userStore.token
 				} : {})
 			},
