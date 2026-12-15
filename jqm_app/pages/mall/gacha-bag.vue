@@ -10,7 +10,7 @@
 		</view>
 		<view v-if="filteredCards.length === 0" class="empty">还没有抽到卡牌</view>
 		<view v-else class="grid">
-			<view v-for="card in filteredCards" :key="card.id" class="card">
+			<view v-for="card in filteredCards" :key="card.id" class="card" @click="openCard(card)">
 				<image class="card-img" :src="card.image" mode="aspectFill" />
 				<view class="card-info">
 					<text class="card-name">{{ card.name }}</text>
@@ -23,6 +23,7 @@
 
 <script>
 	import { getGachaBag } from '@/api/gacha.js'
+	import { openGachaCard } from '@/utils/gachaCard.js'
 	import GachaSubPage from '@/pages/component/GachaSubPage.vue'
 	import { useUserStore } from '@/store/user.js'
 	export default {
@@ -62,6 +63,7 @@
 				} catch (e) {}
 			},
 			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) },
+			openCard(card) { openGachaCard(card) },
 			tabCount(key) {
 				if (key === 'all') return this.cards.length
 				return this.cards.filter(item => item.rarity === key).length

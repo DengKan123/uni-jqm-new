@@ -10,6 +10,7 @@
 			@back="goBack"
 			@draw="onDraw"
 			@flip-complete="onFlipComplete"
+			@card-click="onCardClick"
 		/>
 	</view>
 </template>
@@ -17,6 +18,7 @@
 <script>
 	import GachaMachine from '@/pages/component/GachaMachine.vue'
 	import { drawGacha } from '@/api/gacha.js'
+	import { openGachaCard } from '@/utils/gachaCard.js'
 	import { useUserStore } from '@/store/user.js'
 
 	export default {
@@ -59,6 +61,10 @@
 			},
 			onFlipComplete(result) {
 				console.log('gacha flip complete', result)
+			},
+			onCardClick(index) {
+				const card = this.lastDraw && this.lastDraw.cards ? this.lastDraw.cards[index] : null
+				openGachaCard(card)
 			},
 			go(path) { uni.redirectTo({ url: path }) },
 			goBack() {

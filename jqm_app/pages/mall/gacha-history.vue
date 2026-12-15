@@ -12,7 +12,7 @@
 					<text class="tag">{{ item.count === 1 ? '单抽' : '十连抽' }}</text>
 				</view>
 				<view class="thumbs">
-					<image v-for="(card, i) in item.cards.slice(0, 5)" :key="i" class="thumb" :src="card.image" mode="aspectFill" />
+					<image v-for="(card, i) in item.cards.slice(0, 5)" :key="i" class="thumb" :src="card.image" mode="aspectFill" @click="openCard(card)" />
 					<view v-if="item.cards.length > 5" class="more">+{{ item.cards.length - 5 }}</view>
 				</view>
 			</view>
@@ -22,6 +22,7 @@
 
 <script>
 	import { getGachaHistory } from '@/api/gacha.js'
+	import { openGachaCard } from '@/utils/gachaCard.js'
 	import GachaSubPage from '@/pages/component/GachaSubPage.vue'
 	import { useUserStore } from '@/store/user.js'
 	export default {
@@ -38,7 +39,8 @@
 			async load() {
 				try { this.records = await getGachaHistory() || [] } catch (e) { this.records = [] }
 			},
-			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) }
+			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) },
+			openCard(card) { openGachaCard(card) }
 		}
 	}
 </script>

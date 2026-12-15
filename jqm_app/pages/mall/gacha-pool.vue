@@ -20,7 +20,7 @@
 		<view class="section" v-if="upCards.length">
 			<text class="section-title">本期 UP 角色</text>
 			<view class="grid">
-				<view v-for="card in upCards" :key="card.id" class="card">
+				<view v-for="card in upCards" :key="card.id" class="card" @click="openCard(card)">
 					<image class="card-img" :src="card.image" mode="aspectFill" />
 					<text class="card-name">{{ card.name }}</text>
 					<text class="rarity" :class="card.rarity.toLowerCase()">{{ card.rarity }}</text>
@@ -30,7 +30,7 @@
 		<view class="section">
 			<text class="section-title">卡池内全部角色</text>
 			<view class="grid all">
-				<view v-for="card in allCards" :key="card.id" class="card small">
+				<view v-for="card in allCards" :key="card.id" class="card small" @click="openCard(card)">
 					<image class="card-img" :src="card.image" mode="aspectFill" />
 					<text class="card-name">{{ card.name }}</text>
 					<text class="rarity" :class="card.rarity.toLowerCase()">{{ card.rarity }}</text>
@@ -42,6 +42,7 @@
 
 <script>
 	import { getGachaPools } from '@/api/gacha.js'
+	import { openGachaCard } from '@/utils/gachaCard.js'
 	import GachaSubPage from '@/pages/component/GachaSubPage.vue'
 	export default {
 		components: { GachaSubPage },
@@ -63,7 +64,8 @@
 					this.pools = await getGachaPools() || []
 				} catch (e) { this.pools = [] }
 			},
-			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) }
+			goBack() { uni.redirectTo({ url: '/pages/mall/gacha-detail' }) },
+			openCard(card) { openGachaCard(card) }
 		}
 	}
 </script>
