@@ -45,6 +45,7 @@ const BACK = '/static/gacha/card-back.png'
 const CARDS = ['/static/gacha/card-01.png', '/static/gacha/card-02.png', '/static/gacha/card-03.png', '/static/gacha/card-04.png', '/static/gacha/card-05.png', '/static/gacha/card-06.png', '/static/gacha/card-07.png', '/static/gacha/card-08.png', '/static/gacha/card-09.png', '/static/gacha/card-10.png']
 export default {
   name: 'GachaMachine',
+  props: { requestDraw: { type: Function, default: null } },
   data() { return { background: BACKGROUND, emptyMachine: EMPTY_MACHINE, back: BACK, cards: CARDS, featured: 1, turning: false, overlay: false, stage: '', count: 1, selected: [], flipped: [], flying: [], showActions: false, opening: 0, slotLeft: 0, slotWidth: 0, winWidth: 375, winHeight: 812, timers: [], carouselTimer: null } },
   computed: {
     carouselCards() { return this.cards.slice(0,5) },
@@ -61,12 +62,25 @@ export default {
       const n=Math.abs(offset), spread=[0,80,136][n]*Math.sign(offset), scale=[1,.89,.76][n];
       return {zIndex:5-n,transform:'translate(-50%,-50%) translateX('+spread+'%) translateY('+(n*4)+'%) rotate('+(offset*10)+'deg) scale('+scale+')'}
     },
-    draw(n) {
+    async draw(n) {
       if(this.turning || (this.overlay && this.stage!=='results'))return;
       this.clearTimers();this.overlay=false;this.stage='';this.flying=[];this.showActions=false;this.count=n;
-      this.selected=Array.from({length:n},()=>Math.floor(Math.random()*this.cards.length));
-      this.flipped=this.selected.map(()=>false);this.turning=true;
-      // Report indexes to the host app; replace the random selection with API results for production.
+      this.turning=true;
+      let indexes = null;
+      if (typeof this.requestDraw === 'function') {
+        try {
+          const result = await this.requestDraw(n);
+          indexes = result && result.indexes;
+          if (!Array.isArray(indexes) || !indexes.length) throw new Error('抽卡结果为空');
+        } catch (e) {
+          this.turning = false;
+          return;
+        }
+      } else {
+        indexes = Array.from({length:n},()=>Math.floor(Math.random()*this.cards.length));
+      }
+      this.selected=indexes.map(i=>Math.max(0,Math.min(this.cards.length-1,Number(i)||0)));
+      this.flipped=this.selected.map(()=>false);
       this.$emit('draw', { count:n, indexes:this.selected.slice() });
       this.$nextTick(()=>{uni.createSelectorQuery().in(this).select('#gacha-slot').boundingClientRect(rect=>{
         if(!rect){this.turning=false;return}

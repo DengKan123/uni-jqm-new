@@ -39,7 +39,7 @@
 		<view class="agreement" @click="agreed = !agreed">
 			<view v-if="agreed" class="agree-check">✓</view>
 			<view v-else class="agree-circle"></view>
-			<text>充值即表示同意《闪币充值协议》</text>
+			<text @click.stop="openAgreement">充值即表示同意《闪币充值协议》</text>
 		</view>
 	</view>
 </template>
@@ -192,6 +192,7 @@
 				// #endif
 			},
 			goRecords() { uni.redirectTo({ url: '/pages/mall/coin-records' }) },
+			openAgreement() { uni.redirectTo({ url: '/pages/mall/coin-agreement' }) },
 			goFlows() { uni.redirectTo({ url: '/pages/mall/coin-flows' }) }
 		}
 	}
