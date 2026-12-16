@@ -9,7 +9,7 @@
  */
 const BASE_URL_MAP = {
 	development: 'http://192.168.1.86:6600',
-	production: 'http://47.109.188.152:6600'
+	production: 'https://rikalm.com/api'
 }
 
 export const BASE_URL = BASE_URL_MAP[process.env.NODE_ENV] || BASE_URL_MAP.development

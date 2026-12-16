@@ -177,7 +177,7 @@ export function getPayChannels() {
 	return request({
 		url: '/pay/channels',
 		method: 'GET'
-	})
+	}).then(list => (list || []).filter(channel => channel && channel.key !== 'direct' && channel.code !== 4))
 }
 
 /**

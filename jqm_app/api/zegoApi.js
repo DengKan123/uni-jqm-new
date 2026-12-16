@@ -1,15 +1,22 @@
 import {
 	BASE_URL
 } from '@/utils/request.js'
+
+function authHeader() {
+	const token = uni.getStorageSync('token')
+	if (!token) return {}
+	return {
+		Authorization: String(token).startsWith('Bearer ') ? String(token) : 'Bearer ' + token
+	}
+}
+
 // 1. 获取zego RTC token
 export function getZegoToken(userId, roomId) {
 	return new Promise((resolve, reject) => {
 		uni.request({
 			url: `${BASE_URL}/ai/test/zego-token`,
 			method: "GET",
-			header: {
-				"Content-Type": "application/json"
-			},
+			header: Object.assign({ "Content-Type": "application/json" }, authHeader()),
 			data: {
 				userId,
 				roomId
@@ -40,9 +47,7 @@ export function startDigitalHuman(params) {
 		uni.request({
 			url: `${BASE_URL}/ai/test/start-digital-human`,
 			method: "POST",
-			header: {
-				"Content-Type": "application/json"
-			},
+			header: Object.assign({ "Content-Type": "application/json" }, authHeader()),
 			data: sendBody,
 			success: res => {
 				if (res.statusCode === 200) resolve(res.data)
@@ -58,9 +63,7 @@ export function startLiveDigitalHuman(roomId) {
 		uni.request({
 			url: `${BASE_URL}/ai/test/start-live-digital-human`,
 			method: "POST",
-			header: {
-				"Content-Type": "application/json"
-			},
+			header: Object.assign({ "Content-Type": "application/json" }, authHeader()),
 			data: {
 				roomId
 			},
@@ -78,9 +81,7 @@ export function sendAgentTts(instanceId, text) {
 		uni.request({
 			url: `${BASE_URL}/ai/test/send-agent-instance-tts`,
 			method: "POST",
-			header: {
-				"Content-Type": "application/json"
-			},
+			header: Object.assign({ "Content-Type": "application/json" }, authHeader()),
 			data: {
 				agentInstanceId: instanceId,
 				text: text
@@ -99,9 +100,7 @@ export function stopAgent(instanceId) {
 		uni.request({
 			url: `${BASE_URL}/ai/test/stop`,
 			method: "POST",
-			header: {
-				"Content-Type": "application/json"
-			},
+			header: Object.assign({ "Content-Type": "application/json" }, authHeader()),
 			data: {
 				agentInstanceId: instanceId
 			},
@@ -121,9 +120,7 @@ export function getZimToken(userId, userName) {
 		uni.request({
 			url: `${BASE_URL}/ai/test/zim-token`,
 			method: "GET",
-			header: {
-				"Content-Type": "application/json"
-			},
+			header: Object.assign({ "Content-Type": "application/json" }, authHeader()),
 			data: {
 				userId,
 				userName
