@@ -203,6 +203,7 @@
 	} from '@/common/voice-record.js'
 	import {
 		ensureZimLogin,
+		ensureZimLoginAs,
 		onZimMessage,
 		sendZimText,
 		queryZimHistory,
@@ -220,6 +221,13 @@
 	// 本地打字机节奏：与服务端原分片流式节奏一致（每 180ms 显示 16 字），AI 回复现在单条推送、由前端本地播放
 	const TYPE_TICK_MS = 180
 	const TYPE_CHARS_PER_TICK = 16
+
+	// 本地缓存必须带当前登录用户 ID，否则切换账号后会读到上一个用户的聊天记录
+	function chatCacheKey(botId) {
+		const info = uni.getStorageSync('userInfo') || {}
+		const uid = info.id != null ? info.id : (getZimUser() && getZimUser().userID) || 'guest'
+		return 'ai_chat_hist_' + uid + '_' + botId
+	}
 
 	/**
 	 * AI 对话页
@@ -401,7 +409,11 @@
 			initZimChat() {
 				if (!this.zimBotId) return
 				this.zimOffMessage = onZimMessage(msg => this.onZimMessage(msg))
-				ensureZimLogin().then(() => {
+				const info = uni.getStorageSync('userInfo') || {}
+				const loginPromise = info.id != null
+					? ensureZimLoginAs(String(info.id), info.nickname, info.avatar)
+					: ensureZimLogin()
+				loginPromise.then(() => {
 					this.zimReady = true
 					this.loadHistory()
 				}).catch(err => {
@@ -412,7 +424,9 @@
 			/* ---------------- 历史消息（与普通聊天页一致，走 ZIM 会话） ---------------- */
 			loadCachedMsgs() {
 				try {
-					const cache = uni.getStorageSync('ai_chat_hist_' + this.zimBotId)
+					// 清理旧版本不带用户 ID 的共享缓存，防止历史账号记录残留
+					uni.removeStorageSync('ai_chat_hist_' + this.zimBotId)
+					const cache = uni.getStorageSync(chatCacheKey(this.zimBotId))
 					if (cache && Array.isArray(cache.list) && cache.list.length) {
 						this.messages = cache.list
 						this.historyDone = !!cache.historyDone
@@ -422,7 +436,7 @@
 			},
 			saveCachedMsgs() {
 				try {
-					uni.setStorageSync('ai_chat_hist_' + this.zimBotId, {
+					uni.setStorageSync(chatCacheKey(this.zimBotId), {
 						list: this.messages.slice(-CACHE_MAX),
 						oldestLocalId: this._oldestLocalId || '',
 						historyDone: !!this.historyDone

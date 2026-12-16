@@ -2,7 +2,8 @@ import {
 	defineStore
 } from 'pinia'
 import {
-	setZimUser
+	setZimUser,
+	logoutZim
 } from '@/common/zim.js'
 
 const TOKEN_KEY = 'token'
@@ -25,12 +26,17 @@ export const useUserStore = defineStore('user', {
 		 */
 		setUser(userInfo) {
 			if (!userInfo) return
+			const previousId = this.userInfo && this.userInfo.id != null ? String(this.userInfo.id) : ''
 			this.userInfo = userInfo
 			if (userInfo.token) this.token = userInfo.token
 			uni.setStorageSync(USER_KEY, userInfo)
 			if (this.token) uni.setStorageSync(TOKEN_KEY, this.token)
 			// ZIM 身份使用真实用户ID，服务端互动通知按 userId 定向推送
 			if (userInfo.id != null) {
+				// 切换登录账号时销毁上一个用户的即构会话，避免历史消息串线
+				if (previousId && previousId !== String(userInfo.id)) {
+					logoutZim()
+				}
 				setZimUser(userInfo.id, userInfo.nickname, userInfo.avatar)
 			}
 		},
@@ -39,6 +45,7 @@ export const useUserStore = defineStore('user', {
 			this.userInfo = null
 			uni.removeStorageSync(TOKEN_KEY)
 			uni.removeStorageSync(USER_KEY)
+			logoutZim()
 		}
 	}
 })

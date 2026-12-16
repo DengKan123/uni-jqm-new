@@ -288,6 +288,12 @@ async function refreshToken() {
  * 登录（幂等）。失败会抛出异常，并把状态置为 local，页面据此走本地模式。
  */
 export function ensureZimLogin() {
+	const desiredUser = getZimUser()
+	const desiredId = String(desiredUser.userID)
+	// 当前 SDK 仍登录着上一个账号时，先销毁旧会话，避免把上一个用户的聊天历史带过来
+	if (zim && me && String(me.userID) !== desiredId) {
+		logoutZim()
+	}
 	if (status === 'connected' && zim) return Promise.resolve(me)
 	if (loginTask) return loginTask
 
@@ -378,10 +384,12 @@ export function logoutZim() {
 export async function ensureZimLoginAs(userID, userName, userAvatarUrl) {
 	const target = String(userID)
 	const current = getZimUser()
-	if (status === 'connected' && current && current.userID === target) {
+	const connectedAsTarget = status === 'connected' && zim && me
+		&& String(me.userID) === target && current && String(current.userID) === target
+	if (connectedAsTarget) {
 		return me
 	}
-	if (status !== 'idle' || zim) {
+	if (status !== 'idle' || zim || loginTask) {
 		logoutZim()
 	}
 	setZimUser(target, userName, userAvatarUrl)
