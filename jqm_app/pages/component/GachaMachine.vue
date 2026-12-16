@@ -63,7 +63,7 @@
   </view>
 </template>
 <script>
-const BACKGROUND = '/static/gacha/background-clean.png'
+const BACKGROUND = '/static/gacha/background-clean.webp'
 const EMPTY_MACHINE = '/static/gacha/empty-machine.png'
 const BACK = '/static/gacha/card-back.png'
 const CARDS = ['/static/gacha/card-01.png', '/static/gacha/card-02.png', '/static/gacha/card-03.png', '/static/gacha/card-04.png', '/static/gacha/card-05.png', '/static/gacha/card-06.png', '/static/gacha/card-07.png', '/static/gacha/card-08.png', '/static/gacha/card-09.png', '/static/gacha/card-10.png']
