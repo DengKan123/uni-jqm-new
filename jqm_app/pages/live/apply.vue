@@ -39,13 +39,13 @@
 
 		<view class="section-head">
 			<text class="section-title">擅长领域</text>
-			<text class="section-tip">可选 · 已选 {{ draft.tags.length }}/6</text>
+			<text class="section-tip">可选 · 已选 {{ selectedTags.length }}/6</text>
 		</view>
 		<view class="tag-grid">
-			<view v-for="tag in tags" :key="tag" class="tag" :class="{ on: draft.tags.includes(tag) }" @click="toggleTag(tag)">
+			<view v-for="tag in tags" :key="tag" class="tag" :class="{ on: selectedTags.includes(tag) }" @click="toggleTag(tag)">
 				<image class="tag-icon" :src="tagImages[tag]" mode="aspectFit" />
 				<text class="tag-name">{{ tag }}</text>
-				<image v-if="draft.tags.includes(tag)" class="tag-check" src="/static/zb-about/check-circle.png" mode="aspectFit" />
+				<image v-if="selectedTags.includes(tag)" class="tag-check" src="/static/zb-about/check-circle.png" mode="aspectFit" />
 			</view>
 		</view>
 
@@ -105,13 +105,21 @@
 			}
 		},
 		computed: {
+			selectedTags() {
+				const current = Array.isArray(this.draft.tags) ? this.draft.tags : []
+				const valid = current.filter((tag, index) => HOST_TAGS.includes(tag) && current.indexOf(tag) === index)
+				return valid.slice(0, 6)
+			},
 			realnameDone() {
 				return !!(this.draft.realName && this.draft.idCard && this.draft.idCardFront && this.draft.idCardBack)
 			}
 		},
 		onLoad() { this.load() },
 		onShow() {
-			if (this.loaded) this.draft = loadDraft(this.host)
+			if (this.loaded) {
+				this.draft = loadDraft(this.host)
+				this.draft.tags = this.selectedTags
+			}
 		},
 		methods: {
 			async load() {
@@ -127,6 +135,7 @@
 				} catch (e) {}
 				const account = useUserStore().userInfo || {}
 				this.draft = loadDraft(this.host, account.nickname || '', account.avatar || '')
+				this.draft.tags = this.selectedTags
 				// 账号昵称/头像始终优先，避免旧申请草稿覆盖个人中心修改
 				this.draft.name = account.nickname || this.draft.name
 				this.draft.avatar = account.avatar || this.draft.avatar
@@ -134,13 +143,15 @@
 				this.loaded = true
 			},
 			toggleTag(tag) {
-				const idx = this.draft.tags.indexOf(tag)
-				if (idx >= 0) this.draft.tags.splice(idx, 1)
+				const tags = [...this.selectedTags]
+				const idx = tags.indexOf(tag)
+				if (idx >= 0) tags.splice(idx, 1)
 				else {
-					if (this.draft.tags.length >= 6) return uni.showToast({ title: '最多选择6项', icon: 'none' })
-					this.draft.tags.push(tag)
+					if (tags.length >= 6) return uni.showToast({ title: '最多选择6项', icon: 'none' })
+					tags.push(tag)
 				}
-				saveDraft({ tags: this.draft.tags })
+				this.draft.tags = tags
+				saveDraft({ tags })
 			},
 			async pickAvatar() {
 				const res = await new Promise(resolve => uni.chooseImage({ count: 1, success: resolve, fail: () => resolve(null) }))
