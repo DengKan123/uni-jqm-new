@@ -177,27 +177,6 @@
 	}
 	const FEED_CACHE_PREFIX = 'community_feed_cache_v4_'
 
-	const AI_RECORD = {
-		id: 'ai_record_1',
-		type: 'ai',
-		title: '你好，我是张三。',
-		cover: '/static/community/thumb_cover_ai.jpg',
-		author: {
-			id: 1,
-			name: '张三',
-			avatar: '/static/role/role1.png'
-		},
-		stats: { likes: 0, collects: 0, comments: 0, shares: 0 },
-		liked: false,
-		collected: false,
-		watermark: '内容由 AI 生成',
-		createdAt: '今天',
-		characterId: 1,
-		content: '你好，我是张三，点击进入和我聊天。'
-	}
-
-	const FEED_CACHE_PREFIX = 'community_feed_cache_v4_'
-
 	// 页面配置(Banner/功能按钮)本地缓存key：优先展示缓存，接口比对有变化才更新
 	const PAGE_CONFIG_CACHE_KEY = 'community_page_config_cache_v1'
 
