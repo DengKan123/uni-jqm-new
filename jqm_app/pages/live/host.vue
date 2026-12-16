@@ -29,6 +29,14 @@
 				</view>
 			</view>
 
+			<view class="wallet-entry" @click="goWallet">
+				<view class="wallet-entry-copy">
+					<text class="wallet-entry-title">主播钱包</text>
+					<text class="wallet-entry-desc">收益统计 · 提现 · 收款账户</text>
+				</view>
+				<text class="wallet-entry-arrow">›</text>
+			</view>
+
 			<view class="panel">
 				<text class="panel-title">连线设置</text>
 				<view class="setting-row">
@@ -309,6 +317,9 @@
 					uni.showToast({ title: e.message || '跳过失败', icon: 'none' })
 				}
 			},
+			goWallet() {
+				uni.navigateTo({ url: '/pages/live/wallet' })
+			},
 			goBack() {
 				uni.navigateBack()
 			},
@@ -347,6 +358,11 @@
 	.live-tag { font-size: 20rpx; color: #999; }
 	.live-tag.on { color: #27ae60; }
 	.apply, .host-card, .panel { margin-top: 22rpx; background: #fff; border-radius: 24rpx; padding: 24rpx; }
+	.wallet-entry { margin-top: 22rpx; background: #111; border-radius: 24rpx; padding: 24rpx; display: flex; align-items: center; }
+	.wallet-entry-copy { flex: 1; display: flex; flex-direction: column; }
+	.wallet-entry-title { font-size: 25rpx; font-weight: 700; color: #fff; }
+	.wallet-entry-desc { margin-top: 6rpx; font-size: 19rpx; color: #aaa; }
+	.wallet-entry-arrow { font-size: 36rpx; color: #fff; }
 	.apply-title { font-size: 32rpx; font-weight: 700; color: #111; display: block; }
 	.apply-sub { margin-top: 8rpx; font-size: 21rpx; color: #999; display: block; margin-bottom: 20rpx; }
 	.field { height: 84rpx; background: #f6f6f8; border-radius: 16rpx; padding: 0 20rpx; margin-top: 14rpx; font-size: 23rpx; }

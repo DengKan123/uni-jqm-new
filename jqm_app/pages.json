@@ -537,6 +537,54 @@
 			}
 		},
 		{
+			"path": "pages/live/wallet",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
+			"path": "pages/live/wallet-rules",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
+			"path": "pages/live/wallet-stats",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
+			"path": "pages/live/wallet-records",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
+			"path": "pages/live/wallet-accounts",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
+			"path": "pages/live/wallet-account-add",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"backgroundColor": "#f7f7f7"
+			}
+		},
+		{
 			"path": "pages/live/host-room",
 			"style": {
 				"navigationBarTitleText": "",
