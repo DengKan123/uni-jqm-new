@@ -16,6 +16,11 @@
 					<text class="pill-name">{{ character.name }}</text>
 					<text class="pill-role">{{ character.role }}</text>
 				</view>
+				<view v-if="isPersonalCharacter" class="pill-creator" hover-class="pill-creator-hover"
+					@click.stop="openCreator">
+					<image class="pill-creator-avatar" :src="creatorAvatar" mode="aspectFill"></image>
+					<text class="pill-creator-name">{{ creatorName }}</text>
+				</view>
 			</view>
 			<view v-if="character" class="nav-actions">
 				<view class="nav-action" hover-class="hover-dim" @click="onSearch">
@@ -252,6 +257,14 @@
 			},
 			creatorName() {
 				return (this.character && this.character.creator && this.character.creator.name) || '官方'
+			},
+			isPersonalCharacter() {
+				const creator = this.character && this.character.creator
+				return !!(this.character && this.character.personal && creator && creator.id)
+			},
+			creatorAvatar() {
+				const creator = this.character && this.character.creator
+				return (creator && creator.avatar) || '/static/icon/avatar.png'
 			},
 			settingText() {
 				if (!this.character) return ''
@@ -707,6 +720,12 @@
 			openProfile() {
 				this.profileVisible = true
 			},
+			openCreator() {
+				if (!this.isPersonalCharacter) return
+				uni.navigateTo({
+					url: '/pages/community/author-home?id=' + this.character.creator.id
+				})
+			},
 			closeProfile() {
 				this.profileVisible = false
 			},
@@ -885,6 +904,37 @@
 		margin-top: 4rpx;
 		font-size: 18rpx;
 		color: rgba(255, 255, 255, 0.55);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.pill-creator {
+		flex-shrink: 0;
+		max-width: 190rpx;
+		display: flex;
+		align-items: center;
+		margin-left: 10rpx;
+		padding-left: 14rpx;
+		border-left: 1rpx solid rgba(255, 255, 255, 0.2);
+	}
+
+	.pill-creator-hover {
+		opacity: 0.7;
+	}
+
+	.pill-creator-avatar {
+		flex-shrink: 0;
+		width: 36rpx;
+		height: 36rpx;
+		border-radius: 50%;
+		margin-right: 8rpx;
+		background: rgba(255, 255, 255, 0.2);
+	}
+
+	.pill-creator-name {
+		font-size: 19rpx;
+		color: rgba(255, 255, 255, 0.8);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;

@@ -39,7 +39,10 @@
 					<image class="info-icon" src="/static/community/icon_author.png" mode="aspectFit"></image>
 					<text class="info-label">原创作者</text>
 					<view class="info-divider"></view>
-					<text class="info-value creator" @click="onCreatorTap">{{ creatorName }}</text>
+					<view class="info-value creator" @click="onCreatorTap">
+						<image class="creator-avatar" :src="creatorAvatar" mode="aspectFill"></image>
+						<text class="creator-name">{{ creatorName }}</text>
+					</view>
 				</view>
 
 				<view class="info-row">
@@ -131,6 +134,10 @@
 			},
 			creatorName() {
 				return (this.character && this.character.creator && this.character.creator.name) || '官方'
+			},
+			creatorAvatar() {
+				const creator = this.character && this.character.creator
+				return (creator && creator.avatar) || '/static/icon/avatar.png'
 			},
 			settingText() {
 				if (!this.character) return ''
@@ -448,9 +455,10 @@
 				}
 			},
 			onCreatorTap() {
-				uni.showToast({
-					title: '作者主页开发中',
-					icon: 'none'
+				const creator = this.character && this.character.creator
+				if (!creator || !creator.id) return
+				uni.navigateTo({
+					url: '/pages/community/author-home?id=' + creator.id
 				})
 			},
 			onMore() {
@@ -683,6 +691,21 @@
 
 	.creator {
 		color: #ffffff;
+		display: flex;
+		align-items: center;
+	}
+
+	.creator-avatar {
+		flex-shrink: 0;
+		width: 44rpx;
+		height: 44rpx;
+		border-radius: 50%;
+		margin-right: 12rpx;
+		background: rgba(255, 255, 255, 0.15);
+	}
+
+	.creator-name {
+		min-width: 0;
 	}
 
 	.clamp-4 {
