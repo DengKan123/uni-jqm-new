@@ -11,7 +11,7 @@
 			<view class="hero">
 				<text class="hero-tag">AI CHARACTER STUDIO</text>
 				<text class="hero-title">{{ editingId ? '修改你的 AI 角色' : '捏一个只属于你的 AI 角色' }}</text>
-				<text class="hero-desc">生成 2D 角色形象，设定性格、开场白和声音。创作完成后会先保存为草稿，可在“我的作品”中继续修改、发布、隐藏或删除。</text>
+				<text class="hero-desc">可保存草稿继续修改，也可直接发布。草稿不能聊天或分享；发布后才能聊天和分享到社区，发布后不可修改。</text>
 			</view>
 
 			<view class="card">
@@ -73,10 +73,13 @@
 					</view>
 				</view>
 
-				<view class="primary" :class="{ disabled: creating || !canCreate }" @click="saveCharacter">
-					<text>{{ creating ? '保存中…' : (editingId ? '保存草稿' : '保存为草稿') }}</text>
+				<view class="primary" :class="{ disabled: creating || !canCreate }" @click="saveCharacter(true)">
+					<text>{{ creating && saveIntent === 'publish' ? '发布中…' : '发布' }}</text>
 				</view>
-				<text v-if="editingId" class="edit-notice">保存后作品会进入草稿状态，可在下方“我的作品”中继续修改或发布</text>
+				<view class="secondary" :class="{ disabled: creating || !canCreate }" @click="saveCharacter(false)">
+					<text>{{ creating && saveIntent === 'draft' ? '保存中…' : '保存草稿' }}</text>
+				</view>
+				<text class="edit-notice">草稿仅自己可见，可继续修改；发布后才能聊天和分享到社区，发布后不可修改</text>
 				<view v-if="editingId" class="cancel-edit" @click="cancelEdit">
 					<text>取消编辑，新建作品</text>
 				</view>
@@ -96,7 +99,7 @@
 			<view v-else class="works-grid">
 				<view v-for="item in works" :key="item.characterId || item.id" class="works-cell">
 					<ai-work-card :item="item" @open="openCharacter" @chat="chatCharacter" @edit="editWork"
-						@publish="publishWork" @hide="hideWork" @delete="deleteWork" />
+						@publish="publishWork" @share="shareWork" @hide="hideWork" @delete="deleteWork" />
 				</view>
 			</view>
 		</view>
@@ -109,9 +112,10 @@
 		createAiCharacter,
 		updateAiCharacter,
 		publishAiCharacter,
+		shareAiCharacter,
 		hideAiCharacter,
 		deleteAiCharacter,
-		getAiCharacter,
+		getMyAiWorkDetail,
 		getMyAiWorks
 	} from '@/api/community.js'
 	import {
@@ -160,6 +164,7 @@
 					imageUrl: ''
 				},
 				editingId: '',
+				saveIntent: '',
 				generating: false,
 				creating: false,
 				worksLoading: false,
@@ -239,43 +244,72 @@
 					background: this.form.background.trim()
 				}
 			},
-			async saveCharacter() {
+			async saveCharacter(publishAfter = false) {
 				if (this.creating) return
 				if (!this.form.name.trim()) return uni.showToast({ title: '请填写角色名称', icon: 'none' })
 				if (!this.form.persona.trim()) return uni.showToast({ title: '请填写性格 / 人设', icon: 'none' })
 				if (!this.form.imageUrl) return uni.showToast({ title: '请先生成角色形象', icon: 'none' })
+				const wasEditing = !!this.editingId
 				this.creating = true
+				this.saveIntent = publishAfter ? 'publish' : 'draft'
+				let savedId = this.editingId
 				try {
 					if (this.editingId) {
 						await updateAiCharacter({
 							id: this.editingId,
 							...this.formPayload()
 						})
-						uni.showToast({ title: '草稿已保存', icon: 'none' })
 					} else {
-						await createAiCharacter(this.formPayload())
+						const created = await createAiCharacter(this.formPayload())
+						savedId = created && created.id
+						if (!savedId) throw new Error('作品保存失败，未获取到作品ID')
+						this.editingId = String(savedId)
+					}
+					if (publishAfter) {
+						await publishAiCharacter({ id: savedId })
 						uni.showToast({
-							title: '已保存到我的作品，当前为草稿',
+							title: '作品已发布，可在我的作品中分享到社区',
+							icon: 'none',
+							duration: 2400
+						})
+						this.editingId = ''
+						this.resetForm()
+					} else {
+						uni.showToast({
+							title: wasEditing ? '草稿已保存' : '已保存到我的作品，当前为草稿',
 							icon: 'none',
 							duration: 2200
 						})
-						this.resetForm()
+						if (!wasEditing) {
+							this.editingId = ''
+							this.resetForm()
+						}
 					}
 					await this.loadWorks()
 				} catch (e) {
-					uni.showToast({ title: (e && e.message) || '保存失败', icon: 'none' })
+					if (savedId) this.editingId = String(savedId)
+					uni.showToast({
+						title: (e && e.message) || (publishAfter ? '发布失败' : '保存失败'),
+						icon: 'none'
+					})
+					await this.loadWorks()
 				} finally {
 					this.creating = false
+					this.saveIntent = ''
 				}
 			},
 			async loadWorkForEdit(id) {
 				if (!id) return
 				try {
-					const character = await getAiCharacter({ id })
+					const character = await getMyAiWorkDetail({ id })
 					const currentUser = useUserStore().userInfo || {}
 					if (!character || !character.creator ||
 						String(character.creator.id) !== String(currentUser.id)) {
 						uni.showToast({ title: '只能编辑自己的作品', icon: 'none' })
+						return
+					}
+					if (character.workStatus !== 'draft') {
+						uni.showToast({ title: '作品发布后不可修改', icon: 'none' })
 						return
 					}
 					const voice = this.voices.find(item => item.value === character.voiceId) ||
@@ -339,12 +373,28 @@
 			async publishWork(item) {
 				const id = this.workId(item)
 				if (!id) return
+				// 正在编辑这份草稿时按当前表单内容发布，避免丢失未保存的修改
+				if (String(this.editingId) === String(id)) {
+					await this.saveCharacter(true)
+					return
+				}
 				try {
 					await publishAiCharacter({ id })
-					uni.showToast({ title: '已发布到社区', icon: 'none' })
+					uni.showToast({ title: '作品已发布，可去聊天或分享到社区', icon: 'none' })
 					await this.loadWorks()
 				} catch (e) {
 					uni.showToast({ title: (e && e.message) || '发布失败', icon: 'none' })
+				}
+			},
+			async shareWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				try {
+					await shareAiCharacter({ id })
+					uni.showToast({ title: '已分享到社区', icon: 'none' })
+					await this.loadWorks()
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '分享失败', icon: 'none' })
 				}
 			},
 			async hideWork(item) {
@@ -352,7 +402,7 @@
 				if (!id) return
 				try {
 					await hideAiCharacter({ id })
-					uni.showToast({ title: '作品已隐藏', icon: 'none' })
+					uni.showToast({ title: '已从社区隐藏', icon: 'none' })
 					await this.loadWorks()
 				} catch (e) {
 					uni.showToast({ title: (e && e.message) || '隐藏失败', icon: 'none' })
@@ -363,7 +413,7 @@
 				if (!id) return
 				uni.showModal({
 					title: '删除作品',
-					content: '删除后作品会从我的作品和社区中移除，确定删除吗？',
+					content: '删除后作品和对应社区帖子会一并删除，确定删除吗？',
 					confirmText: '删除',
 					success: async res => {
 						if (!res.confirm) return
@@ -415,11 +465,12 @@
 	.voice-check { width: 30rpx; height: 30rpx; border-radius: 50%; border: 2rpx solid #d5d5dc; display: flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 18rpx; color: #fff; }
 	.voice-check.checked { border-color: #111; background: #111; }
 	.generate-btn { margin-top: 26rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26rpx; font-weight: 700; }
-	.generate-btn.disabled, .primary.disabled { opacity: .55; }
+	.generate-btn.disabled, .primary.disabled, .secondary.disabled { opacity: .55; }
 	.preview-wrap { margin-top: 24rpx; padding: 16rpx; border-radius: 22rpx; background: #f6f6f8; display: flex; flex-direction: column; align-items: center; }
 	.preview-img { width: 420rpx; height: 520rpx; border-radius: 18rpx; background: #e8e8ee; }
 	.preview-tip { margin-top: 14rpx; font-size: 20rpx; color: #8a8a92; }
 	.primary { margin-top: 24rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 27rpx; font-weight: 700; }
+	.secondary { margin-top: 18rpx; height: 84rpx; border-radius: 999rpx; border: 2rpx solid #d9d9df; background: #fff; color: #333; display: flex; align-items: center; justify-content: center; font-size: 25rpx; font-weight: 600; }
 	.edit-notice { display: block; margin-top: 16rpx; font-size: 21rpx; line-height: 1.6; color: #8a8a92; text-align: center; }
 	.cancel-edit { margin-top: 18rpx; height: 72rpx; border-radius: 999rpx; border: 2rpx solid #e3e3e9; display: flex; align-items: center; justify-content: center; font-size: 23rpx; color: #666; }
 	.works-head { margin-top: 30rpx; display: flex; align-items: center; justify-content: space-between; }

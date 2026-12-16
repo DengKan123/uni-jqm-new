@@ -567,16 +567,22 @@ export function updateAiCharacter(params = {}) {
 	})
 }
 
-/** AI角色创作：发布作品到社区 */
-export function publishAiCharacter(params = {}) {
+/** AI角色创作：读取自己的作品详情（用于编辑草稿） */
+export function getMyAiWorkDetail(params = {}) {
 	return request({
-		url: '/community/ai/' + params.id + '/share',
-		method: 'POST',
-		data: { caption: params.caption }
+		url: '/community/ai/characters/' + params.id
 	})
 }
 
-/** AI角色创作：隐藏作品 */
+/** AI角色创作：发布作品（发布后可聊天，不可再修改） */
+export function publishAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/' + params.id + '/publish',
+		method: 'POST'
+	})
+}
+
+/** AI角色创作：从社区隐藏已分享的帖子 */
 export function hideAiCharacter(params = {}) {
 	return request({
 		url: '/community/ai/' + params.id + '/hide',

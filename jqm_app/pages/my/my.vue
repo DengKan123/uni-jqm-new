@@ -64,7 +64,7 @@
 				<view v-else-if="tabIndex === 1" class="works-grid">
 					<view v-for="item in list" :key="item.characterId || item.id" class="works-cell">
 						<ai-work-card :item="item" @open="openWork" @chat="chatWork" @edit="editWork"
-							@publish="publishWork" @hide="hideWork" @delete="deleteWork" />
+							@publish="publishWork" @share="shareWork" @hide="hideWork" @delete="deleteWork" />
 					</view>
 				</view>
 				<view v-else class="card-list">
@@ -98,6 +98,7 @@
 		getMyAiWorks,
 		getMyCollections,
 		publishAiCharacter,
+		shareAiCharacter,
 		hideAiCharacter,
 		deleteAiCharacter
 	} from '@/api/community.js'
@@ -307,10 +308,21 @@
 				if (!id) return
 				try {
 					await publishAiCharacter({ id })
-					uni.showToast({ title: '已发布到社区', icon: 'none' })
+					uni.showToast({ title: '作品已发布，可去聊天或分享到社区', icon: 'none' })
 					await this.loadTab()
 				} catch (e) {
 					uni.showToast({ title: (e && e.message) || '发布失败', icon: 'none' })
+				}
+			},
+			async shareWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				try {
+					await shareAiCharacter({ id })
+					uni.showToast({ title: '已分享到社区', icon: 'none' })
+					await this.loadTab()
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '分享失败', icon: 'none' })
 				}
 			},
 			async hideWork(item) {
@@ -318,7 +330,7 @@
 				if (!id) return
 				try {
 					await hideAiCharacter({ id })
-					uni.showToast({ title: '作品已隐藏', icon: 'none' })
+					uni.showToast({ title: '已从社区隐藏', icon: 'none' })
 					await this.loadTab()
 				} catch (e) {
 					uni.showToast({ title: (e && e.message) || '隐藏失败', icon: 'none' })
@@ -329,7 +341,7 @@
 				if (!id) return
 				uni.showModal({
 					title: '删除作品',
-					content: '删除后作品会从我的作品和社区中移除，确定删除吗？',
+					content: '删除后作品和对应社区帖子会一并删除，确定删除吗？',
 					confirmText: '删除',
 					success: async res => {
 						if (!res.confirm) return
