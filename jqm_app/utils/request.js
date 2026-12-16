@@ -15,6 +15,8 @@ export {
 	BASE_URL
 }
 
+let redirectingLogin = false
+
 const PUBLIC_AUTH_URLS = [
 	'/user/user_account/login',
 	'/user/user_account/captcha',

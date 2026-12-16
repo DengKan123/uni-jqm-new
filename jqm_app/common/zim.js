@@ -129,6 +129,7 @@ let loginTask = null
 let me = null
 let status = 'idle'
 let eventsBound = false
+let loginVersion = 0
 const messageHandlers = new Set()
 const statusHandlers = new Set()
 const userStatusHandlers = new Set()
@@ -295,40 +296,58 @@ export function ensureZimLogin() {
 		logoutZim()
 	}
 	if (status === 'connected' && zim) return Promise.resolve(me)
-	if (loginTask) return loginTask
+	if (loginTask) {
+		if (me && String(me.userID) === desiredId) return loginTask
+		logoutZim()
+	}
 
-	loginTask = (async () => {
-		adapter = getAdapter()
-		if (!adapter) throw new Error('当前平台未安装 ZIM SDK')
+	const version = ++loginVersion
+	const task = (async () => {
+		const currentAdapter = getAdapter()
+		if (!currentAdapter) throw new Error('当前平台未安装 ZIM SDK')
 
-		me = getZimUser()
+		const currentUser = getZimUser()
+		me = currentUser
 		setStatus('connecting')
 
 		let token = TOKEN_OVERRIDE
 		if (!token) {
-			const res = await getZimToken(me.userID, me.userName)
+			const res = await getZimToken(currentUser.userID, currentUser.userName)
+			// 登录期间切换了账号：旧登录结果作废，避免旧身份覆盖新会话
+			if (version !== loginVersion) throw new Error('ZIM 登录身份已切换')
 			token = pickToken(res)
 		}
 		if (!token) throw new Error('未获取到 ZIM token')
 
-		if (!zim) {
-			zim = adapter.create(ZIM_APP_ID)
-			if (!zim) throw new Error('ZIM 初始化失败（检查 AppID）')
-			bindEvents(zim)
+		let instance = zim
+		if (!instance) {
+			instance = currentAdapter.create(ZIM_APP_ID)
+			if (!instance) throw new Error('ZIM 初始化失败（检查 AppID）')
+			zim = instance
+			adapter = currentAdapter
+			bindEvents(instance)
 		}
 
-		await adapter.login(zim, me.userID, me.userName, token, me.userAvatarUrl)
+		await currentAdapter.login(instance, currentUser.userID, currentUser.userName, token, currentUser.userAvatarUrl)
+		if (version !== loginVersion) {
+			try {
+				currentAdapter.destroy(instance)
+			} catch (e) {}
+			throw new Error('ZIM 登录身份已切换')
+		}
+		adapter = currentAdapter
 		setStatus('connected')
-		return me
+		return currentUser
 	})()
-
-	loginTask.catch(err => {
+	loginTask = task
+	task.then(() => {
+		if (loginTask === task) loginTask = null
+	}, err => {
 		console.warn('[zim] login failed, fallback to local mode:', err && err.message)
-		setStatus('local')
-		loginTask = null
+		if (loginTask === task) loginTask = null
+		if (version === loginVersion) setStatus('local')
 	})
-
-	return loginTask
+	return task
 }
 
 /** 进入直播间房间（不存在则创建） */
@@ -363,6 +382,7 @@ export function leaveZimRoom(roomID) {
 
 /** 退出登录 / 销毁实例 */
 export function logoutZim() {
+	loginVersion++
 	if (zim && adapter) {
 		try {
 			adapter.destroy(zim)
@@ -388,6 +408,11 @@ export async function ensureZimLoginAs(userID, userName, userAvatarUrl) {
 		&& String(me.userID) === target && current && String(current.userID) === target
 	if (connectedAsTarget) {
 		return me
+	}
+	// 同一账号正在登录（例如首页 onLoad + onShow 同时触发）时复用任务，避免反复销毁 SDK
+	if (loginTask && me && String(me.userID) === target &&
+		current && String(current.userID) === target) {
+		return loginTask
 	}
 	if (status !== 'idle' || zim || loginTask) {
 		logoutZim()
