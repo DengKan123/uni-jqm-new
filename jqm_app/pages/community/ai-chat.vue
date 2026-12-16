@@ -569,7 +569,29 @@
 			},
 			/* ---------------- 身份系统消息 ---------------- */
 			// 「身份」提示不悬浮在屏幕中央，而是作为消息列表第一条系统消息（非双方发送的系统提示样式）
+			ensureOpeningMessage() {
+				const opening = String((this.character && (this.character.opening || this.character.greeting)) || '').trim()
+				const items = this.messages || []
+				const withoutSyntheticOpening = items.filter(item => !item.syntheticOpening)
+				if (!opening) {
+					this.messages = withoutSyntheticOpening
+					return
+				}
+				// 即构历史里已经包含该开场白时不再重复插入
+				const hasOpening = withoutSyntheticOpening.some(item =>
+					item.role === 'ai' && String(item.text || '').trim().startsWith(opening))
+				this.messages = hasOpening ? withoutSyntheticOpening : [{
+					id: 'local_opening_' + this.characterId,
+					role: 'ai',
+					text: opening,
+					time: '',
+					ts: 0,
+					syntheticOpening: true
+				}].concat(withoutSyntheticOpening)
+			},
 			ensureSystemMessage() {
+				// 聊天记录改为即构历史后，新会话不会自动出现开场白；本地补一条角色开场白
+				this.ensureOpeningMessage()
 				const persona = (this.character && this.character.persona) || []
 				const text = persona
 					.filter(item => item && item.label)
