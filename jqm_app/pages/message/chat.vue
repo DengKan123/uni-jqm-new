@@ -285,7 +285,8 @@
 			},
 			pushMsg(msg) {
 				const item = Object.assign({
-					id: ++uid
+					id: ++uid,
+					ts: Date.now()
 				}, msg)
 				this.msgList.push(item)
 				this.scrollBottom()
@@ -343,7 +344,12 @@
 				if (prepend) {
 					this.msgList = items.concat(this.msgList)
 				} else {
-					this.msgList = items
+					// 首屏：ZIM 查询结果落后于本地缓存（消息未同步到云端/查询异常返回空）时保留缓存，避免刚聊过的消息丢失
+					const cachedMaxTs = (this.msgList || []).reduce((max, i) => Math.max(max, i.ts || 0), 0)
+					const itemsMaxTs = items.reduce((max, i) => Math.max(max, i.ts || 0), 0)
+					if (items.length && itemsMaxTs >= cachedMaxTs) {
+						this.msgList = items
+					}
 				}
 				this.saveCachedMsgs()
 			},
@@ -571,13 +577,6 @@
 				})
 			},
 			playVoice(msg) {
-				// #ifdef H5
-				uni.showToast({
-					title: '当前环境不支持语音播放，请在App内使用',
-					icon: 'none'
-				})
-				return
-				// #endif
 				if (this.playingId === msg.id) {
 					this.stopPlay()
 					return

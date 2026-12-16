@@ -448,10 +448,17 @@
 				this.loadingHistory = true
 				try {
 					const list = await queryZimHistory(this.zimBotId, ZIM_CONV.PEER, PAGE_SIZE)
+					console.log('[ai-chat] history loaded', {
+						user: getZimUser().userID,
+						bot: this.zimBotId,
+						count: (list || []).length,
+						oldestTs: list && list.length ? list[0].timestamp : null,
+						newestTs: list && list.length ? list[list.length - 1].timestamp : null
+					})
 					this.applyHistoryPage(list, false)
 					this.scrollToBottom()
 				} catch (e) {
-					console.warn('[ai-chat] load history failed', e)
+					console.warn('[ai-chat] load history failed', e && (e.message || e.code || e))
 				} finally {
 					this.loadingHistory = false
 				}
@@ -459,6 +466,14 @@
 			// 应用一页历史消息（首屏整体替换 / 向上翻页前插）
 			applyHistoryPage(list, prepend) {
 				const items = (list || []).map(m => this.zimToItem(m)).filter(Boolean)
+				// 登记历史消息ID：登录后离线消息回调与历史查询重复，实时接收据此去重
+				const rawList = list || []
+				rawList.forEach(m => {
+					const key = String((m && (m.messageID || m.localMessageID)) || '')
+					if (!key) return
+					if (!this._handledMsgIds) this._handledMsgIds = new Set()
+					this._handledMsgIds.add(key)
+				})
 				const firstRaw = (list || [])[0]
 				if (firstRaw && firstRaw.localMessageID) {
 					this._oldestLocalId = firstRaw.localMessageID
@@ -469,7 +484,14 @@
 					const old = this.messages.filter(item => item.role !== 'system')
 					this.messages = this.mergeAiChunks(items.concat(old))
 				} else {
-					this.messages = this.mergeAiChunks(items)
+					// 首屏：ZIM 查询结果可能落后于本地缓存（消息未同步到云端/查询异常返回空），
+					// 此时保留缓存渲染且不覆盖缓存，避免刚聊过的消息被整体替换丢失
+					const cached = this.messages.filter(item => item.role !== 'system' && !item.syntheticOpening)
+					const cachedMaxTs = cached.reduce((max, i) => Math.max(max, i.ts || 0), 0)
+					const itemsMaxTs = items.reduce((max, i) => Math.max(max, i.ts || 0), 0)
+					if (items.length && itemsMaxTs >= cachedMaxTs) {
+						this.messages = this.mergeAiChunks(items)
+					}
 				}
 				this.ensureSystemMessage()
 				this.saveCachedMsgs()
@@ -606,8 +628,6 @@
 			},
 			onZimMessage(msg) {
 				if (!msg || msg.conversationType !== ZIM_CONV.PEER) return
-				// 只接收本次发送后的回复，避免把登录时下发的历史/离线消息重复追加
-				if (!this.zimAwaitReply) return
 				// 注意：ZIM Web/UTS 对服务端机器人消息的 direction 也可能为 1，
 				// 不能按 direction 过滤，否则会丢掉机器人回复；这里按发送者判断。
 				const from = msg.conversationID || msg.fromUserID || msg.senderUserID || ''
@@ -617,9 +637,19 @@
 					? msg.message
 					: (msg.message && msg.message.message) || ''
 				if (!text) return
+				// 历史查询结果登记消息ID，拦截登录时下发的离线消息重复追加（不用时间戳比较，
+				// 服务端时间戳与本地时钟可能有偏差，会把页面打开后的新消息误拦）
+				const msgKey = String(msg.messageID || msg.localMessageID || '')
+				if (msgKey) {
+					if (!this._handledMsgIds) this._handledMsgIds = new Set()
+					if (this._handledMsgIds.has(msgKey)) return
+					this._handledMsgIds.add(msgKey)
+					if (this._handledMsgIds.size > 500) this._handledMsgIds.clear()
+				}
 				// AI 语音回复：JSON 协议 {ztype:'voice', url, duration, text}
 				const voice = this.parseVoicePayload(text)
 				if (voice) {
+					console.log('[ai-chat] 收到语音回复', voice)
 					this.appendZimVoice(voice)
 					return
 				}
@@ -642,7 +672,8 @@
 						role: 'ai',
 						text: '',
 						_pending: '',
-						streaming: true
+						streaming: true,
+						ts: Date.now()
 					}
 					this.messages.push(target)
 					this.zimStreaming = true
@@ -689,8 +720,6 @@
 					}
 				})
 				this.saveCachedMsgs()
-				const last = this.latestAiMessage
-				if (last) this.playReply(last)
 				this.clearZimTimers()
 				this.$nextTick(() => this.scrollToBottom())
 			},
@@ -775,7 +804,7 @@
 						title: 'AI 回复超时，请重试',
 						icon: 'none'
 					})
-				}, 35000)
+				}, 60000)
 			},
 			scrollToBottom(target) {
 				const next = target || 'chat-bottom'
@@ -796,7 +825,8 @@
 				this.messages.push({
 					id: 'local_' + Date.now(),
 					role: 'user',
-					text
+					text,
+					ts: Date.now()
 				})
 				this.inputText = ''
 				this.sending = true
@@ -847,7 +877,6 @@
 				request.then(reply => {
 					if (reply) {
 						this.messages.push(reply)
-						this.playReply(reply)
 					}
 					this.typing = false
 					this.sending = false
@@ -975,7 +1004,8 @@
 					role: 'user',
 					type: 'voice',
 					voice: filePath,
-					duration
+					duration,
+					ts: Date.now()
 				}
 				this.messages.push(item)
 				this.scrollToBottom()
@@ -1041,19 +1071,13 @@
 					voice: voice.url,
 					audioUrl: voice.url,
 					duration: voice.duration,
-					text: voice.text
+					text: voice.text,
+					ts: Date.now()
 				})
+				this.saveCachedMsgs()
 				this.$nextTick(() => this.scrollToBottom())
-				this.playReply(this.latestAiMessage)
 			},
 			playVoice(item) {
-				// #ifdef H5
-				uni.showToast({
-					title: '当前环境不支持语音播放，请在App内使用',
-					icon: 'none'
-				})
-				return
-				// #endif
 				if (this.playingId === item.id) {
 					this.stopVoicePlay()
 					return
