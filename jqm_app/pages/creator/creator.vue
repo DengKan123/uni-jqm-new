@@ -60,10 +60,16 @@
 				<input v-model="form.greeting" class="input" maxlength="100" placeholder="例如：你来啦，外面雪大，先进来坐吧。" placeholder-class="ph" />
 
 				<text class="field-label">音色</text>
-				<view class="chips">
-					<view v-for="item in voices" :key="item.value" class="chip"
+				<view class="voice-grid">
+					<view v-for="item in voices" :key="item.value" class="voice-card"
 						:class="{ active: form.voiceId === item.value }" @click="chooseVoice(item)">
-						<text>{{ item.label }}</text>
+						<view class="voice-card-head">
+							<text class="voice-name">{{ item.label }}</text>
+							<view class="voice-check" :class="{ checked: form.voiceId === item.value }">
+								<text v-if="form.voiceId === item.value">✓</text>
+							</view>
+						</view>
+						<text class="voice-desc">{{ item.desc }}</text>
 					</view>
 				</view>
 
@@ -134,8 +140,15 @@
 					{ label: '中性气质', value: 'neutral' }
 				],
 				voices: [
-					{ label: '默认音色', value: '', name: '默认音色' },
-					{ label: '低沉男声', value: 'zhitian_emo', name: '低沉男声' }
+					{ value: 'zhitian_emo', label: '知甜', desc: '甜美多情感女声', name: '知甜 · 甜美多情感女声' },
+					{ value: 'zhimi_emo', label: '知米', desc: '亲和女声', name: '知米 · 亲和女声' },
+					{ value: 'zhiyan_emo', label: '知燕', desc: '直播女声', name: '知燕 · 直播女声' },
+					{ value: 'zhifeng_emo', label: '知风', desc: '多情感男声', name: '知风 · 多情感男声' },
+					{ value: 'zhibing_emo', label: '知冰', desc: '多情感男声', name: '知冰 · 多情感男声' },
+					{ value: 'xiaoyun', label: '小云', desc: '标准女声', name: '小云 · 标准女声' },
+					{ value: 'xiaogang', label: '小刚', desc: '标准男声', name: '小刚 · 标准男声' },
+					{ value: 'aishuo', label: '爱硕', desc: '自然男声', name: '爱硕 · 自然男声' },
+					{ value: 'zhibei_emo', label: '知贝', desc: '童声', name: '知贝 · 童声' }
 				],
 				form: {
 					name: '',
@@ -145,8 +158,8 @@
 					background: '',
 					persona: '',
 					greeting: '',
-					voiceId: '',
-					voiceName: '默认音色',
+					voiceId: 'zhitian_emo',
+					voiceName: '知甜 · 甜美多情感女声',
 					imageUrl: '',
 					shareToCommunity: true
 				},
@@ -261,8 +274,8 @@
 					background: '',
 					persona: '',
 					greeting: '',
-					voiceId: '',
-					voiceName: '默认音色',
+					voiceId: 'zhitian_emo',
+					voiceName: '知甜 · 甜美多情感女声',
 					imageUrl: '',
 					shareToCommunity: true
 				}
@@ -312,6 +325,14 @@
 	.chips { display: flex; flex-wrap: wrap; gap: 14rpx; }
 	.chip { padding: 14rpx 22rpx; border-radius: 999rpx; border: 2rpx solid #e7e7ec; background: #fff; font-size: 22rpx; color: #666; }
 	.chip.active { border-color: #111; background: #111; color: #fff; }
+	.voice-grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+	.voice-card { width: 48.4%; margin-bottom: 14rpx; padding: 16rpx 18rpx; border-radius: 16rpx; border: 2rpx solid #e7e7ec; background: #fff; box-sizing: border-box; }
+	.voice-card.active { border-color: #111; background: #f7f7f9; }
+	.voice-card-head { display: flex; align-items: center; justify-content: space-between; }
+	.voice-name { font-size: 24rpx; font-weight: 700; color: #222; }
+	.voice-desc { display: block; margin-top: 6rpx; font-size: 19rpx; color: #888; }
+	.voice-check { width: 30rpx; height: 30rpx; border-radius: 50%; border: 2rpx solid #d5d5dc; display: flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 18rpx; color: #fff; }
+	.voice-check.checked { border-color: #111; background: #111; }
 	.generate-btn { margin-top: 26rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26rpx; font-weight: 700; }
 	.generate-btn.disabled, .primary.disabled { opacity: .55; }
 	.preview-wrap { margin-top: 24rpx; padding: 16rpx; border-radius: 22rpx; background: #f6f6f8; display: flex; flex-direction: column; align-items: center; }
