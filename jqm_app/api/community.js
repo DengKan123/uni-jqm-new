@@ -538,8 +538,57 @@ export function createAiCharacter(params = {}) {
 			greeting: params.greeting,
 			voiceId: params.voiceId,
 			voiceName: params.voiceName,
-			imageUrl: params.imageUrl
+			imageUrl: params.imageUrl,
+			appearance: params.appearance,
+			style: params.style,
+			gender: params.gender,
+			background: params.background
 		}
+	})
+}
+
+/** AI角色创作：保存作品草稿（编辑已有作品） */
+export function updateAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/characters/' + params.id,
+		method: 'PUT',
+		data: {
+			name: params.name,
+			persona: params.persona,
+			greeting: params.greeting,
+			voiceId: params.voiceId,
+			voiceName: params.voiceName,
+			imageUrl: params.imageUrl,
+			appearance: params.appearance,
+			style: params.style,
+			gender: params.gender,
+			background: params.background
+		}
+	})
+}
+
+/** AI角色创作：发布作品到社区 */
+export function publishAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/' + params.id + '/share',
+		method: 'POST',
+		data: { caption: params.caption }
+	})
+}
+
+/** AI角色创作：隐藏作品 */
+export function hideAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/' + params.id + '/hide',
+		method: 'POST'
+	})
+}
+
+/** AI角色创作：删除作品 */
+export function deleteAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/' + params.id,
+		method: 'DELETE'
 	})
 }
 

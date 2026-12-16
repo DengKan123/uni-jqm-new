@@ -61,6 +61,12 @@
 				<view v-else-if="!list.length" class="feed-state">
 					<text class="state-text">{{ emptyText }}</text>
 				</view>
+				<view v-else-if="tabIndex === 1" class="works-grid">
+					<view v-for="item in list" :key="item.characterId || item.id" class="works-cell">
+						<ai-work-card :item="item" @open="openWork" @chat="chatWork" @edit="editWork"
+							@publish="publishWork" @hide="hideWork" @delete="deleteWork" />
+					</view>
+				</view>
 				<view v-else class="card-list">
 					<view class="card-col" v-for="(col, ci) in columns" :key="ci">
 						<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
@@ -83,13 +89,17 @@
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import communityCard from '@/pages/component/community-card.vue'
 	import menuDrawer from '@/pages/component/menu-drawer.vue'
+	import aiWorkCard from '@/pages/component/ai-work-card.vue'
 	import {
 		getFeed,
 		likePost,
 		likeAiCharacter,
 		getMyCommunityPosts,
 		getMyAiWorks,
-		getMyCollections
+		getMyCollections,
+		publishAiCharacter,
+		hideAiCharacter,
+		deleteAiCharacter
 	} from '@/api/community.js'
 	import {
 		useUserStore
@@ -116,6 +126,7 @@
 		components: {
 			customTabbar,
 			communityCard,
+			aiWorkCard,
 			menuDrawer
 		},
 		data() {
@@ -204,12 +215,8 @@
 						this.list = (await getMyCollections()) || []
 					} else {
 						this.emptyText = '还没有发布过动态'
-						const [postRes, works] = await Promise.all([
-							getMyCommunityPosts({ state: 'all', page: 1, size: 50 }),
-							getMyAiWorks()
-						])
-						const posts = (postRes && postRes.list) || []
-						this.list = [...posts, ...(works || [])].sort((a, b) => this.timeValue(b) - this.timeValue(a))
+						const postRes = await getMyCommunityPosts({ state: 'all', page: 1, size: 50 })
+						this.list = (postRes && postRes.list) || []
 					}
 				} catch (err) {
 					this.list = []
@@ -275,6 +282,65 @@
 				const id = item.type === 'ai' ? item.characterId : item.id
 				uni.navigateTo({
 					url: route + encodeURIComponent(id)
+				})
+			},
+			workId(item) {
+				return item && (item.characterId || item.id)
+			},
+			openWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				uni.navigateTo({ url: '/pages/community/ai-profile?id=' + id })
+			},
+			chatWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				uni.navigateTo({ url: '/pages/community/ai-chat?id=' + id })
+			},
+			editWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				uni.navigateTo({ url: '/pages/creator/creator?id=' + id })
+			},
+			async publishWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				try {
+					await publishAiCharacter({ id })
+					uni.showToast({ title: '已发布到社区', icon: 'none' })
+					await this.loadTab()
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '发布失败', icon: 'none' })
+				}
+			},
+			async hideWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				try {
+					await hideAiCharacter({ id })
+					uni.showToast({ title: '作品已隐藏', icon: 'none' })
+					await this.loadTab()
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '隐藏失败', icon: 'none' })
+				}
+			},
+			deleteWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				uni.showModal({
+					title: '删除作品',
+					content: '删除后作品会从我的作品和社区中移除，确定删除吗？',
+					confirmText: '删除',
+					success: async res => {
+						if (!res.confirm) return
+						try {
+							await deleteAiCharacter({ id })
+							uni.showToast({ title: '作品已删除', icon: 'none' })
+							await this.loadTab()
+						} catch (e) {
+							uni.showToast({ title: (e && e.message) || '删除失败', icon: 'none' })
+						}
+					}
 				})
 			},
 			onMenu() {
@@ -596,6 +662,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24rpx;
+	}
+
+	.works-grid {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		margin-top: 20rpx;
+		padding: 0 30rpx;
+		box-sizing: border-box;
+	}
+
+	.works-cell {
+		width: 48.2%;
+		margin-bottom: 24rpx;
 	}
 
 	.list-bottom-space {

@@ -3,15 +3,15 @@
 		<view class="status-bar"></view>
 		<view class="nav">
 			<view class="nav-back" @click="onBack">‹</view>
-			<text class="nav-title">创作中心</text>
+			<text class="nav-title">{{ editingId ? '编辑作品' : '创作中心' }}</text>
 			<view class="nav-space"></view>
 		</view>
 
 		<view class="content">
 			<view class="hero">
 				<text class="hero-tag">AI CHARACTER STUDIO</text>
-				<text class="hero-title">捏一个只属于你的 AI 角色</text>
-				<text class="hero-desc">生成 2D 角色形象，设定性格、开场白和声音。创建后可在“我的作品”查看，也可以分享到社区和其他人聊天。</text>
+				<text class="hero-title">{{ editingId ? '修改你的 AI 角色' : '捏一个只属于你的 AI 角色' }}</text>
+				<text class="hero-desc">生成 2D 角色形象，设定性格、开场白和声音。创作完成后会先保存为草稿，可在“我的作品”中继续修改、发布、隐藏或删除。</text>
 			</view>
 
 			<view class="card">
@@ -73,23 +73,17 @@
 					</view>
 				</view>
 
-				<view class="share-row" @click="form.shareToCommunity = !form.shareToCommunity">
-					<view class="check-box" :class="{ checked: form.shareToCommunity }">
-						<text v-if="form.shareToCommunity">✓</text>
-					</view>
-					<view class="share-copy">
-						<text class="share-title">创建后分享到社区</text>
-						<text class="share-desc">其他用户可以在社区看到你的角色，并进入聊天</text>
-					</view>
+				<view class="primary" :class="{ disabled: creating || !canCreate }" @click="saveCharacter">
+					<text>{{ creating ? '保存中…' : (editingId ? '保存草稿' : '保存为草稿') }}</text>
 				</view>
-
-				<view class="primary" :class="{ disabled: creating || !canCreate }" @click="createCharacter">
-					<text>{{ creating ? '正在创建角色…' : '创建 AI 角色' }}</text>
+				<text v-if="editingId" class="edit-notice">保存后作品会进入草稿状态，可在下方“我的作品”中继续修改或发布</text>
+				<view v-if="editingId" class="cancel-edit" @click="cancelEdit">
+					<text>取消编辑，新建作品</text>
 				</view>
 			</view>
 
 			<view class="works-head">
-				<text class="section-title">我的 AI 作品</text>
+				<text class="section-title">我的作品</text>
 				<text class="works-refresh" @click="loadWorks">刷新</text>
 			</view>
 
@@ -100,14 +94,9 @@
 				<text>还没有创作角色，先在上面捏一个吧</text>
 			</view>
 			<view v-else class="works-grid">
-				<view v-for="item in works" :key="item.characterId || item.id" class="work-card">
-					<image class="work-cover" :src="item.cover" mode="aspectFill" @click="openCharacter(item)" />
-					<text class="work-name">{{ item.title }}</text>
-					<text class="work-sub">我的 AI 角色</text>
-					<view class="work-actions">
-						<view class="mini-btn dark" @click="chatCharacter(item)">去聊天</view>
-						<view class="mini-btn" @click="shareWork(item)">分享</view>
-					</view>
+				<view v-for="item in works" :key="item.characterId || item.id" class="works-cell">
+					<ai-work-card :item="item" @open="openCharacter" @chat="chatCharacter" @edit="editWork"
+						@publish="publishWork" @hide="hideWork" @delete="deleteWork" />
 				</view>
 			</view>
 		</view>
@@ -118,14 +107,22 @@
 	import {
 		generateAiCharacterImage,
 		createAiCharacter,
-		shareAiCharacter,
+		updateAiCharacter,
+		publishAiCharacter,
+		hideAiCharacter,
+		deleteAiCharacter,
+		getAiCharacter,
 		getMyAiWorks
 	} from '@/api/community.js'
 	import {
 		useUserStore
 	} from '@/store/user.js'
+	import aiWorkCard from '@/pages/component/ai-work-card.vue'
 
 	export default {
+		components: {
+			aiWorkCard
+		},
 		data() {
 			return {
 				styles: [
@@ -160,9 +157,9 @@
 					greeting: '',
 					voiceId: 'zhitian_emo',
 					voiceName: '知甜 · 甜美多情感女声',
-					imageUrl: '',
-					shareToCommunity: true
+					imageUrl: ''
 				},
+				editingId: '',
 				generating: false,
 				creating: false,
 				worksLoading: false,
@@ -174,10 +171,13 @@
 				return !!(this.form.name.trim() && this.form.persona.trim() && this.form.imageUrl)
 			}
 		},
-		onLoad() {
+		onLoad(options = {}) {
 			if (!useUserStore().isLogin) {
 				uni.redirectTo({ url: '/pages/login/login' })
 				return
+			}
+			if (options.id) {
+				this.loadWorkForEdit(options.id)
 			}
 			this.loadWorks()
 		},
@@ -225,45 +225,84 @@
 					this.generating = false
 				}
 			},
-			async createCharacter() {
+			formPayload() {
+				return {
+					name: this.form.name.trim(),
+					persona: this.form.persona.trim(),
+					greeting: this.form.greeting.trim(),
+					voiceId: this.form.voiceId,
+					voiceName: this.form.voiceName,
+					imageUrl: this.form.imageUrl,
+					appearance: this.form.appearance.trim(),
+					style: this.form.style,
+					gender: this.form.gender,
+					background: this.form.background.trim()
+				}
+			},
+			async saveCharacter() {
 				if (this.creating) return
 				if (!this.form.name.trim()) return uni.showToast({ title: '请填写角色名称', icon: 'none' })
 				if (!this.form.persona.trim()) return uni.showToast({ title: '请填写性格 / 人设', icon: 'none' })
 				if (!this.form.imageUrl) return uni.showToast({ title: '请先生成角色形象', icon: 'none' })
 				this.creating = true
-				let created = null
-				let shareFailed = false
 				try {
-					created = await createAiCharacter({
-						name: this.form.name.trim(),
-						persona: this.form.persona.trim(),
-						greeting: this.form.greeting.trim(),
-						voiceId: this.form.voiceId,
-						voiceName: this.form.voiceName,
-						imageUrl: this.form.imageUrl
-					})
-					if (this.form.shareToCommunity && created && created.id) {
-						try {
-							await shareAiCharacter({ id: created.id })
-						} catch (shareError) {
-							shareFailed = true
-						}
-					}
-					if (created) {
-						uni.showToast({
-							title: shareFailed
-								? '角色已创建，但分享失败，可在作品列表中重试'
-								: (this.form.shareToCommunity ? '角色已创建并分享到社区' : '角色已创建'),
-							icon: 'none', duration: 2200
+					if (this.editingId) {
+						await updateAiCharacter({
+							id: this.editingId,
+							...this.formPayload()
 						})
+						uni.showToast({ title: '草稿已保存', icon: 'none' })
+					} else {
+						await createAiCharacter(this.formPayload())
+						uni.showToast({
+							title: '已保存到我的作品，当前为草稿',
+							icon: 'none',
+							duration: 2200
+						})
+						this.resetForm()
 					}
-					this.resetForm()
 					await this.loadWorks()
 				} catch (e) {
-					uni.showToast({ title: (e && e.message) || '创建角色失败', icon: 'none' })
+					uni.showToast({ title: (e && e.message) || '保存失败', icon: 'none' })
 				} finally {
 					this.creating = false
 				}
+			},
+			async loadWorkForEdit(id) {
+				if (!id) return
+				try {
+					const character = await getAiCharacter({ id })
+					const currentUser = useUserStore().userInfo || {}
+					if (!character || !character.creator ||
+						String(character.creator.id) !== String(currentUser.id)) {
+						uni.showToast({ title: '只能编辑自己的作品', icon: 'none' })
+						return
+					}
+					const voice = this.voices.find(item => item.value === character.voiceId) ||
+						this.voices.find(item => item.name === character.voice) ||
+						this.voices[0]
+					this.editingId = String(id)
+					this.form = {
+						name: character.name || '',
+						appearance: character.appearance || '',
+						style: this.styles.some(item => item.value === character.style) ? character.style : 'anime',
+						gender: this.genders.some(item => item.value === character.gender) ? character.gender : 'female',
+						background: character.background || '',
+						persona: character.setting || character.intro || '',
+						greeting: character.opening || character.greeting || '',
+						voiceId: voice.value,
+						voiceName: voice.name,
+						imageUrl: character.avatar || character.cover || ''
+					}
+					uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '作品加载失败', icon: 'none' })
+				}
+			},
+			cancelEdit() {
+				this.editingId = ''
+				this.resetForm()
+				uni.pageScrollTo({ scrollTop: 0, duration: 0 })
 			},
 			resetForm() {
 				this.form = {
@@ -276,30 +315,72 @@
 					greeting: '',
 					voiceId: 'zhitian_emo',
 					voiceName: '知甜 · 甜美多情感女声',
-					imageUrl: '',
-					shareToCommunity: true
+					imageUrl: ''
 				}
 			},
+			workId(item) {
+				return item && (item.characterId || item.id)
+			},
 			openCharacter(item) {
-				const id = item.characterId || item.id
+				const id = this.workId(item)
 				if (!id) return
 				uni.navigateTo({ url: '/pages/community/ai-profile?id=' + id })
 			},
 			chatCharacter(item) {
-				const id = item.characterId || item.id
+				const id = this.workId(item)
 				if (!id) return
 				uni.navigateTo({ url: '/pages/community/ai-chat?id=' + id })
 			},
-			async shareWork(item) {
-				const id = item.characterId || item.id
+			editWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				this.loadWorkForEdit(id)
+			},
+			async publishWork(item) {
+				const id = this.workId(item)
 				if (!id) return
 				try {
-					await shareAiCharacter({ id })
-					uni.showToast({ title: '已分享到社区', icon: 'none' })
+					await publishAiCharacter({ id })
+					uni.showToast({ title: '已发布到社区', icon: 'none' })
+					await this.loadWorks()
 				} catch (e) {
-					uni.showToast({ title: (e && e.message) || '分享失败', icon: 'none' })
+					uni.showToast({ title: (e && e.message) || '发布失败', icon: 'none' })
 				}
-			}
+			},
+			async hideWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				try {
+					await hideAiCharacter({ id })
+					uni.showToast({ title: '作品已隐藏', icon: 'none' })
+					await this.loadWorks()
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '隐藏失败', icon: 'none' })
+				}
+			},
+			deleteWork(item) {
+				const id = this.workId(item)
+				if (!id) return
+				uni.showModal({
+					title: '删除作品',
+					content: '删除后作品会从我的作品和社区中移除，确定删除吗？',
+					confirmText: '删除',
+					success: async res => {
+						if (!res.confirm) return
+						try {
+							await deleteAiCharacter({ id })
+							if (String(this.editingId) === String(id)) {
+								this.editingId = ''
+								this.resetForm()
+							}
+							uni.showToast({ title: '作品已删除', icon: 'none' })
+							await this.loadWorks()
+						} catch (e) {
+							uni.showToast({ title: (e && e.message) || '删除失败', icon: 'none' })
+						}
+					}
+				})
+				}
 		}
 	}
 </script>
@@ -338,22 +419,12 @@
 	.preview-wrap { margin-top: 24rpx; padding: 16rpx; border-radius: 22rpx; background: #f6f6f8; display: flex; flex-direction: column; align-items: center; }
 	.preview-img { width: 420rpx; height: 520rpx; border-radius: 18rpx; background: #e8e8ee; }
 	.preview-tip { margin-top: 14rpx; font-size: 20rpx; color: #8a8a92; }
-	.share-row { margin-top: 24rpx; display: flex; align-items: center; padding: 18rpx; border-radius: 18rpx; background: #f8f8fa; }
-	.check-box { width: 38rpx; height: 38rpx; border-radius: 50%; border: 2rpx solid #c9c9d1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; color: #fff; font-size: 24rpx; margin-right: 16rpx; }
-	.check-box.checked { background: #111; border-color: #111; }
-	.share-copy { display: flex; flex-direction: column; }
-	.share-title { font-size: 24rpx; color: #222; font-weight: 600; }
-	.share-desc { margin-top: 4rpx; font-size: 20rpx; color: #999; }
 	.primary { margin-top: 24rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 27rpx; font-weight: 700; }
+	.edit-notice { display: block; margin-top: 16rpx; font-size: 21rpx; line-height: 1.6; color: #8a8a92; text-align: center; }
+	.cancel-edit { margin-top: 18rpx; height: 72rpx; border-radius: 999rpx; border: 2rpx solid #e3e3e9; display: flex; align-items: center; justify-content: center; font-size: 23rpx; color: #666; }
 	.works-head { margin-top: 30rpx; display: flex; align-items: center; justify-content: space-between; }
 	.works-refresh { font-size: 22rpx; color: #888; }
 	.empty-box { margin-top: 16rpx; padding: 48rpx 0; border-radius: 24rpx; background: #fff; text-align: center; font-size: 23rpx; color: #999; }
 	.works-grid { margin-top: 16rpx; display: flex; flex-wrap: wrap; justify-content: space-between; }
-	.work-card { width: 48.2%; margin-bottom: 20rpx; padding: 12rpx 12rpx 18rpx; border-radius: 22rpx; background: #fff; box-sizing: border-box; display: flex; flex-direction: column; }
-	.work-cover { width: 100%; height: 360rpx; border-radius: 16rpx; background: #e8e8ee; }
-	.work-name { margin-top: 14rpx; font-size: 26rpx; font-weight: 700; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.work-sub { margin-top: 4rpx; font-size: 19rpx; color: #999; }
-	.work-actions { display: flex; gap: 10rpx; margin-top: 14rpx; }
-	.mini-btn { flex: 1; height: 58rpx; border-radius: 999rpx; border: 2rpx solid #e3e3e9; display: flex; align-items: center; justify-content: center; font-size: 21rpx; color: #444; }
-	.mini-btn.dark { background: #111; border-color: #111; color: #fff; }
+	.works-cell { width: 48.2%; margin-bottom: 20rpx; }
 </style>
