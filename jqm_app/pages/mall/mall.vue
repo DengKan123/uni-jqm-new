@@ -1037,7 +1037,7 @@
 		right: 0;
 		bottom: 0;
 		background-color: rgba(0, 0, 0, 0.4);
-		z-index: 998;
+		z-index: 1199;
 		animation: payMaskIn 0.25s ease-out both;
 		touch-action: manipulation;
 	}
@@ -1047,7 +1047,7 @@
 		left: 0;
 		right: 0;
 		bottom: 0;
-		z-index: 999;
+		z-index: 1200;
 		background-color: #ffffff;
 		border-radius: 32rpx 32rpx 0 0;
 		padding: 24rpx 44rpx calc(48rpx + env(safe-area-inset-bottom));

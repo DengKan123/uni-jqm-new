@@ -244,8 +244,8 @@
 	.package-name { margin-top: 8rpx; font-size: 21rpx; color: #222; font-weight: 600; }
 	.package-price { margin-top: 4rpx; font-size: 19rpx; color: #888; }
 	.package-check { position: absolute; right: 8rpx; top: 8rpx; width: 28rpx; height: 28rpx; line-height: 28rpx; text-align: center; border-radius: 50%; background: #111; color: #fff; font-size: 17rpx; }
-	.pay-mask { position: fixed; inset: 0; z-index: 998; background: rgba(0, 0, 0, .4); animation: payMaskIn .25s ease-out both; }
-	.pay-popup { position: fixed; left: 0; right: 0; bottom: 0; z-index: 999; padding: 24rpx 44rpx calc(48rpx + env(safe-area-inset-bottom)); border-radius: 32rpx 32rpx 0 0; background: #fff; animation: payPopupIn .3s cubic-bezier(.22, .8, .36, 1) both; }
+	.pay-mask { position: fixed; inset: 0; z-index: 1199; background: rgba(0, 0, 0, .4); animation: payMaskIn .25s ease-out both; }
+	.pay-popup { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; padding: 24rpx 44rpx calc(48rpx + env(safe-area-inset-bottom)); border-radius: 32rpx 32rpx 0 0; background: #fff; animation: payPopupIn .3s cubic-bezier(.22, .8, .36, 1) both; }
 	.pay-mask.closing { animation: payMaskOut .25s ease-in both; }
 	.pay-popup.closing { animation: payPopupOut .25s ease-in both; }
 	.pay-close { width: 60rpx; height: 60rpx; margin: 0 0 0 -10rpx; border-radius: 50%; background: #f5f5f7; display: flex; align-items: center; justify-content: center; }
