@@ -211,6 +211,13 @@
 			"style": {}
 		},
 		{
+			"path": "pages/creator/creator",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom"
+			}
+		},
+		{
 			"path": "pages/web-human/web-human",
 			"style": {
 				"navigationBarTitleText": ""

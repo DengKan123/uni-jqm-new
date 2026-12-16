@@ -1,0 +1,338 @@
+<template>
+	<view class="page">
+		<view class="status-bar"></view>
+		<view class="nav">
+			<view class="nav-back" @click="onBack">‹</view>
+			<text class="nav-title">创作中心</text>
+			<view class="nav-space"></view>
+		</view>
+
+		<view class="content">
+			<view class="hero">
+				<text class="hero-tag">AI CHARACTER STUDIO</text>
+				<text class="hero-title">捏一个只属于你的 AI 角色</text>
+				<text class="hero-desc">生成 2D 角色形象，设定性格、开场白和声音。创建后可在“我的作品”查看，也可以分享到社区和其他人聊天。</text>
+			</view>
+
+			<view class="card">
+				<text class="section-title">1. 生成角色形象</text>
+				<text class="field-label">角色名称</text>
+				<input v-model="form.name" class="input" maxlength="24" placeholder="例如：雪夜邮差" placeholder-class="ph" />
+
+				<text class="field-label">外貌描述</text>
+				<textarea v-model="form.appearance" class="textarea" maxlength="300" placeholder="例如：银色短发，冰蓝色眼睛，黑色风衣，安静温柔" placeholder-class="ph" />
+
+				<text class="field-label">画风</text>
+				<view class="chips">
+					<view v-for="item in styles" :key="item.value" class="chip"
+						:class="{ active: form.style === item.value }" @click="form.style = item.value">
+						<text>{{ item.label }}</text>
+					</view>
+				</view>
+
+				<text class="field-label">性别气质</text>
+				<view class="chips">
+					<view v-for="item in genders" :key="item.value" class="chip"
+						:class="{ active: form.gender === item.value }" @click="form.gender = item.value">
+						<text>{{ item.label }}</text>
+					</view>
+				</view>
+
+				<text class="field-label">背景（可选）</text>
+				<input v-model="form.background" class="input" maxlength="60" placeholder="例如：雪夜街道、暖色窗光" placeholder-class="ph" />
+
+				<view class="generate-btn" :class="{ disabled: generating }" @click="generateImage">
+					<text>{{ generating ? 'AI 正在生成形象…' : (form.imageUrl ? '重新生成角色形象' : 'AI 生成角色形象') }}</text>
+				</view>
+
+				<view v-if="form.imageUrl" class="preview-wrap">
+					<image class="preview-img" :src="form.imageUrl" mode="aspectFill" />
+					<text class="preview-tip">形象已生成，可以在下方继续完善角色设定</text>
+				</view>
+			</view>
+
+			<view class="card">
+				<text class="section-title">2. 完善角色设定</text>
+				<text class="field-label">性格 / 人设</text>
+				<textarea v-model="form.persona" class="textarea" maxlength="500" placeholder="例如：话少但很会倾听，喜欢在雪夜替人保管心事，说话简短温柔" placeholder-class="ph" />
+
+				<text class="field-label">开场白</text>
+				<input v-model="form.greeting" class="input" maxlength="100" placeholder="例如：你来啦，外面雪大，先进来坐吧。" placeholder-class="ph" />
+
+				<text class="field-label">音色</text>
+				<view class="chips">
+					<view v-for="item in voices" :key="item.value" class="chip"
+						:class="{ active: form.voiceId === item.value }" @click="chooseVoice(item)">
+						<text>{{ item.label }}</text>
+					</view>
+				</view>
+
+				<view class="share-row" @click="form.shareToCommunity = !form.shareToCommunity">
+					<view class="check-box" :class="{ checked: form.shareToCommunity }">
+						<text v-if="form.shareToCommunity">✓</text>
+					</view>
+					<view class="share-copy">
+						<text class="share-title">创建后分享到社区</text>
+						<text class="share-desc">其他用户可以在社区看到你的角色，并进入聊天</text>
+					</view>
+				</view>
+
+				<view class="primary" :class="{ disabled: creating || !canCreate }" @click="createCharacter">
+					<text>{{ creating ? '正在创建角色…' : '创建 AI 角色' }}</text>
+				</view>
+			</view>
+
+			<view class="works-head">
+				<text class="section-title">我的 AI 作品</text>
+				<text class="works-refresh" @click="loadWorks">刷新</text>
+			</view>
+
+			<view v-if="worksLoading" class="empty-box">
+				<text>加载中…</text>
+			</view>
+			<view v-else-if="!works.length" class="empty-box">
+				<text>还没有创作角色，先在上面捏一个吧</text>
+			</view>
+			<view v-else class="works-grid">
+				<view v-for="item in works" :key="item.characterId || item.id" class="work-card">
+					<image class="work-cover" :src="item.cover" mode="aspectFill" @click="openCharacter(item)" />
+					<text class="work-name">{{ item.title }}</text>
+					<text class="work-sub">我的 AI 角色</text>
+					<view class="work-actions">
+						<view class="mini-btn dark" @click="chatCharacter(item)">去聊天</view>
+						<view class="mini-btn" @click="shareWork(item)">分享</view>
+					</view>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script>
+	import {
+		generateAiCharacterImage,
+		createAiCharacter,
+		shareAiCharacter,
+		getMyAiWorks
+	} from '@/api/community.js'
+	import {
+		useUserStore
+	} from '@/store/user.js'
+
+	export default {
+		data() {
+			return {
+				styles: [
+					{ label: '二次元', value: 'anime' },
+					{ label: '写实 2.5D', value: 'realistic' },
+					{ label: '治愈插画', value: 'soft' },
+					{ label: '国风', value: 'guofeng' }
+				],
+				genders: [
+					{ label: '女性气质', value: 'female' },
+					{ label: '男性气质', value: 'male' },
+					{ label: '中性气质', value: 'neutral' }
+				],
+				voices: [
+					{ label: '默认音色', value: '', name: '默认音色' },
+					{ label: '低沉男声', value: 'zhitian_emo', name: '低沉男声' }
+				],
+				form: {
+					name: '',
+					appearance: '',
+					style: 'anime',
+					gender: 'female',
+					background: '',
+					persona: '',
+					greeting: '',
+					voiceId: '',
+					voiceName: '默认音色',
+					imageUrl: '',
+					shareToCommunity: true
+				},
+				generating: false,
+				creating: false,
+				worksLoading: false,
+				works: []
+			}
+		},
+		computed: {
+			canCreate() {
+				return !!(this.form.name.trim() && this.form.persona.trim() && this.form.imageUrl)
+			}
+		},
+		onLoad() {
+			if (!useUserStore().isLogin) {
+				uni.redirectTo({ url: '/pages/login/login' })
+				return
+			}
+			this.loadWorks()
+		},
+		onShow() {
+			if (useUserStore().isLogin) this.loadWorks()
+		},
+		methods: {
+			onBack() {
+				uni.navigateBack()
+			},
+			chooseVoice(item) {
+				this.form.voiceId = item.value
+				this.form.voiceName = item.name
+			},
+			async loadWorks() {
+				if (!useUserStore().isLogin) return
+				this.worksLoading = true
+				try {
+					this.works = (await getMyAiWorks()) || []
+				} catch (e) {
+					this.works = []
+				} finally {
+					this.worksLoading = false
+				}
+			},
+			async generateImage() {
+				if (this.generating) return
+				if (!this.form.appearance.trim()) {
+					return uni.showToast({ title: '请先填写角色外貌描述', icon: 'none' })
+				}
+				this.generating = true
+				try {
+					const res = await generateAiCharacterImage({
+						appearance: this.form.appearance.trim(),
+						style: this.form.style,
+						gender: this.form.gender,
+						background: this.form.background.trim()
+					})
+					if (!res || !res.imageUrl) throw new Error('图片生成失败，请稍后重试')
+					this.form.imageUrl = res.imageUrl
+					uni.showToast({ title: '角色形象已生成', icon: 'none' })
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '图片生成失败', icon: 'none' })
+				} finally {
+					this.generating = false
+				}
+			},
+			async createCharacter() {
+				if (this.creating) return
+				if (!this.form.name.trim()) return uni.showToast({ title: '请填写角色名称', icon: 'none' })
+				if (!this.form.persona.trim()) return uni.showToast({ title: '请填写性格 / 人设', icon: 'none' })
+				if (!this.form.imageUrl) return uni.showToast({ title: '请先生成角色形象', icon: 'none' })
+				this.creating = true
+				let created = null
+				let shareFailed = false
+				try {
+					created = await createAiCharacter({
+						name: this.form.name.trim(),
+						persona: this.form.persona.trim(),
+						greeting: this.form.greeting.trim(),
+						voiceId: this.form.voiceId,
+						voiceName: this.form.voiceName,
+						imageUrl: this.form.imageUrl
+					})
+					if (this.form.shareToCommunity && created && created.id) {
+						try {
+							await shareAiCharacter({ id: created.id })
+						} catch (shareError) {
+							shareFailed = true
+						}
+					}
+					if (created) {
+						uni.showToast({
+							title: shareFailed
+								? '角色已创建，但分享失败，可在作品列表中重试'
+								: (this.form.shareToCommunity ? '角色已创建并分享到社区' : '角色已创建'),
+							icon: 'none', duration: 2200
+						})
+					}
+					this.resetForm()
+					await this.loadWorks()
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '创建角色失败', icon: 'none' })
+				} finally {
+					this.creating = false
+				}
+			},
+			resetForm() {
+				this.form = {
+					name: '',
+					appearance: '',
+					style: 'anime',
+					gender: 'female',
+					background: '',
+					persona: '',
+					greeting: '',
+					voiceId: '',
+					voiceName: '默认音色',
+					imageUrl: '',
+					shareToCommunity: true
+				}
+			},
+			openCharacter(item) {
+				const id = item.characterId || item.id
+				if (!id) return
+				uni.navigateTo({ url: '/pages/community/ai-profile?id=' + id })
+			},
+			chatCharacter(item) {
+				const id = item.characterId || item.id
+				if (!id) return
+				uni.navigateTo({ url: '/pages/community/ai-chat?id=' + id })
+			},
+			async shareWork(item) {
+				const id = item.characterId || item.id
+				if (!id) return
+				try {
+					await shareAiCharacter({ id })
+					uni.showToast({ title: '已分享到社区', icon: 'none' })
+				} catch (e) {
+					uni.showToast({ title: (e && e.message) || '分享失败', icon: 'none' })
+				}
+			}
+		}
+	}
+</script>
+
+<style scoped>
+	.page { min-height: 100vh; background: #f5f5f7; padding-bottom: 60rpx; box-sizing: border-box; }
+	.status-bar { height: var(--status-bar-height, 0); }
+	.nav { height: 92rpx; display: flex; align-items: center; padding: 0 28rpx; box-sizing: border-box; }
+	.nav-back { width: 56rpx; font-size: 52rpx; color: #111; line-height: 1; }
+	.nav-title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 700; color: #111; }
+	.nav-space { width: 56rpx; }
+	.content { padding: 0 28rpx; box-sizing: border-box; }
+	.hero { margin-top: 18rpx; padding: 30rpx 28rpx; border-radius: 28rpx; background: #111; color: #fff; display: flex; flex-direction: column; }
+	.hero-tag { font-size: 18rpx; letter-spacing: 2rpx; color: rgba(255,255,255,.6); }
+	.hero-title { margin-top: 14rpx; font-size: 38rpx; font-weight: 800; line-height: 1.35; }
+	.hero-desc { margin-top: 14rpx; font-size: 22rpx; line-height: 1.7; color: rgba(255,255,255,.72); }
+	.card { margin-top: 22rpx; padding: 28rpx; border-radius: 26rpx; background: #fff; }
+	.section-title { display: block; font-size: 28rpx; font-weight: 700; color: #111; margin-bottom: 18rpx; }
+	.field-label { display: block; margin-top: 20rpx; margin-bottom: 10rpx; font-size: 23rpx; color: #555; }
+	.input { height: 84rpx; padding: 0 20rpx; border-radius: 16rpx; background: #f6f6f8; font-size: 24rpx; color: #222; box-sizing: border-box; }
+	.textarea { width: 100%; min-height: 150rpx; padding: 18rpx 20rpx; border-radius: 16rpx; background: #f6f6f8; font-size: 24rpx; line-height: 1.6; color: #222; box-sizing: border-box; }
+	.ph { color: #b3b3ba; }
+	.chips { display: flex; flex-wrap: wrap; gap: 14rpx; }
+	.chip { padding: 14rpx 22rpx; border-radius: 999rpx; border: 2rpx solid #e7e7ec; background: #fff; font-size: 22rpx; color: #666; }
+	.chip.active { border-color: #111; background: #111; color: #fff; }
+	.generate-btn { margin-top: 26rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26rpx; font-weight: 700; }
+	.generate-btn.disabled, .primary.disabled { opacity: .55; }
+	.preview-wrap { margin-top: 24rpx; padding: 16rpx; border-radius: 22rpx; background: #f6f6f8; display: flex; flex-direction: column; align-items: center; }
+	.preview-img { width: 420rpx; height: 520rpx; border-radius: 18rpx; background: #e8e8ee; }
+	.preview-tip { margin-top: 14rpx; font-size: 20rpx; color: #8a8a92; }
+	.share-row { margin-top: 24rpx; display: flex; align-items: center; padding: 18rpx; border-radius: 18rpx; background: #f8f8fa; }
+	.check-box { width: 38rpx; height: 38rpx; border-radius: 50%; border: 2rpx solid #c9c9d1; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; color: #fff; font-size: 24rpx; margin-right: 16rpx; }
+	.check-box.checked { background: #111; border-color: #111; }
+	.share-copy { display: flex; flex-direction: column; }
+	.share-title { font-size: 24rpx; color: #222; font-weight: 600; }
+	.share-desc { margin-top: 4rpx; font-size: 20rpx; color: #999; }
+	.primary { margin-top: 24rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 27rpx; font-weight: 700; }
+	.works-head { margin-top: 30rpx; display: flex; align-items: center; justify-content: space-between; }
+	.works-refresh { font-size: 22rpx; color: #888; }
+	.empty-box { margin-top: 16rpx; padding: 48rpx 0; border-radius: 24rpx; background: #fff; text-align: center; font-size: 23rpx; color: #999; }
+	.works-grid { margin-top: 16rpx; display: flex; flex-wrap: wrap; justify-content: space-between; }
+	.work-card { width: 48.2%; margin-bottom: 20rpx; padding: 12rpx 12rpx 18rpx; border-radius: 22rpx; background: #fff; box-sizing: border-box; display: flex; flex-direction: column; }
+	.work-cover { width: 100%; height: 360rpx; border-radius: 16rpx; background: #e8e8ee; }
+	.work-name { margin-top: 14rpx; font-size: 26rpx; font-weight: 700; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.work-sub { margin-top: 4rpx; font-size: 19rpx; color: #999; }
+	.work-actions { display: flex; gap: 10rpx; margin-top: 14rpx; }
+	.mini-btn { flex: 1; height: 58rpx; border-radius: 999rpx; border: 2rpx solid #e3e3e9; display: flex; align-items: center; justify-content: center; font-size: 21rpx; color: #444; }
+	.mini-btn.dark { background: #111; border-color: #111; color: #fff; }
+</style>

@@ -43,6 +43,8 @@ function request(options = {}) {
 			method: options.method || 'GET',
 			data: options.data || {},
 			header,
+			// 图片生成耗时较长，允许调用方单独指定超时时间
+			...(options.timeout ? { timeout: options.timeout } : {}),
 			success: res => {
 				if (res.statusCode !== 200) {
 					// 登录过期：清除登录信息并跳登录页，提示固定文案
@@ -510,6 +512,46 @@ export function collectAiCharacter(params = {}) {
 		data: { collected: params.collected }
 	})
 }
+/** AI角色创作：生成角色形象图片 */
+export function generateAiCharacterImage(params = {}) {
+	return request({
+		url: '/community/ai/characters/generate-image',
+		method: 'POST',
+		timeout: 180000,
+		data: {
+			appearance: params.appearance,
+			style: params.style,
+			gender: params.gender,
+			background: params.background
+		}
+	})
+}
+
+/** AI角色创作：创建角色 */
+export function createAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/characters',
+		method: 'POST',
+		data: {
+			name: params.name,
+			persona: params.persona,
+			greeting: params.greeting,
+			voiceId: params.voiceId,
+			voiceName: params.voiceName,
+			imageUrl: params.imageUrl
+		}
+	})
+}
+
+/** AI角色创作：分享到社区 */
+export function shareAiCharacter(params = {}) {
+	return request({
+		url: '/community/ai/' + params.id + '/share',
+		method: 'POST',
+		data: { caption: params.caption }
+	})
+}
+
 export function uploadCommunityCoverData(dataUrl) {
 	return request({
 		url: '/community/upload/cover',

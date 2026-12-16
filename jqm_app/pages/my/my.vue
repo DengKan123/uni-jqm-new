@@ -310,9 +310,12 @@
 				})
 			},
 			onCreator() {
-				uni.showToast({
-					title: '创作中心',
-					icon: 'none'
+				if (!useUserStore().isLogin) {
+					uni.redirectTo({ url: '/pages/login/login' })
+					return
+				}
+				uni.navigateTo({
+					url: '/pages/creator/creator'
 				})
 			},
 			onTabChange(index) {
