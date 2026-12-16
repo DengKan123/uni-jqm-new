@@ -1,7 +1,7 @@
 <template>
 	<view class="page">
 		<view class="status-bar"></view>
-		<view class="nav"><view class="back" @click="back">‹</view><text class="title">实名认证</text><view class="space"></view></view>
+		<view class="nav"><view class="back" @click="goBack">‹</view><text class="title">实名认证</text><view class="space"></view></view>
 		<view class="intro">
 			<image class="intro-icon" src="/static/zb-about/shield.png" mode="aspectFit" />
 			<view class="intro-copy">
@@ -88,7 +88,7 @@
 				uni.showToast({ title: '实名信息已保存', icon: 'none' })
 				setTimeout(() => uni.redirectTo({ url: '/pages/live/apply' }), 350)
 			},
-			back() { uni.redirectTo({ url: '/pages/live/apply' }) }
+			goBack() { uni.redirectTo({ url: '/pages/live/apply' }) }
 		}
 	}
 </script>
