@@ -116,11 +116,6 @@
 		},
 
 		onLoad() {
-			// 即构实例和 Token 必须绑定当前登录用户，不能用固定测试用户 ID
-			const userInfo = uni.getStorageSync('userInfo')
-			if (userInfo && userInfo.id != null) {
-				this.userId = String(userInfo.id)
-			}
 			// 其他通道（WebSocket / 业务层）可以通过 pushSubtitle 直接喂字幕
 			this.subtitleUnsub = onSubtitle(payload => {
 				if (!payload || !payload.text) return
