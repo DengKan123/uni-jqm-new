@@ -61,7 +61,7 @@
 					<text class="card-tag">{{ item.tag }}</text>
 					<view class="card-online">
 						<view class="person-ico"></view>
-						<text class="online-num">{{ item.online }}</text>
+						<text class="online-num">{{ item.online ? '在线' : '离线' }}</text>
 					</view>
 				</view>
 
@@ -79,7 +79,7 @@
 							<view class="bar" v-for="(h, i) in waveBars" :key="i"
 								:style="{ height: h + 'rpx', animationDelay: (i * 0.07) + 's' }"></view>
 						</view>
-						<text class="wave-label" :class="{ idle: item.status === 'idle' }">{{ item.status === 'answering' ? '解答中' : '空闲中' }}</text>
+						<text class="wave-label" :class="{ idle: !item.online }">{{ item.online ? '在线中' : '离线中' }}</text>
 					</view>
 
 					<view class="avatar">
@@ -148,7 +148,7 @@
 						<text class="ptag-k">近期好评</text>
 						<text class="ptag-v">{{ item.praise }}%</text>
 					</view>
-					<view class="ptag">
+					<view class="ptag" v-if="item.days">
 						<text class="ptag-k">入住平台</text>
 						<text class="ptag-v">{{ item.days }}天</text>
 					</view>
@@ -157,7 +157,11 @@
 		</view>
 
 		<!-- 空状态：筛选/搜索无结果 -->
-		<view v-if="!visibleList.length" class="empty">
+		<view v-if="loading" class="empty">
+			<text class="empty-title">加载中…</text>
+		</view>
+
+		<view v-else-if="!visibleList.length" class="empty">
 			<view class="empty-ico">
 				<view class="empty-lens"></view>
 			</view>
@@ -209,96 +213,9 @@
 				topic: 'all',
 				filterMode: 'all',
 				waveBars: [12, 22, 10, 32, 18, 28, 11, 36, 20, 26, 14, 30, 9, 19],
-				cards: [{
-						id: 1,
-						tag: '你的专属星座导师',
-						name: '晚风过境',
-						level: 7,
-						online: 12,
-						sessions: 1301,
-						praise: 100,
-						type: 'starry',
-						status: 'answering',
-						topics: ['career', 'social'],
-						avatars: ['/static/role/role3.png', '/static/role/role1.png']
-					},
-					{
-						id: 2,
-						tag: '你的专属情感导师',
-						name: '晚风过境',
-						level: 7,
-						online: 12,
-						sessions: 1301,
-						praise: 100,
-						type: 'emotion',
-						status: 'idle',
-						topics: ['love'],
-						avatars: ['/static/role/role2.png', '']
-					},
-					{
-						id: 3,
-						tag: '你的专属情感导师',
-						name: '晚风过境',
-						level: 7,
-						online: 12,
-						sessions: 1301,
-						praise: 100,
-						type: 'emotion',
-						status: 'idle',
-						topics: ['love', 'social'],
-						avatars: ['/static/role/role3.png', '']
-					},
-					{
-						id: 4,
-						tag: '你的专属星座导师',
-						name: '晚风过境',
-						level: 7,
-						online: 12,
-						sessions: 1301,
-						praise: 100,
-						type: 'starry',
-						status: 'answering',
-						topics: ['career'],
-						avatars: ['/static/role/role1.png', '/static/role/role3.png']
-					}
-				],
-				privateCards: [{
-						id: 101,
-						name: '偷听旋律',
-						role: '星座达人 | 解忧大师',
-						avatar: '/static/sq/2.png',
-						online: 12,
-						sessions: 1301,
-						praise: 100,
-						days: 108,
-						type: 'starry',
-						topics: ['love', 'career']
-					},
-					{
-						id: 102,
-						name: '偷听旋律',
-						role: '星座达人 | 解忧大师',
-						avatar: '/static/sq/1.png',
-						online: 12,
-						sessions: 1301,
-						praise: 100,
-						days: 108,
-						type: 'starry',
-						topics: ['social']
-					},
-					{
-						id: 103,
-						name: '偷听旋律',
-						role: '星座达人 | 解忧大师',
-						avatar: '/static/sq/4.png',
-						online: 12,
-						sessions: 1301,
-						praise: 100,
-						days: 108,
-						type: 'emotion',
-						topics: ['love']
-					}
-				]
+				loading: true,
+				cards: [],
+				privateCards: []
 			}
 		},
 		onLoad() {
@@ -349,6 +266,7 @@
 		methods: {
 			fetchHosts() {
 				const mode = this.tabIndex === 1 ? 'private' : 'public'
+				this.loading = true
 				getLiveHosts({
 					mode,
 					keyword: this.keyword.trim()
@@ -361,27 +279,31 @@
 						title: (err && err.message) || '主播加载失败',
 						icon: 'none'
 					})
+				}).then(() => {
+					this.loading = false
 				})
 			},
 			mapHost(item) {
 				const tags = item.tags || []
 				const type = tags.some(tag => String(tag).includes('星座') || String(tag).includes('塔罗') || String(tag).includes('占星'))
 					? 'starry' : 'emotion'
+				const created = item.createdAt ? new Date(String(item.createdAt).replace(/-/g, '/')).getTime() : 0
+				const days = created ? Math.max(1, Math.ceil((Date.now() - created) / 86400000)) : 0
 				return {
 					id: item.id,
 					tag: item.role || (tags[0] ? tags[0] + '导师' : '情感导师'),
 					name: item.name,
 					role: item.role,
 					level: item.level || 1,
-					online: 0,
+					online: item.online === true,
 					sessions: item.recentSessions || 0,
 					praise: item.rating || 100,
 					type,
-					status: 'idle',
+					status: item.online ? 'online' : 'offline',
 					topics: tags,
 					avatars: [item.avatar],
 					avatar: item.avatar,
-					days: 108,
+					days,
 					allowPublic: item.allowPublic,
 					allowPrivate: item.allowPrivate
 				}
@@ -393,6 +315,7 @@
 				if (this.tabIndex === index) return
 				this.tabIndex = index
 				uni.hideKeyboard()
+				this.fetchHosts()
 			},
 			onSearchConfirm() {
 				uni.hideKeyboard()
