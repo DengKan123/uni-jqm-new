@@ -25,6 +25,7 @@ const TAB_ROUTES = [
 
 const rawRedirectTo = uni.redirectTo
 const rawNavigateBack = uni.navigateBack
+const rawReLaunch = uni.reLaunch
 
 function currentPageUrl() {
 	const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
@@ -54,6 +55,11 @@ function rememberTabOrigin(options = {}) {
 
 uni.redirectTo = function(options = {}) {
 	rememberTabOrigin(options)
+	const app = getApp()
+	if (app && app.globalData) {
+		// 记录跳转来源页，供 navigateBack 兜底「回到真正的上一页」
+		app.globalData.lastNavFromUrl = currentPageUrl() || null
+	}
 	const task = rawRedirectTo(options)
 	if (task && typeof task.catch === 'function') task.catch(() => {})
 	return task
@@ -63,13 +69,25 @@ uni.navigateTo = function(options = {}) {
 	return uni.redirectTo(options)
 }
 
+uni.reLaunch = function(options = {}) {
+	const app = getApp()
+	if (app && app.globalData) {
+		// reLaunch 会重置页面栈，清空来源记录，避免兜底回到已不存在的旧页面
+		app.globalData.lastNavFromUrl = null
+	}
+	const task = rawReLaunch(options)
+	if (task && typeof task.catch === 'function') task.catch(() => {})
+	return task
+}
+
 uni.navigateBack = function(options = {}) {
 	const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
 	if (stack && stack.length > 1) return rawNavigateBack(options)
 	const app = getApp()
 	const data = (app && app.globalData) || {}
 	const current = stack && stack.length ? '/' + stack[stack.length - 1].route : ''
-	let target = data.lastTabUrl || '/pages/index/index'
+	// 优先回跳转来源页（真正的上一页），无记录时回最近停留的 tab
+	let target = data.lastNavFromUrl || data.lastTabUrl || '/pages/index/index'
 	if (current === '/pages/live/live') {
 		target = data.liveReturnUrl || '/pages/index/index'
 	}

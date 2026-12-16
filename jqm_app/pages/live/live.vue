@@ -1,14 +1,7 @@
 <template>
 	<view class="page">
-		<view class="status-bar"></view>
-
-		<!-- 顶部导航 -->
-		<view class="nav">
-			<view class="nav-back" hover-class="nav-back-hover" @click="goBack">
-				<view class="arrow-left"></view>
-			</view>
-			<text class="nav-title">直播连线</text>
-		</view>
+		<!-- 顶部导航（公共组件：状态栏占位+返回兜底） -->
+		<page-nav title="直播连线" bg="#f5f5f5" fallback="/pages/index/index"></page-nav>
 
 		<!-- LIVE + 搜索 -->
 		<view class="search-row">
@@ -172,6 +165,8 @@
 			</view>
 		</view>
 
+		<!-- 底部tabbar（当前在直播页） -->
+		<custom-tabbar :current="2" @change="onTabChange"></custom-tabbar>
 	</view>
 </template>
 
@@ -202,8 +197,17 @@
 	import {
 		getLiveHosts
 	} from '@/api/live.js'
+	import pageNav from '@/pages/component/page-nav.vue'
+	import customTabbar from '@/pages/component/below-menu.vue'
+	import {
+		useUserStore
+	} from '@/store/user.js'
 
 	export default {
+		components: {
+			pageNav,
+			customTabbar
+		},
 		data() {
 			return {
 				tabIndex: 0,
@@ -308,14 +312,51 @@
 					allowPrivate: item.allowPrivate
 				}
 			},
-			goBack() {
-				uni.navigateBack({ delta: 1 })
-			},
 			switchTab(index) {
 				if (this.tabIndex === index) return
 				this.tabIndex = index
 				uni.hideKeyboard()
 				this.fetchHosts()
+			},
+			onTabChange(index) {
+				// 已在直播页，无需处理
+				if (index === 2) return
+				// 首页 / 社区：与社区页返回首页一致，用 reLaunch 重置页面栈
+				if (index === 0 || index === 1) {
+					getApp().globalData.activeTab = index
+					uni.reLaunch({
+						url: index === 0 ? '/pages/index/index' : '/pages/community/community'
+					})
+					return
+				}
+				// 商城：已登录打开商城页，未登录先打开登录页
+				if (index === 3) {
+					getApp().globalData.activeTab = 3
+					if (useUserStore().isLogin) {
+						uni.reLaunch({
+							url: '/pages/mall/mall'
+						})
+					} else {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
+					return
+				}
+				// 我的：已登录打开个人中心页，未登录先打开登录页
+				if (index === 4) {
+					getApp().globalData.activeTab = 4
+					if (useUserStore().isLogin) {
+						uni.reLaunch({
+							url: '/pages/my/my'
+						})
+					} else {
+						uni.navigateTo({
+							url: '/pages/login/login'
+						})
+					}
+					return
+				}
 			},
 			onSearchConfirm() {
 				uni.hideKeyboard()
@@ -392,59 +433,11 @@
 		min-height: 100vh;
 		box-sizing: border-box;
 		background: #f5f5f5;
-		padding-bottom: 40rpx;
-		padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+		/* 预留悬浮底部tabbar(约136rpx)的空间，避免列表末行被遮挡 */
+		padding-bottom: calc(180rpx + env(safe-area-inset-bottom));
 	}
 
-	.status-bar {
-		width: 100%;
-		height: 0;
-		height: var(--status-bar-height, 0);
-	}
-
-	/* ---------- 导航 ---------- */
-	.nav {
-		position: relative;
-		height: 88rpx;
-		padding: 0 32rpx;
-		display: flex;
-		align-items: center;
-	}
-
-	.nav-back {
-		position: relative;
-		z-index: 2;
-		width: 64rpx;
-		height: 64rpx;
-		display: flex;
-		align-items: center;
-	}
-
-	.nav-back-hover {
-		opacity: 0.55;
-	}
-
-	.arrow-left {
-		width: 24rpx;
-		height: 24rpx;
-		border-left: 5rpx solid #111;
-		border-bottom: 5rpx solid #111;
-		border-radius: 2rpx;
-		transform: rotate(45deg);
-		margin-left: 4rpx;
-	}
-
-	.nav-title {
-		position: absolute;
-		left: 0;
-		right: 0;
-		text-align: center;
-		font-size: 34rpx;
-		font-weight: 700;
-		color: #111;
-		letter-spacing: 1rpx;
-		pointer-events: none;
-	}
+	/* ---------- 导航样式已改用公共组件page-nav ---------- */
 
 	/* ---------- LIVE + 搜索 ---------- */
 	.search-row {

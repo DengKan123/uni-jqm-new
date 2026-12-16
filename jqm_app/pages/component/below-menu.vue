@@ -1,62 +1,135 @@
 <template>
 	<view class="tab-wrap">
-		<!-- 0 首页 -->
-		<view class="tab-item" @click="handleClick(0)">
-			<view class="tab-icon" :class="{active: activeIndex === 0}">
-				<view class="icon-layer" :style="{ backgroundImage: bg(icons.home) }"></view>
-				<view class="icon-layer icon-layer-active" :style="{ backgroundImage: bg(icons.homeActive) }"></view>
+		<view class="pill-ring">
+			<view class="pill" @touchstart="onDown" @touchmove.stop.prevent="onMove" @touchend="onUp" @touchcancel="cancel">
+				<!-- 玻璃滑块：欠阻尼弹簧驱动，1:1移植RikalmHome底栏物理动效 -->
+				<view class="lens" :style="lensStyle"></view>
+				<view class="tab-item" v-for="(tab, i) in tabs" :key="tab.key" @click="handleClick($event, tab.index)">
+					<view class="tab-icon" :class="{ small: i === 0 || i === 2, mid: i === 1 }" :style="iconStyle(i)">
+						<view class="icon-layer" :style="{ backgroundImage: bg(tab.gray) }"></view>
+						<view class="icon-layer dark-layer" :style="{ backgroundImage: bg(tab.dark), opacity: rend.dark[i] }"></view>
+					</view>
+				</view>
 			</view>
 		</view>
-		<!-- 1 社区 -->
-		<view class="tab-item" @click="handleClick(1)">
-			<view class="tab-icon" :class="{active: activeIndex === 1}">
-				<view class="icon-layer" :style="{ backgroundImage: bg(icons.sq) }"></view>
-				<view class="icon-layer icon-layer-active" :style="{ backgroundImage: bg(icons.sqActive) }"></view>
-			</view>
-		</view>
-		<!-- 2 发布 中间大按钮 -->
-		<view class="tab-item publish-item" @click="handleClick(2)">
-			<view class="publish-icon">
-				<view class="icon-layer" :style="{ backgroundImage: bg(icons.live) }"></view>
-			</view>
-		</view>
-		<!-- 3 商城 -->
-		<view class="tab-item" @click="handleClick(3)">
-			<view class="tab-icon" :class="{active: activeIndex === 3}">
-				<view class="icon-layer" :style="{ backgroundImage: bg(icons.sc) }"></view>
-				<view class="icon-layer icon-layer-active" :style="{ backgroundImage: bg(icons.scActive) }"></view>
-			</view>
-		</view>
-		<!-- 4 我的 -->
-		<view class="tab-item" @click="handleClick(4)">
-			<view class="tab-icon" :class="{active: activeIndex === 4}">
-				<view class="icon-layer" :style="{ backgroundImage: bg(icons.my) }"></view>
-				<view class="icon-layer icon-layer-active" :style="{ backgroundImage: bg(icons.myActive) }"></view>
-			</view>
+		<!-- 4 我的：独立圆形头像按钮 -->
+		<view class="avatar-btn" :class="{ active: activeIndex === 4 }" :style="{ backgroundImage: bg(avatar) }" @click="handleClick($event, 4)">
+			<!-- 镜面反光扫过效果 -->
+			<view class="avatar-shine"></view>
 		</view>
 	</view>
 </template>
 <script>
+	import { useUserStore } from '@/store/user.js'
+
 	// 图标内联为data URI：页面切换reLaunch重建tabbar时图片无需重新加载，避免全部图标闪烁
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
-	const ICON_HOME = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="#E5E5E5"/><path d="M23.6493 15.267L18.4568 10.4956C17.7375 9.8348 16.4708 9.8348 15.7516 10.4956L10.5593 15.267C10.2664 15.5363 10.1045 15.8839 10.1045 16.2437V22.5279C10.1045 23.3411 10.9136 24 11.9121 24H14.7933C15.346 24 15.7938 23.635 15.7938 23.1848V20.9246C15.7938 20.4153 16.2141 19.9498 16.8261 19.8455C17.6671 19.7021 18.4152 20.2283 18.4152 20.8894V23.1848C18.4152 23.635 18.8633 24 19.4157 24H22.2969C23.295 24 24.1045 23.3408 24.1045 22.5279V16.2437C24.1042 15.8839 23.9426 15.5363 23.6493 15.267Z" fill="#676767"/></svg>`
+	// 扁平字形图标：未选中灰、选中深色（参考稿选中核心色为#333）
+	const COLOR_NORMAL = '#BCBABA'
+	const COLOR_ACTIVE = '#333333'
 
-	const ICON_HOME_ACTIVE = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="black"/><path d="M23.6493 15.267L18.4568 10.4956C17.7375 9.8348 16.4708 9.8348 15.7516 10.4956L10.5593 15.267C10.2664 15.5363 10.1045 15.8839 10.1045 16.2437V22.5279C10.1045 23.3411 10.9136 24 11.9121 24H14.7933C15.346 24 15.7938 23.635 15.7938 23.1848V20.9246C15.7938 20.4153 16.2141 19.9498 16.8261 19.8455C17.6671 19.7021 18.4152 20.2283 18.4152 20.8894V23.1848C18.4152 23.635 18.8633 24 19.4157 24H22.2969C23.295 24 24.1045 23.3408 24.1045 22.5279V16.2437C24.1042 15.8839 23.9426 15.5363 23.6493 15.267Z" fill="#FBE956"/></svg>`
+	const withColor = (shape, color) => shape.replace(/\{C\}/g, color)
 
-	const ICON_SQ = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="#E5E5E5"/><g clip-path="url(#clip0_471_9615)"><path d="M17.0107 9.87463C19.5719 9.87464 21.8092 11.2633 23.0107 13.3287C24.4098 13.7026 25.3379 14.3733 25.5049 15.319C25.6717 16.2654 25.0285 17.214 23.8398 18.0446C23.2586 21.2882 20.4221 23.7496 17.0107 23.7496C14.4533 23.7496 12.2196 22.3663 11.0166 20.3073C9.61388 19.9334 8.684 19.2622 8.5166 18.3151C8.34973 17.3686 8.99272 16.4207 10.1807 15.5905C10.7582 12.3422 13.5964 9.87463 17.0107 9.87463ZM21.2598 18.1862C21.1857 18.185 21.1118 18.1979 21.043 18.2252C19.9686 18.6467 18.736 18.9879 17.4336 19.2174C16.1493 19.4439 14.8915 19.5459 13.75 19.5211C13.601 19.5181 13.4572 19.5743 13.3496 19.6774C13.2419 19.7805 13.179 19.9219 13.1758 20.0709C13.1726 20.22 13.2289 20.3646 13.332 20.4723C13.4353 20.58 13.5774 20.6429 13.7266 20.6461C14.943 20.6724 16.2738 20.5646 17.6289 20.3258C19.0033 20.0832 20.3089 19.7223 21.4541 19.2731C21.523 19.2463 21.5862 19.206 21.6396 19.1549C21.6931 19.1037 21.7359 19.042 21.7656 18.9742C21.7953 18.9065 21.811 18.8333 21.8125 18.7594C21.8139 18.6856 21.8013 18.6123 21.7744 18.5436C21.7474 18.4747 21.7067 18.4113 21.6553 18.358C21.6039 18.3047 21.5425 18.2616 21.4746 18.2321C21.4068 18.2026 21.3337 18.1874 21.2598 18.1862Z" fill="#676767"/></g><defs><clipPath id="clip0_471_9615"><rect width="18" height="18" fill="white" transform="translate(8.10449 8)"/></clipPath></defs></svg>`
+	const SHAPE_HOME = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13.5448 5.26698L8.35227 0.495611C7.63298 -0.165204 6.36635 -0.165204 5.64706 0.495611L0.454835 5.26698C0.161891 5.53634 0 5.88387 0 6.24366V12.5279C0 13.3411 0.809117 14 1.80761 14H4.68879C5.24149 14 5.68929 13.635 5.68929 13.1848V10.9246C5.68929 10.4153 6.1096 9.94985 6.72164 9.84552C7.56259 9.70212 8.31071 10.2283 8.31071 10.8894V13.1848C8.31071 13.635 8.75884 14 9.31121 14H12.1924C13.1905 14 14 13.3408 14 12.5279V6.24366C13.9997 5.88387 13.8381 5.53634 13.5448 5.26698Z" fill="{C}"/></svg>`
 
-	const ICON_SQ_ACTIVE = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="black"/><g clip-path="url(#clip0_500_9822)"><path d="M17.0112 9.87463C19.5723 9.87479 21.8098 11.2634 23.0112 13.3287C24.4102 13.7026 25.3374 14.3734 25.5044 15.319C25.6713 16.2655 25.0281 17.2139 23.8394 18.0446C23.258 21.2881 20.4223 23.7494 17.0112 23.7496C14.4537 23.7496 12.2191 22.3664 11.0161 20.3073C9.61357 19.9334 8.68451 19.2621 8.51709 18.3151C8.35024 17.3687 8.99247 16.4206 10.1802 15.5905C10.7577 12.3422 13.5969 9.87463 17.0112 9.87463ZM21.2593 18.1862C21.1855 18.185 21.1121 18.1981 21.0435 18.2252C19.9692 18.6467 18.7364 18.9879 17.4341 19.2174C16.1497 19.4439 14.892 19.5459 13.7505 19.5211C13.6013 19.518 13.4568 19.5741 13.3491 19.6774C13.2416 19.7805 13.1795 19.922 13.1763 20.0709C13.1731 20.2201 13.2293 20.3646 13.3325 20.4723C13.4356 20.5799 13.5771 20.6428 13.7261 20.6461C14.9426 20.6724 16.2741 20.5647 17.6294 20.3258C19.0036 20.0832 20.3085 19.7223 21.4536 19.2731C21.5226 19.2463 21.5857 19.206 21.6392 19.1549C21.6927 19.1037 21.7354 19.042 21.7651 18.9742C21.7949 18.9065 21.8115 18.8334 21.813 18.7594C21.8144 18.6856 21.8008 18.6123 21.7739 18.5436C21.7469 18.4748 21.707 18.4113 21.6558 18.358C21.6044 18.3048 21.5429 18.2616 21.4751 18.2321C21.4072 18.2025 21.3333 18.1874 21.2593 18.1862Z" fill="#FBE956"/></g><defs><clipPath id="clip0_500_9822"><rect width="18" height="18" fill="white" transform="translate(8.10449 8)"/></clipPath></defs></svg>`
+	const SHAPE_SQ = `<svg width="18" height="14" viewBox="0 0 18 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.51953 0C11.0808 0 13.319 1.3886 14.5205 3.4541C15.9194 3.82795 16.8467 4.49877 17.0137 5.44434C17.1805 6.39084 16.5374 7.3393 15.3486 8.16992C14.7673 11.4136 11.9308 13.875 8.51953 13.875C5.96221 13.8749 3.72833 12.4916 2.52539 10.4326C1.1227 10.0588 0.192748 9.38753 0.0253906 8.44043C-0.141467 7.49403 0.501684 6.54601 1.68945 5.71582C2.26693 2.46769 5.10533 0.000188555 8.51953 0ZM12.7686 8.31152C12.6947 8.31034 12.6214 8.32345 12.5527 8.35059C11.4785 8.77204 10.2456 9.11327 8.94336 9.34277C7.65902 9.56927 6.40124 9.67123 5.25977 9.64648C5.11058 9.6433 4.96614 9.6995 4.8584 9.80273C4.75085 9.90588 4.68881 10.0473 4.68555 10.1963C4.68236 10.3455 4.73856 10.4899 4.8418 10.5977C4.94496 10.7053 5.08631 10.7682 5.23535 10.7715C6.45185 10.7977 7.78342 10.69 9.13867 10.4512C10.5129 10.2086 11.8177 9.84764 12.9629 9.39844C13.0319 9.37169 13.095 9.33142 13.1484 9.28027C13.2019 9.22907 13.2447 9.16741 13.2744 9.09961C13.3041 9.03185 13.3208 8.95874 13.3223 8.88477C13.3237 8.81097 13.3101 8.73768 13.2832 8.66895C13.2562 8.60001 13.2155 8.5367 13.1641 8.4834C13.1127 8.43017 13.0512 8.3869 12.9834 8.35742C12.9156 8.32804 12.8424 8.31272 12.7686 8.31152Z" fill="{C}"/></svg>`
 
-	const ICON_SC = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="#E5E5E5"/><path d="M23.4817 12.21C23.4817 11.136 22.6028 10.2571 21.5288 10.2571H12.68C11.606 10.2571 10.7271 11.136 10.7271 12.21L9.83936 21.7901C9.83936 22.8641 10.7183 23.743 11.7923 23.743H22.4165C23.4905 23.743 24.3694 22.8641 24.3694 21.7901L23.4817 12.21ZM21.68 14.1471C21.4884 15.2124 20.9399 16.1721 20.1296 16.8594C19.2981 17.5643 18.2241 17.951 17.1044 17.951C15.9847 17.951 14.9106 17.5643 14.0792 16.8594C13.2688 16.1721 12.7187 15.2106 12.5271 14.1454C12.2599 13.9678 12.0964 13.6672 12.0964 13.3456C12.0964 13.0907 12.1948 12.8516 12.3741 12.6723C12.5534 12.493 12.7925 12.3946 13.0474 12.3946C13.3022 12.3946 13.5413 12.493 13.7206 12.6723C13.8999 12.8516 13.9983 13.0907 13.9983 13.3456C13.9983 13.6444 13.8595 13.9221 13.6204 14.1049C13.9562 15.7063 15.4063 16.8594 17.1044 16.8594C18.8042 16.8594 20.2544 15.7063 20.5866 14.1067C20.3476 13.9239 20.2087 13.6461 20.2087 13.3473C20.2087 13.0924 20.3071 12.8534 20.4864 12.6741C20.6657 12.4948 20.9048 12.3963 21.1597 12.3963C21.4146 12.3963 21.6536 12.4948 21.8329 12.6741C22.0122 12.8534 22.1106 13.0924 22.1106 13.3473C22.1106 13.6778 21.9507 13.9713 21.68 14.1471Z" fill="#676767"/></svg>`
+	const SHAPE_SC = `<svg width="15" height="14" viewBox="0 0 15 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13.6424 1.95293C13.6424 0.878906 12.7635 0 11.6895 0H2.84063C1.7666 0 0.887695 0.878906 0.887695 1.95293L0 11.533C0 12.607 0.878906 13.4859 1.95293 13.4859H12.5771C13.6512 13.4859 14.5301 12.607 14.5301 11.533L13.6424 1.95293ZM11.8406 3.89004C11.649 4.95527 11.1006 5.91504 10.2902 6.60234C9.45879 7.30723 8.38477 7.69394 7.26504 7.69394C6.14531 7.69394 5.07129 7.30723 4.23984 6.60234C3.42949 5.91504 2.8793 4.95352 2.6877 3.88828C2.42051 3.71074 2.25703 3.41016 2.25703 3.08848C2.25703 2.83359 2.35547 2.59453 2.53477 2.41523C2.71406 2.23594 2.95313 2.1375 3.20801 2.1375C3.46289 2.1375 3.70195 2.23594 3.88125 2.41523C4.06055 2.59453 4.15898 2.83359 4.15898 3.08848C4.15898 3.3873 4.02012 3.66504 3.78105 3.84785C4.1168 5.44922 5.56699 6.60234 7.26504 6.60234C8.96484 6.60234 10.415 5.44922 10.7473 3.84961C10.5082 3.6668 10.3693 3.38906 10.3693 3.09023C10.3693 2.83535 10.4678 2.59629 10.6471 2.41699C10.8264 2.23769 11.0654 2.13926 11.3203 2.13926C11.5752 2.13926 11.8143 2.23769 11.9936 2.41699C12.1729 2.59629 12.2713 2.83535 12.2713 3.09023C12.2713 3.4207 12.1113 3.71426 11.8406 3.89004Z" fill="{C}"/></svg>`
 
-	const ICON_SC_ACTIVE = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="black"/><path d="M23.4817 12.2099C23.4817 11.1359 22.6028 10.257 21.5288 10.257H12.68C11.606 10.257 10.7271 11.1359 10.7271 12.2099L9.83936 21.79C9.83936 22.864 10.7183 23.743 11.7923 23.743H22.4165C23.4905 23.743 24.3694 22.864 24.3694 21.79L23.4817 12.2099ZM21.68 14.1471C21.4884 15.2123 20.9399 16.1721 20.1296 16.8594C19.2981 17.5642 18.2241 17.951 17.1044 17.951C15.9847 17.951 14.9106 17.5642 14.0792 16.8594C13.2688 16.1721 12.7187 15.2105 12.5271 14.1453C12.2599 13.9678 12.0964 13.6672 12.0964 13.3455C12.0964 13.0906 12.1948 12.8515 12.3741 12.6723C12.5534 12.493 12.7925 12.3945 13.0474 12.3945C13.3022 12.3945 13.5413 12.493 13.7206 12.6723C13.8999 12.8515 13.9983 13.0906 13.9983 13.3455C13.9983 13.6443 13.8595 13.9221 13.6204 14.1049C13.9562 15.7062 15.4063 16.8594 17.1044 16.8594C18.8042 16.8594 20.2544 15.7062 20.5866 14.1066C20.3476 13.9238 20.2087 13.6461 20.2087 13.3473C20.2087 13.0924 20.3071 12.8533 20.4864 12.674C20.6657 12.4947 20.9048 12.3963 21.1597 12.3963C21.4146 12.3963 21.6536 12.4947 21.8329 12.674C22.0122 12.8533 22.1106 13.0924 22.1106 13.3473C22.1106 13.6777 21.9507 13.9713 21.68 14.1471Z" fill="#FBE956"/></svg>`
+	const SHAPE_MIC = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0_mic)"><path d="M9 0.75C9.89511 0.75 10.7536 1.10558 11.3865 1.73851C12.0194 2.37145 12.375 3.22989 12.375 4.125V9.00019C12.375 9.89529 12.0194 10.7537 11.3865 11.3867C10.7536 12.0196 9.89511 12.3752 9 12.3752C8.10489 12.3752 7.24645 12.0196 6.61351 11.3867C5.98058 10.7537 5.625 9.89529 5.625 9.00019V4.125C5.625 3.22989 5.98058 2.37145 6.61351 1.73851C7.24645 1.10558 8.10489 0.75 9 0.75ZM10.0254 3.49838C9.90898 3.40527 9.76031 3.36221 9.61212 3.37867C9.46392 3.39512 9.32833 3.46974 9.23512 3.58613L7.43569 5.83388L7.39913 5.88506C7.34537 5.97017 7.31544 6.06814 7.31246 6.16875C7.30947 6.26937 7.33354 6.36894 7.38215 6.45708C7.43076 6.54523 7.50213 6.61871 7.58882 6.66987C7.67551 6.72103 7.77434 6.74799 7.875 6.74794H8.95444L7.88569 8.08669L7.84462 8.14463C7.77007 8.26674 7.74485 8.41267 7.77409 8.55273C7.80334 8.69278 7.88485 8.81643 8.00205 8.8985C8.11924 8.98057 8.26331 9.0149 8.40492 8.9945C8.54653 8.9741 8.67505 8.9005 8.76431 8.78869L10.5643 6.53644L10.6009 6.48581C10.6548 6.4007 10.6848 6.30267 10.6879 6.20197C10.6909 6.10127 10.6669 6.0016 10.6183 5.91336C10.5697 5.82513 10.4982 5.75158 10.4114 5.70039C10.3247 5.6492 10.2257 5.62226 10.125 5.62238H9.045L10.1137 4.28869L10.1543 4.23075C10.2257 4.11385 10.2521 3.97489 10.2284 3.83994C10.2047 3.70499 10.1325 3.58333 10.0254 3.49781V3.49838Z" fill="{C}"/><path d="M14.6248 7.875C15.0388 7.875 15.3746 8.21081 15.3746 8.62481C15.3746 12.1461 12.5205 15.0002 8.99981 15.0002C5.47856 15.0002 2.625 12.1461 2.625 8.62481C2.625 8.42595 2.704 8.23523 2.84461 8.09461C2.98523 7.954 3.17595 7.875 3.37481 7.875C3.57368 7.875 3.76439 7.954 3.90501 8.09461C4.04563 8.23523 4.12463 8.42595 4.12463 8.62481C4.12463 9.91779 4.63826 11.1578 5.55253 12.0721C6.46681 12.9864 7.70683 13.5 8.99981 13.5C10.2928 13.5 11.5328 12.9864 12.4471 12.0721C13.3614 11.1578 13.875 9.91779 13.875 8.62481C13.875 8.21081 14.2108 7.875 14.6248 7.875Z" fill="{C}"/><path d="M8.99981 13.5C9.38962 13.5 9.71025 13.7976 9.74625 14.1778L9.74963 14.2498V16.4998C9.75002 16.6926 9.6761 16.8782 9.54322 17.018C9.41035 17.1577 9.22874 17.2409 9.03613 17.2503C8.84352 17.2596 8.65472 17.1944 8.50895 17.0681C8.36318 16.9419 8.27165 16.7643 8.25338 16.5724L8.25 16.4998V14.2498C8.25 13.8358 8.58581 13.5 8.99981 13.5Z" fill="{C}"/></g><defs><clipPath id="clip0_mic"><rect width="18" height="18" fill="white"/></clipPath></defs></svg>`
 
-	const ICON_MY = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="#E5E5E5"/><path d="M12.3799 10.8174C12.5811 10.0125 13.5784 9.72699 14.1748 10.3037L15.2646 11.3574C15.8063 11.2211 16.3653 11.1504 16.9297 11.1504C17.7893 11.1504 18.6407 11.314 19.4395 11.6299L21.7754 10.7031C22.5464 10.3972 23.3596 11.0407 23.2393 11.8613L22.8408 14.5674C22.9888 14.8239 23.1225 15.0895 23.2363 15.3643C23.5793 16.1923 23.7559 17.0803 23.7559 17.9766C23.7558 19.3264 23.3554 20.6462 22.6055 21.7686C21.8555 22.891 20.7892 23.7656 19.542 24.2822C18.2949 24.7988 16.9226 24.9342 15.5986 24.6709C14.2746 24.4075 13.0581 23.7573 12.1035 22.8027C11.1489 21.8482 10.4987 20.6317 10.2354 19.3076C9.97202 17.9837 10.1075 16.6114 10.624 15.3643C10.8877 14.7276 11.244 14.1376 11.6797 13.6133L12.3799 10.8174ZM13.5283 16.3164C13.2474 16.3455 12.9887 16.4836 12.8086 16.7012C12.6285 16.9189 12.5413 17.199 12.5654 17.4805C12.5414 17.7618 12.6287 18.0411 12.8086 18.2588C12.9887 18.4765 13.2473 18.6154 13.5283 18.6445C13.8098 18.6162 14.0693 18.4784 14.25 18.2607C14.4308 18.043 14.5182 17.7625 14.4941 17.4805C14.5182 17.1985 14.4308 16.918 14.25 16.7002C14.0693 16.4825 13.8098 16.3447 13.5283 16.3164ZM17.8389 16.3164C17.5579 16.3455 17.2992 16.4835 17.1191 16.7012C16.9391 16.9189 16.8519 17.199 16.876 17.4805C16.8519 17.7618 16.9393 18.0412 17.1191 18.2588C17.2992 18.4765 17.5579 18.6154 17.8389 18.6445H17.8564C18.1341 18.6111 18.3882 18.4709 18.5645 18.2539C18.7407 18.0367 18.8261 17.7591 18.8018 17.4805C18.8259 17.199 18.7387 16.9189 18.5586 16.7012C18.3785 16.4835 18.1199 16.3455 17.8389 16.3164Z" fill="#676767"/></svg>`
+	/* ================= 滑块物理动效：1:1移植自 RikalmHome.vue（390×844设计稿，单位pt） ================= */
+	const CELL = 72               // 每格宽72pt，首个图标中心 x=55
+	const FIRST_CENTER = 55
+	const center = i => FIRST_CENTER + i * CELL
+	const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+	const mix = (a, b, t) => a + (b - a) * t
 
-	const ICON_MY_ACTIVE = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 17C0.0771466 11.3653 1.05573 6.6996 3.917 3.917C6.6996 1.05573 11.3653 0.0771466 17 0C22.6347 0.0771466 27.3004 1.05573 30.083 3.917C32.9443 6.6996 33.9229 11.3653 34 17C33.9229 22.6347 32.9443 27.3004 30.083 30.083C27.3004 32.9443 22.6347 33.9229 17 34C11.3653 33.9229 6.6996 32.9443 3.917 30.083C1.05573 27.3004 0.0771466 22.6347 0 17Z" fill="black"/><path d="M12.3799 10.8174C12.5811 10.0125 13.5784 9.72699 14.1748 10.3037L15.2646 11.3574C15.8063 11.2211 16.3653 11.1504 16.9297 11.1504C17.7893 11.1504 18.6407 11.314 19.4395 11.6299L21.7754 10.7031C22.5464 10.3972 23.3596 11.0407 23.2393 11.8613L22.8408 14.5674C22.9888 14.8239 23.1225 15.0895 23.2363 15.3643C23.5793 16.1923 23.7559 17.0803 23.7559 17.9766C23.7558 19.3264 23.3554 20.6462 22.6055 21.7686C21.8555 22.891 20.7892 23.7656 19.542 24.2822C18.2949 24.7988 16.9226 24.9342 15.5986 24.6709C14.2746 24.4075 13.0581 23.7573 12.1035 22.8027C11.1489 21.8482 10.4987 20.6317 10.2354 19.3076C9.97202 17.9837 10.1075 16.6114 10.624 15.3643C10.8877 14.7276 11.244 14.1376 11.6797 13.6133L12.3799 10.8174ZM13.5283 16.3164C13.2474 16.3455 12.9887 16.4836 12.8086 16.7012C12.6285 16.9189 12.5413 17.199 12.5654 17.4805C12.5414 17.7618 12.6287 18.0411 12.8086 18.2588C12.9887 18.4765 13.2473 18.6154 13.5283 18.6445C13.8098 18.6162 14.0693 18.4784 14.25 18.2607C14.4308 18.043 14.5182 17.7625 14.4941 17.4805C14.5182 17.1985 14.4308 16.918 14.25 16.7002C14.0693 16.4825 13.8098 16.3447 13.5283 16.3164ZM17.8389 16.3164C17.5579 16.3455 17.2992 16.4835 17.1191 16.7012C16.9391 16.9189 16.8519 17.199 16.876 17.4805C16.8519 17.7618 16.9393 18.0412 17.1191 18.2588C17.2992 18.4765 17.5579 18.6154 17.8389 18.6445H17.8564C18.1341 18.6111 18.3882 18.4709 18.5645 18.2539C18.7407 18.0367 18.8261 17.7591 18.8018 17.4805C18.8259 17.199 18.7387 16.9189 18.5586 16.7012C18.3785 16.4835 18.1199 16.3455 17.8389 16.3164Z" fill="#FBE956"/></svg>`
+	function smooth(a, b, value) {
+		const t = clamp((value - a) / (b - a))
+		return t * t * (3 - 2 * t)
+	}
 
-	const ICON_LIVE = `<svg width="46" height="46" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="46" height="46" rx="20" fill="black"/><path d="M14.8115 24.8252L14.5039 28.0771L8.33691 28.5605C8.36621 26.8564 8.39795 25.1621 8.43213 23.4775C8.47119 21.793 8.51758 20.0986 8.57129 18.3945H12.3799C12.2676 19.4639 12.1602 20.5332 12.0576 21.6025C11.9551 22.667 11.8818 23.7412 11.8379 24.8252C12.0674 24.835 12.2944 24.8398 12.519 24.8398C12.7437 24.8398 12.9707 24.8398 13.2002 24.8398C13.4736 24.8398 13.7422 24.8374 14.0059 24.8325C14.2695 24.8276 14.5381 24.8252 14.8115 24.8252ZM18.979 18.6875L18.4663 28.6631L15.3755 28.8242L15.0825 18.8926L18.979 18.6875ZM28.5664 18.7314L25.8857 28.6338L22.2529 28.8389L18.957 19.2734L22.4287 18.9512L23.835 24.5176L25.1973 18.5117L28.5664 18.7314ZM36.6011 23.082C36.6011 23.5068 36.5718 23.9316 36.5132 24.3564C35.6782 24.4102 34.8481 24.498 34.0229 24.6201C33.1978 24.7373 32.3726 24.8545 31.5474 24.9717C31.6743 25.3232 31.8721 25.604 32.1406 25.814C32.4141 26.0239 32.7388 26.1289 33.1147 26.1289C33.3101 26.1289 33.5225 26.0923 33.752 26.019C33.9863 25.9458 34.2183 25.8555 34.4478 25.748C34.6772 25.6357 34.897 25.5161 35.1069 25.3892C35.3169 25.2622 35.4976 25.1475 35.6489 25.0449L35.2974 28.3701C35.1069 28.5166 34.8994 28.6411 34.6748 28.7437C34.4551 28.8462 34.2256 28.9292 33.9863 28.9927C33.7471 29.0562 33.5054 29.1025 33.2612 29.1318C33.0171 29.1611 32.7778 29.1758 32.5435 29.1758C32.0601 29.1758 31.6182 29.1099 31.2178 28.978C30.8174 28.8462 30.4536 28.6631 30.1265 28.4287C29.8042 28.1895 29.521 27.9087 29.2769 27.5864C29.0327 27.2642 28.8301 26.9126 28.6689 26.5317C28.5078 26.1509 28.3857 25.748 28.3027 25.3232C28.2197 24.8984 28.1782 24.4688 28.1782 24.0342C28.1782 23.5801 28.2197 23.126 28.3027 22.6719C28.3857 22.2178 28.5103 21.7808 28.6763 21.3608C28.8472 20.9409 29.0596 20.5527 29.3135 20.1963C29.5723 19.835 29.8726 19.52 30.2144 19.2515C30.5562 18.9829 30.9419 18.7729 31.3716 18.6216C31.8062 18.4702 32.2847 18.3945 32.8071 18.3945C33.2417 18.3945 33.6372 18.4556 33.9937 18.5776C34.355 18.6948 34.6748 18.8608 34.9531 19.0757C35.2363 19.2856 35.4805 19.5371 35.6855 19.8301C35.8955 20.123 36.0664 20.4453 36.1982 20.7969C36.335 21.1436 36.4351 21.5122 36.4985 21.9028C36.5669 22.2886 36.6011 22.6816 36.6011 23.082ZM33.6714 22.7012C33.6714 22.5645 33.6567 22.4253 33.6274 22.2837C33.5981 22.1372 33.5493 22.0054 33.481 21.8882C33.4175 21.771 33.332 21.6758 33.2246 21.6025C33.1172 21.5244 32.9829 21.4854 32.8218 21.4854C32.6265 21.4854 32.4531 21.5391 32.3018 21.6465C32.1553 21.749 32.0283 21.8809 31.9209 22.042C31.8135 22.1982 31.7256 22.3691 31.6572 22.5547C31.5889 22.7402 31.5376 22.9111 31.5034 23.0674L33.6714 22.8623V22.7012Z" fill="#FEFEFE"/><path d="M34.8915 16.8056C35.54 16.9731 36.1438 17.2891 36.6526 17.7316C37.1615 18.174 37.5582 18.7282 37.8142 19.3471C37.9195 19.6023 37.7624 19.8807 37.4967 19.9562C37.2311 20.0315 36.9578 19.8748 36.8435 19.6234C36.6464 19.1901 36.3583 18.8017 35.9962 18.4868C35.6341 18.172 35.2095 17.9408 34.7531 17.8058C34.4883 17.7276 34.2946 17.4784 34.3322 17.2049C34.37 16.9313 34.6241 16.7366 34.8915 16.8056Z" fill="#FEFEFE"/><path d="M36.1382 15.0914C36.9416 15.2989 37.6886 15.6911 38.319 16.2392C38.9494 16.7873 39.441 17.4728 39.7582 18.2395C39.889 18.5558 39.6945 18.901 39.3653 18.9945C39.0361 19.0878 38.6974 18.8942 38.5557 18.5828C38.3116 18.046 37.9546 17.5651 37.5061 17.175C37.0574 16.7849 36.5315 16.4977 35.966 16.3305C35.6378 16.2335 35.3979 15.9247 35.4447 15.5856C35.4916 15.2466 35.8068 15.0058 36.1382 15.0914Z" fill="#FEFEFE"/></svg>`
+	function rest(index) {
+		return {
+			x: center(index), v: 0, lift: 0, index, done: true, press: -1,
+			tint: [0, 1, 2, 3].map(i => Number(i === index))
+		}
+	}
+
+	// 欠阻尼弹簧的解析解。连续点按时保留当前位移和速度。
+	function spring(offset, v0, t, omega, zeta) {
+		const k = omega * zeta
+		const wd = omega * Math.sqrt(1 - zeta * zeta)
+		const sin = Math.sin(wd * t)
+		const cos = Math.cos(wd * t)
+		const decay = Math.exp(-k * t)
+		const b = (v0 + k * offset) / wd
+		const value = decay * (offset * cos + b * sin)
+		return [value, -k * value + decay * wd * (b * cos - offset * sin)]
+	}
+
+	function createMotion(initial) {
+		let start = 0
+		let from = rest(initial)
+		let mode = 'idle'
+		let dest = center(initial)
+		let index = initial
+		let hit = -1
+
+		function sample(now) {
+			if (mode === 'idle') return rest(index)
+			const t = Math.max(0, (now - start) * 0.001)
+			const held = mode === 'hold'
+			const drag = mode === 'drag'
+			if (!held && !drag && t >= 0.54) return rest(index)
+
+			const [dx, v] = spring(from.x - dest, from.v, t, drag ? 53 : 20.6, drag ? 0.96 : 0.825)
+			const x = clamp(dest + dx, center(0) - 3, center(3) + 3)
+			const rise = mix(from.lift, 1, smooth(0, held ? 0.112 : 0.072, t))
+			const lift = rise * (held || drag ? 1 : 1 - smooth(0.128, 0.430, t))
+			const tint = from.tint.map((q, i) => mix(q, Number(i === index), smooth(0, drag ? 0.08 : 0.155, t)))
+			const done = t >= (held ? 0.42 : drag ? 0.20 : 0.535)
+			return { x, v, lift, tint, index, press: held ? hit : -1, done }
+		}
+
+		function move(next, at, slot, x, pressed = -1) {
+			from = sample(at)
+			start = at
+			mode = next
+			index = slot
+			dest = x
+			hit = pressed
+		}
+
+		return {
+			sample,
+			press(i, at) {
+				move('hold', at, index, center(index), i)
+			},
+			drag(point, at) {
+				const x = clamp(point, center(0), center(3))
+				move('drag', at, clamp(Math.round((x - FIRST_CENTER) / CELL), 0, 3), x)
+			},
+			select(i, at) {
+				move('travel', at, i, center(i))
+			},
+			restAt(i) {
+				index = i
+				mode = 'idle'
+				from = rest(i)
+			}
+		}
+	}
+
+	// tab索引→视觉槽位映射：DOM顺序为 首页(0)/社区(1)/商城(3)/麦克风(2)，商城在第3槽、麦克风在第4槽
+	const TAB_SLOT = [0, 1, 3, 2]
+	const SLOT_TAB = [0, 1, 3, 2]
+	// 记录上一个tab槽位：页面切换走reLaunch重建组件，用storage跨页传递滑动起点
+	const LAST_TAB_KEY = 'below_menu_last_slot'
+	// 设计稿pt → 组件内rpx换算（胶囊内4格共288pt = 554rpx）
+	const PX = 554 / 288
 
 	export default {
 		name: "belowMenu",
@@ -67,31 +140,235 @@
 			}
 		},
 		data() {
+			const mk = (shape) => ({
+				gray: toSrc(withColor(shape, COLOR_NORMAL)),
+				dark: toSrc(withColor(shape, COLOR_ACTIVE))
+			})
 			return {
-				icons: {
-					home: toSrc(ICON_HOME),
-					homeActive: toSrc(ICON_HOME_ACTIVE),
-					sq: toSrc(ICON_SQ),
-					sqActive: toSrc(ICON_SQ_ACTIVE),
-					sc: toSrc(ICON_SC),
-					scActive: toSrc(ICON_SC_ACTIVE),
-					my: toSrc(ICON_MY),
-					myActive: toSrc(ICON_MY_ACTIVE),
-					live: toSrc(ICON_LIVE)
+				tabs: [
+					{ key: 'home', index: 0, ...mk(SHAPE_HOME) },
+					{ key: 'sq', index: 1, ...mk(SHAPE_SQ) },
+					{ key: 'sc', index: 3, ...mk(SHAPE_SC) },
+					{ key: 'mic', index: 2, ...mk(SHAPE_MIC) }
+				],
+				rend: {
+					x: center(0), lift: 0, speed: 0, press: -1, hide: false,
+					tint: [1, 0, 0, 0], dark: [1, 0, 0, 0], scale: [1, 1, 1, 1]
 				}
 			}
+		},
+		created() {
+			// 读上一个tab槽位作为滑动起点（仅0-3有效；4=头像独立按钮，不参与滑动）
+			const prev = uni.getStorageSync(LAST_TAB_KEY)
+			const curSlot = this.slotOf(this.current)
+			const startSlot = (typeof prev === 'number' && prev >= 0 && prev <= 3 && prev !== curSlot) ? prev : (curSlot >= 0 ? curSlot : 0)
+			this.motion = createMotion(startSlot)
+			this.slidePending = (typeof prev === 'number' && prev >= 0 && prev <= 3 && prev !== curSlot && curSlot >= 0)
+			this.rend = this.buildRend(this.motion.sample(0))
+		},
+		mounted() {
+			const slot = this.slotOf(this.current)
+			if (slot >= 0) {
+				uni.setStorageSync(LAST_TAB_KEY, slot)
+			} else {
+				uni.removeStorageSync(LAST_TAB_KEY)
+			}
+			this.measureRect()
+			if (this.slidePending) {
+				// 先渲染起点位置，再弹簧滑到当前tab
+				setTimeout(() => {
+					this.animateSlot(this.slotOf(this.current))
+				}, 30)
+			} else if (slot < 0) {
+				this.hideLens()
+			}
+		},
+		watch: {
+			current(newVal) {
+				const slot = this.slotOf(newVal)
+				if (slot < 0) {
+					this.hideLens()
+				} else {
+					this.animateSlot(slot)
+				}
+			}
+		},
+		beforeDestroy() {
+			this.stopLoop()
+		},
+		beforeUnmount() {
+			this.stopLoop()
 		},
 		computed: {
 			activeIndex() {
 				return this.current
+			},
+			avatar() {
+				const userStore = useUserStore()
+				return (userStore.userInfo && userStore.userInfo.avatar) || '/static/icon/avatar.png'
+			},
+			lensStyle() {
+				const r = this.rend
+				const upx = (v) => uni.upx2px(v)
+				// 宽度恒定：与首尾槽位内缩后的宽度一致（半宽59.25rpx），不做速度拉伸
+				const span = 61.6 + r.lift * 2
+				// 高度按本组件图标比例缩放（参考稿玻璃片可溢出胶囊，本组件overflow:hidden会撑满容器，故收小高度上限）
+				const h = 40 + r.lift * (4.5 + 0.5 * r.speed)
+				const hPx = upx(h * PX)
+				const xPx = upx(69.25 + (r.x - FIRST_CENTER) * PX)
+				// 滑块外缘距容器左右内壁保留边距，避免首尾槽位选中时滑块边缘与容器边重合；中心不动保持与图标对齐
+				const W = upx(554)
+				const M = upx(10)
+				// 半宽统一换算为px（span*PX为rpx值，必须upx2px后再与px单位的maxHalf比较和写入样式）
+				let half = upx(span * PX) / 2
+				const maxHalf = Math.min(xPx - M, W - M - xPx)
+				if (half > maxHalf) half = maxHalf
+				const spanPx = half * 2
+				const top = (upx(106) - hPx) / 2
+				// 灰底随抬升淡出，玻璃高光随抬升浮现（Canvas折射的CSS近似）
+				const alpha = 1 - smooth(0, 0.97, r.lift)
+				const g = r.lift
+				return {
+					position: 'absolute',
+					left: '0',
+					top: top + 'px',
+					width: spanPx + 'px',
+					height: hPx + 'px',
+					borderRadius: '999px',
+					transform: 'translateX(' + (xPx - half) + 'px)',
+					willChange: 'transform',
+					opacity: r.hide ? 0 : 1,
+					backgroundColor: 'rgba(235,235,235,' + alpha.toFixed(3) + ')',
+					backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,' + (0.5 * g).toFixed(3) + ') 0%, rgba(255,255,255,' + (0.08 * g).toFixed(3) + ') 55%, rgba(255,255,255,' + (0.3 * g).toFixed(3) + ') 100%)',
+					boxShadow: 'inset 0 0 0 1px rgba(255,255,255,' + (0.85 * g).toFixed(3) + '), inset 0 -3px 6px rgba(255,255,255,' + (0.3 * g).toFixed(3) + '), inset 0 3px 6px rgba(0,0,0,' + (0.045 * g).toFixed(3) + '), 0 ' + ((4 + 6 * g) * 0.5).toFixed(1) + 'px ' + ((12 + 14 * g) * 0.5).toFixed(1) + 'px rgba(0,0,0,' + (0.08 * g).toFixed(3) + ')'
+				}
 			}
 		},
 		methods: {
+			slotOf(idx) {
+				const s = TAB_SLOT[idx]
+				return s === undefined ? -1 : s
+			},
 			bg(src) {
 				return 'url("' + src + '")'
 			},
-			handleClick(idx) {
-				this.$emit('change', idx)
+			iconStyle(i) {
+				return { transform: 'scale(' + this.rend.scale[i].toFixed(4) + ')' }
+			},
+			buildRend(st) {
+				const speed = Math.min(1.55, Math.abs(st.v) / 550)
+				const dark = []
+				const scale = []
+				for (let i = 0; i < 4; i++) {
+					const proximity = 1 - smooth(8, 44, Math.abs(center(i) - st.x))
+					scale.push(1 + st.lift * (0.047 * proximity - (st.press === i ? 0.068 : 0)))
+					dark.push(clamp(st.tint[i] + (1 - st.tint[i]) * proximity * 0.51 * st.lift))
+				}
+				return { x: st.x, lift: st.lift, speed, press: st.press, hide: false, tint: st.tint, dark, scale }
+			},
+			queueFrame() {
+				if (this.rafId) return
+				const raf = (typeof window !== 'undefined' && window.requestAnimationFrame) ? window.requestAnimationFrame : (fn) => setTimeout(fn, 16)
+				this.rafId = raf(this.paint)
+			},
+			stopLoop() {
+				if (!this.rafId) return
+				if (typeof window !== 'undefined' && window.cancelAnimationFrame) {
+					window.cancelAnimationFrame(this.rafId)
+				} else {
+					clearTimeout(this.rafId)
+				}
+				this.rafId = 0
+			},
+			paint() {
+				this.rafId = 0
+				const st = this.motion.sample(Date.now())
+				this.rend = this.buildRend(st)
+				if (!st.done) this.queueFrame()
+			},
+			animateSlot(slot) {
+				if (slot < 0 || slot > 3) return
+				this.motion.select(slot, Date.now())
+				this.queueFrame()
+			},
+			hideLens() {
+				this.stopLoop()
+				this.rend = {
+					x: center(0), lift: 0, speed: 0, press: -1, hide: true,
+					tint: [0, 0, 0, 0], dark: [0, 0, 0, 0], scale: [1, 1, 1, 1]
+				}
+			},
+			// 触点px → 设计稿pt（相对4格导航区）
+			designX(clientX) {
+				const rect = this.rectPx
+				if (!rect || !rect.width) return center(this.slotOf(this.current) >= 0 ? this.slotOf(this.current) : 0)
+				const cell = rect.width / 4
+				return FIRST_CENTER + (clientX - rect.left - cell / 2) / cell * CELL
+			},
+			tabAt(x) {
+				return clamp(Math.floor((x - (FIRST_CENTER - CELL / 2)) / CELL), 0, 3)
+			},
+			measureRect() {
+				uni.createSelectorQuery().in(this).select('.pill').boundingClientRect(rect => {
+					if (rect) this.rectPx = rect
+				}).exec()
+			},
+			onDown(e) {
+				if (this.gesture || this.slotOf(this.current) < 0) return
+				const touch = e.touches && e.touches[0]
+				if (!touch) return
+				this.measureRect()
+				const x = this.designX(touch.clientX)
+				this.gesture = { id: touch.identifier, x, y: touch.clientY, dragged: false }
+				this.motion.press(this.tabAt(x), Date.now())
+				this.queueFrame()
+			},
+			onMove(e) {
+				if (!this.gesture) return
+				const touch = e.touches && e.touches[0]
+				if (!touch || touch.identifier !== this.gesture.id) return
+				const x = this.designX(touch.clientX)
+				if (Math.abs(x - this.gesture.x) > 4) this.gesture.dragged = true
+				if (this.gesture.dragged) {
+					this.motion.drag(x, Date.now())
+					this.queueFrame()
+				}
+			},
+			onUp(e) {
+				if (!this.gesture) return
+				const start = this.gesture
+				this.gesture = null
+				const touch = (e.changedTouches && e.changedTouches[0]) || null
+				const rect = this.rectPx
+				const away = touch && rect && Math.abs(touch.clientY - start.y) > rect.height * 1.65
+				if (away) return this.animateSlot(this.activeSlot())
+				this.select(start.dragged && touch ? this.tabAt(this.designX(touch.clientX)) : this.tabAt(start.x))
+			},
+			cancel() {
+				if (!this.gesture) return
+				this.gesture = null
+				this.animateSlot(this.activeSlot())
+			},
+			activeSlot() {
+				const s = this.slotOf(this.current)
+				return s >= 0 ? s : 0
+			},
+			select(slot) {
+				if (slot < 0 || slot > 3) return
+				this.lastSelectAt = Date.now()
+				this.animateSlot(slot)
+				this.$emit('change', SLOT_TAB[slot])
+			},
+			handleClick(e, idx) {
+				// 触屏选择已由touchend处理，400ms内的click去重避免二次触发
+				if (idx !== 4 && Date.now() - (this.lastSelectAt || 0) < 400) return
+				if (idx === 4) {
+					this.$emit('change', 4)
+					return
+				}
+				const slot = this.slotOf(idx)
+				if (slot < 0) return
+				this.select(slot)
 			}
 		}
 	}
@@ -99,24 +376,47 @@
 <style scoped>
 	.tab-wrap {
 		position: fixed;
-		left: 38rpx;
-		right: 38rpx;
+		left: 34rpx;
+		right: 28rpx;
 		bottom: 30rpx;
 		padding-bottom: env(safe-area-inset-bottom);
-		height: 108rpx;
-		background: #fff;
-		border-radius: 999rpx;
-		box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		padding-left: 44rpx;
-		padding-right: 44rpx;
 		z-index: 999;
 	}
 
-	.tab-item {
+	/* 渐变描边用垫底式渐变环实现：border-image无法跟随圆角，外层渐变背景+内层白底 */
+	.pill-ring {
 		flex: 0 0 auto;
+		width: 556rpx;
+		border-radius: 999rpx;
+		padding: 1rpx;
+		background-image: linear-gradient(90deg, #AEAEAE 0%, #E4E4E4 23.56%, #E4E4E4 78.37%, #AEAEAE 100%);
+		box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.08);
+		box-sizing: border-box;
+	}
+
+	.pill {
+		position: relative;
+		height: 106rpx;
+		background: #fff;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+	}
+
+	/* 玻璃滑块：几何与透明度全部由弹簧物理逐帧驱动 */
+	.lens {
+		position: absolute;
+		border-radius: 999rpx;
+		pointer-events: none;
+	}
+
+	.tab-item {
+		position: relative;
+		width: 25%;
+		height: 100%;
 		display: flex;
 		justify-content: center;
 		align-items: center;
@@ -124,16 +424,20 @@
 
 	.tab-icon {
 		position: relative;
-		width: 64rpx;
-		height: 64rpx;
-		border-radius: 18rpx;
-		background-color: #eee;
-		overflow: hidden;
-		transition: all 0.24s;
+		width: 40rpx;
+		height: 40rpx;
 	}
 
-	.tab-icon.active {
-		background-color: #333;
+	/* 前三个图标更小一档，麦克风保持原尺寸 */
+	.tab-icon.small {
+		width: 32rpx;
+		height: 32rpx;
+	}
+
+	/* 星球图标稍大一点 */
+	.tab-icon.mid {
+		width: 36rpx;
+		height: 36rpx;
 	}
 
 	/* 图标用CSS背景渲染：无image组件的异步加载过程，页面重建时不闪烁 */
@@ -145,32 +449,83 @@
 		height: 100%;
 		background-repeat: no-repeat;
 		background-position: center;
-		background-size: 100% 100%;
+		background-size: contain;
 	}
 
-	.icon-layer-active {
-		display: none;
+	.dark-layer {
+		opacity: 0;
 	}
 
-	.tab-icon.active .icon-layer {
-		display: none;
-	}
-
-	.tab-icon.active .icon-layer-active {
-		display: block;
-	}
-
-	.publish-item {
-		flex: 0 0 auto;
-	}
-
-	.publish-icon {
+	/* 我的：独立圆形头像按钮 */
+	.avatar-btn {
 		position: relative;
-		width: 76rpx;
-		height: 76rpx;
-		border-radius: 24rpx;
-		background-color: #333;
+		flex: 0 0 auto;
+		width: 104rpx;
+		height: 104rpx;
+		margin-left: auto;
+		border-radius: 50%;
+		background-color: #fff;
+		background-repeat: no-repeat;
+		background-position: center;
+		background-size: cover;
 		overflow: hidden;
-		box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.15);
+		box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.08);
+	}
+
+	/* 选中时果冻Q弹：前后弹（向屏幕外弹出再压回的缩放脉动），起手快出、中段紧凑、后摇收短 */
+	.avatar-btn.active {
+		animation: avatar-jelly 0.5s cubic-bezier(0.18, 0.9, 0.32, 1) both;
+	}
+
+	@keyframes avatar-jelly {
+		0% {
+			transform: scale(1, 1);
+		}
+
+		16% {
+			transform: scale(1.16, 1.16);
+		}
+
+		36% {
+			transform: scale(0.88, 0.88);
+		}
+
+		54% {
+			transform: scale(1.08, 1.08);
+		}
+
+		70% {
+			transform: scale(0.97, 0.97);
+		}
+
+		100% {
+			transform: scale(1, 1);
+		}
+	}
+
+	/* 镜面反光：斜向高光条从左扫到右，在果冻动画结束后触发 */
+	.avatar-shine {
+		position: absolute;
+		top: -20%;
+		left: 0;
+		width: 55%;
+		height: 140%;
+		background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 50%, rgba(255, 255, 255, 0) 100%);
+		transform: skewX(-20deg) translateX(-130%);
+		pointer-events: none;
+	}
+
+	.avatar-btn.active .avatar-shine {
+		animation: avatar-shine-sweep 0.6s ease-out 0.32s 1 both;
+	}
+
+	@keyframes avatar-shine-sweep {
+		from {
+			transform: skewX(-20deg) translateX(-130%);
+		}
+
+		to {
+			transform: skewX(-20deg) translateX(330%);
+		}
 	}
 </style>

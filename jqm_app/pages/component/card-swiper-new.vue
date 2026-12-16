@@ -155,7 +155,8 @@
 				miniScrollDebounceTimer: null,
 				miniCorrectTimer: null,
 				miniSnapIgnoreUntil: 0,
-				miniUserScrolling: false
+				miniUserScrolling: false,
+				miniCenterProbeTimer: null
 			}
 		},
 		computed: {
@@ -212,7 +213,8 @@
 				if (this.miniUserScrolling) return
 				const idx = this.allList.findIndex(c => c.id === newId)
 				if (idx < 0) return
-				this.applyMiniScroll(this.miniTargetScrollFor(idx))
+				// 通过就绪探测后再设置 scroll-left，避免 App 端 view 层 scroll-view 未挂载时崩溃
+				this.whenMiniReady(() => this.applyMiniScroll(this.miniTargetScrollFor(idx)))
 				if (this.miniCorrectTimer) clearTimeout(this.miniCorrectTimer)
 				// 选中卡片宽度变化（64→84rpx）动画结束后，按实际 DOM 位置精确校正居中
 				this.miniCorrectTimer = setTimeout(() => {
@@ -286,8 +288,8 @@
 				this.showMiniBar = !this.showMiniBar
 				if (this.showMiniBar) {
 					this.selectCardIndex = this.focusCardIdx
-					// v-if 重建 scroll-view 后按实际 DOM 位置校正选中卡片居中
-					this.$nextTick(() => this.measureAndCenter(this.idxOfActive()))
+					// v-if 重建 scroll-view 后等真实渲染就绪再按实际 DOM 位置校正选中卡片居中
+					this.whenMiniReady(() => this.measureAndCenter(this.idxOfActive()))
 				}
 			},
 			clearMiniTimers() {
@@ -298,6 +300,10 @@
 				if (this.miniCorrectTimer) {
 					clearTimeout(this.miniCorrectTimer)
 					this.miniCorrectTimer = null
+				}
+				if (this.miniCenterProbeTimer) {
+					clearTimeout(this.miniCenterProbeTimer)
+					this.miniCenterProbeTimer = null
 				}
 			},
 			computeMiniLayout() {
@@ -342,16 +348,42 @@
 				const q = uni.createSelectorQuery().in(this)
 				q.select('.mini-scroll').boundingClientRect()
 				q.select('#mini_card_' + idx).boundingClientRect()
-				q.select('.mini-scroll').scrollOffset()
 				q.exec(res => {
 					const sRect = res && res[0]
 					const cRect = res && res[1]
-					const off = res && res[2]
-					if (!sRect || !cRect || !off) return
+					if (!sRect || !cRect) return
 					const delta = (cRect.left + cRect.width / 2) - (sRect.left + sRect.width / 2)
 					if (Math.abs(delta) < 1) return
-					this.applyMiniScroll(Math.max(0, (off.scrollLeft || 0) + delta))
+					// 卡片 rect 已含当前滚动偏移，基于跟踪的 scrollLeft 增量校正即可；
+					// 不再调用 scrollOffset()，App 端 view 层该查询读内部子元素无空保护，易崩溃
+					this.applyMiniScroll(Math.max(0, (this.miniCurScrollLeft || 0) + delta))
 				})
+			},
+			whenMiniReady(cb) {
+				// 探测 .mini-scroll 真实渲染就绪后再执行回调：
+				// App 端 view 层对 scroll-view 的 scroll-left 赋值会直接读内部元素 scrollWidth，
+				// 元素未挂载时抛 null.scrollWidth 且中断整批渲染（首页卡片不显示），
+				// 因此必须在元素存在后才允许设置 scroll-left
+				if (this.miniCenterProbeTimer) {
+					clearTimeout(this.miniCenterProbeTimer)
+					this.miniCenterProbeTimer = null
+				}
+				const probe = attempt => {
+					const q = uni.createSelectorQuery().in(this)
+					q.select('.mini-scroll').boundingClientRect()
+					q.exec(res => {
+						const sRect = res && res[0]
+						if (!sRect || !sRect.width) {
+							if (attempt < 40) {
+								this.miniCenterProbeTimer = setTimeout(() => probe(attempt + 1), 50)
+							}
+							return
+						}
+						this.miniCenterProbeTimer = null
+						cb()
+					})
+				}
+				probe(0)
 			},
 			onMiniTouchStart() {
 				// 用户重新触摸时立即接管，取消程序吸附的忽略窗口
@@ -510,7 +542,7 @@
 				this.miniSnapIgnoreUntil = 0
 				this.miniUserScrolling = false
 				this.computeMiniLayout();
-				this.$nextTick(() => { this.centerMiniBar() })
+				this.whenMiniReady(() => { this.centerMiniBar() })
 			},
 			onCardClick(item) {
 				// 未拥有角色：上锁卡片不接受点击，无法开盖进入聊天

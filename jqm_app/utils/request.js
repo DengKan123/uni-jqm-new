@@ -24,9 +24,6 @@ const PUBLIC_AUTH_URLS = [
 /** 登录过期提示文案 */
 export const LOGIN_EXPIRED_MESSAGE = '登陆过期啦~请重新登录！'
 
-// 防止并发请求同时触发多次跳转
-let redirectingLogin = false
-
 /**
  * 401 统一处理：清除登录信息，提示登录过期并跳转登录页（各请求封装共用）
  */

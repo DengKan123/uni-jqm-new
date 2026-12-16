@@ -40,21 +40,31 @@
 
 		<text v-if="character" class="ai-mark">{{ character.watermark || '内容由 AI 生成' }}</text>
 
-		<!-- 人设卡 -->
-		<view v-if="character && showPersona" class="persona-card" @click="hidePersona">
-			<view v-for="item in character.persona" :key="item.label" class="persona-line">
-				<text class="persona-label">{{ item.label }}：</text>
-				<text class="persona-value">{{ item.value }}</text>
-			</view>
-		</view>
-
 		<!-- 消息 -->
 		<view v-if="character" class="chat-area">
-			<scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollTarget" scroll-with-animation>
+			<scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollTarget" scroll-with-animation
+				:upper-threshold="100" @scrolltoupper="onLoadMore">
 				<view class="chat-inner">
+					<view v-if="loadingMore" class="load-more">
+						<view class="load-ring"></view>
+						<text class="load-txt">加载中</text>
+					</view>
+					<view v-else-if="historyDone && zimBotId && messages.length > 1" class="load-more">
+						<text class="load-done">没有更多消息了</text>
+					</view>
 					<text v-if="timeLabel" class="time-divider">{{ timeLabel }}</text>
-					<view v-for="item in messages" :key="item.id" class="msg" :class="item.role">
-						<text class="bubble" :class="item.role">{{ item.text }}</text>
+					<view v-for="item in messages" :key="item.id" class="msg" :class="item.role" :id="'msg-' + item.id">
+						<text v-if="item.role === 'system'" class="sys-text">{{ item.text }}</text>
+						<view v-else-if="item.type === 'voice'" class="voice-wrap">
+							<view class="bubble voice-bubble" :class="[item.role, { playing: playingId === item.id }]"
+								hover-class="hover-dim" @click="playVoice(item)">
+								<image class="voice-ico" :class="{ spin: playingId === item.id }"
+									src="/static/community/vector_5.png" mode="aspectFit"></image>
+								<text class="voice-dur">{{ item.duration }}''</text>
+							</view>
+							<text v-if="item.text" class="voice-caption">{{ item.text }}</text>
+						</view>
+						<text v-else class="bubble" :class="item.role">{{ item.text }}</text>
 					</view>
 					<view v-if="typing" id="chat-typing" class="msg ai">
 						<view class="typing-bubble">
@@ -177,10 +187,10 @@
 <script>
 	import {
 		getAiCharacter,
-		getAiMessages,
 		sendAiMessage,
 		triggerZimReply,
 		recognizeVoice,
+		uploadCommunityFile,
 		likeAiCharacter
 	} from '@/api/community.js'
 	import {
@@ -195,15 +205,27 @@
 		ensureZimLogin,
 		onZimMessage,
 		sendZimText,
+		queryZimHistory,
 		getZimUser,
 		ZIM_CONV
 	} from '@/common/zim.js'
 	import * as communityMock from '@/api/mock/community.mock.js'
 
+	// 历史消息分页大小（首屏与每次向上懒加载的条数，与普通聊天页一致）
+	const PAGE_SIZE = 30
+	// 本地缓存的消息条数上限
+	const CACHE_MAX = 200
+	// AI 回复分片合并的时间间隔阈值：历史消息中可能残留旧版分片推送的数据（相邻分片间隔约 180ms）
+	const CHUNK_MERGE_GAP_MS = 5000
+	// 本地打字机节奏：与服务端原分片流式节奏一致（每 180ms 显示 16 字），AI 回复现在单条推送、由前端本地播放
+	const TYPE_TICK_MS = 180
+	const TYPE_CHARS_PER_TICK = 16
+
 	/**
 	 * AI 对话页
 	 * 文本聊天走即构 ZIM：客户端登录 ZIM，向角色机器人发送单聊消息；
 	 * 后端以机器人身份分段推送回复，页面按段追加，呈现流式效果。
+	 * 历史消息与普通用户聊天一致，直接查 ZIM 会话记录（本地缓存优先 + 向上分页），不再查后端数据库。
 	 * 本地未配置 ZIM 机器人回调时使用 http 模式：ZIM 发消息后调用 /zim-reply 触发后端推送。
 	 */
 	export default {
@@ -217,7 +239,9 @@
 				useMockChat: false,
 				character: null,
 				messages: [],
-				showPersona: true,
+				loadingHistory: false,
+				loadingMore: false,
+				historyDone: false,
 				typing: false,
 				sending: false,
 				inputMode: 'voice',
@@ -232,13 +256,14 @@
 				audioCtx: null,
 				androidTts: null,
 				lastSpokenId: '',
+				playingId: '',
 				zimReady: false,
 				zimBotId: '',
 				zimMode: 'http',
 				zimAwaitReply: false,
 				zimOffMessage: null,
 				zimStreaming: false,
-				zimFinalizeTimer: null,
+				zimTypeTimer: null,
 				zimReplyTimeout: null
 			}
 		},
@@ -249,7 +274,7 @@
 			pageBgSrc() {
 				if (this.bgImage) return this.bgImage
 				if (this.character && this.character.cover) return this.character.cover
-				return '/static/community/thumb_cover_ai.jpg'
+				return ''
 			},
 			displayName() {
 				const name = (this.character && this.character.name) || ''
@@ -310,6 +335,7 @@
 				this.audioCtx.destroy()
 				this.audioCtx = null
 			}
+			this.stopVoicePlay()
 			if (this.androidTts) {
 				try { this.androidTts.shutdown() } catch (e) {}
 				this.androidTts = null
@@ -317,15 +343,10 @@
 		},
 		methods: {
 			load() {
-				Promise.all([
-					getAiCharacter({
-						id: this.characterId
-					}),
-					getAiMessages({
-						characterId: this.characterId
-					})
-				]).then(res => {
-					this.applyCharacter(res[0] || {}, res[1] || [])
+				getAiCharacter({
+					id: this.characterId
+				}).then(character => {
+					this.applyCharacter(character || {}, [])
 				}).catch(err => {
 					// 首页内容元素暂未接入 AI 角色接口：带卡片背景时回退演示角色，保证页面可用
 					if (!this.bgImage) {
@@ -359,14 +380,20 @@
 					character.cover = this.bgImage
 					if (!character.avatar) character.avatar = this.bgImage
 				} else {
-					if (!character.cover) character.cover = '/static/community/thumb_cover_ai.jpg'
 					if (!character.avatar) character.avatar = '/static/role/role1.png'
 				}
 				this.character = character
 				this.messages = messages
 				this.zimBotId = (this.character && this.character.zimBotId) || ''
 				this.zimMode = (this.character && this.character.zimMode) || 'http'
-				this.initZimChat()
+				if (this.useMockChat || !this.zimBotId) {
+					this.ensureSystemMessage()
+				} else {
+					// 真实角色：本地缓存优先渲染，再从 ZIM 会话拉取历史
+					this.loadCachedMsgs()
+					this.ensureSystemMessage()
+					this.initZimChat()
+				}
 				this.$nextTick(() => {
 					this.scrollToBottom()
 				})
@@ -376,10 +403,170 @@
 				this.zimOffMessage = onZimMessage(msg => this.onZimMessage(msg))
 				ensureZimLogin().then(() => {
 					this.zimReady = true
+					this.loadHistory()
 				}).catch(err => {
 					this.zimReady = false
 					console.warn('[ai-chat] ZIM 登录失败，回退 HTTP', err && err.message)
 				})
+			},
+			/* ---------------- 历史消息（与普通聊天页一致，走 ZIM 会话） ---------------- */
+			loadCachedMsgs() {
+				try {
+					const cache = uni.getStorageSync('ai_chat_hist_' + this.zimBotId)
+					if (cache && Array.isArray(cache.list) && cache.list.length) {
+						this.messages = cache.list
+						this.historyDone = !!cache.historyDone
+						this._oldestLocalId = cache.oldestLocalId || ''
+					}
+				} catch (e) {}
+			},
+			saveCachedMsgs() {
+				try {
+					uni.setStorageSync('ai_chat_hist_' + this.zimBotId, {
+						list: this.messages.slice(-CACHE_MAX),
+						oldestLocalId: this._oldestLocalId || '',
+						historyDone: !!this.historyDone
+					})
+				} catch (e) {}
+			},
+			async loadHistory() {
+				if (!this.zimBotId || this.loadingHistory) return
+				this.loadingHistory = true
+				try {
+					const list = await queryZimHistory(this.zimBotId, ZIM_CONV.PEER, PAGE_SIZE)
+					this.applyHistoryPage(list, false)
+					this.scrollToBottom()
+				} catch (e) {
+					console.warn('[ai-chat] load history failed', e)
+				} finally {
+					this.loadingHistory = false
+				}
+			},
+			// 应用一页历史消息（首屏整体替换 / 向上翻页前插）
+			applyHistoryPage(list, prepend) {
+				const items = (list || []).map(m => this.zimToItem(m)).filter(Boolean)
+				const firstRaw = (list || [])[0]
+				if (firstRaw && firstRaw.localMessageID) {
+					this._oldestLocalId = firstRaw.localMessageID
+				}
+				this.historyDone = (list || []).length < PAGE_SIZE
+				if (prepend) {
+					// 去掉旧系统消息后前插，合并边界处可能被分页截断的分片，ensureSystemMessage 会重建系统消息
+					const old = this.messages.filter(item => item.role !== 'system')
+					this.messages = this.mergeAiChunks(items.concat(old))
+				} else {
+					this.messages = this.mergeAiChunks(items)
+				}
+				this.ensureSystemMessage()
+				this.saveCachedMsgs()
+			},
+			// AI 回复在服务端按 chunk-size 分片逐条推送，实时链路由 appendZimChunk 合并展示；
+			// 历史查询时每片是独立 ZIM 消息，这里按时间间隔把连续 AI 文本分片合并回完整回复
+			mergeAiChunks(items) {
+				const out = []
+				for (const item of items) {
+					const prev = out[out.length - 1]
+					if (prev && prev.role === 'ai' && item.role === 'ai' &&
+						prev.type !== 'voice' && item.type !== 'voice' &&
+						prev.ts && item.ts && ((item.ts - (prev._lastTs || prev.ts)) <= CHUNK_MERGE_GAP_MS)) {
+						prev.text += item.text
+						prev._lastTs = item.ts
+					} else {
+						out.push(item)
+					}
+				}
+				return out
+			},
+			// 向上滚动懒加载更早的历史消息
+			async onLoadMore() {
+				if (this.useMockChat || !this.zimBotId) return
+				if (this.historyDone || this.loadingMore || !this._oldestLocalId) return
+				this.loadingMore = true
+				const anchorId = this.messages.length ? 'msg-' + this.messages[0].id : ''
+				try {
+					const list = await queryZimHistory(this.zimBotId, ZIM_CONV.PEER, PAGE_SIZE, this._oldestLocalId)
+					if (!list.length) {
+						this.historyDone = true
+						this.loadingMore = false
+						this.saveCachedMsgs()
+						return
+					}
+					this.applyHistoryPage(list, true)
+					// 前插后锚定原首条消息，保持视口位置不跳动
+					if (anchorId) {
+						this.$nextTick(() => {
+							setTimeout(() => {
+								this.scrollToBottom(anchorId)
+								setTimeout(() => {
+									this.loadingMore = false
+								}, 150)
+							}, 50)
+						})
+					} else {
+						this.loadingMore = false
+					}
+				} catch (e) {
+					console.warn('[ai-chat] load more failed', e)
+					this.loadingMore = false
+				}
+			},
+			// ZIM 消息转渲染条目：自己发的为 user，机器人发的为 ai
+			zimToItem(msg) {
+				const myId = getZimUser().userID
+				const mine = (msg.senderUserID != null && msg.senderUserID !== '')
+					? String(msg.senderUserID) === String(myId)
+					: msg.direction === 0
+				const content = typeof msg.message === 'string'
+					? msg.message
+					: (msg.message && msg.message.message) || ''
+				if (!content) return null
+				const voice = this.parseVoicePayload(content)
+				if (voice) {
+					return {
+						id: 'zim_' + (msg.localMessageID || msg.messageID || Date.now()),
+						role: mine ? 'user' : 'ai',
+						type: 'voice',
+						voice: voice.url,
+						audioUrl: voice.url,
+						duration: voice.duration,
+						text: voice.text,
+						time: this.formatTs(msg.timestamp),
+						ts: msg.timestamp || 0
+					}
+				}
+				return {
+					id: 'zim_' + (msg.localMessageID || msg.messageID || Date.now()),
+					role: mine ? 'user' : 'ai',
+					text: content,
+					time: this.formatTs(msg.timestamp),
+					ts: msg.timestamp || 0
+				}
+			},
+			formatTs(ts) {
+				if (!ts) return ''
+				const d = new Date(ts)
+				if (isNaN(d.getTime())) return ''
+				const pad = n => (n < 10 ? '0' + n : '' + n)
+				const hm = pad(d.getHours()) + ':' + pad(d.getMinutes())
+				const now = new Date()
+				const sameDay = d.getFullYear() === now.getFullYear() &&
+					d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+				return sameDay ? '今天 ' + hm : (pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + hm)
+			},
+			/* ---------------- 身份系统消息 ---------------- */
+			// 「身份」提示不悬浮在屏幕中央，而是作为消息列表第一条系统消息（非双方发送的系统提示样式）
+			ensureSystemMessage() {
+				const persona = (this.character && this.character.persona) || []
+				const text = persona
+					.filter(item => item && item.label)
+					.map(item => item.label + '：' + (item.value || ''))
+					.join('\n')
+				const body = this.messages.filter(item => item.role !== 'system')
+				this.messages = text ? [{
+					id: 'sys_identity',
+					role: 'system',
+					text
+				}].concat(body) : body
 			},
 			onZimMessage(msg) {
 				if (!msg || msg.conversationType !== ZIM_CONV.PEER) return
@@ -394,8 +581,15 @@
 					? msg.message
 					: (msg.message && msg.message.message) || ''
 				if (!text) return
+				// AI 语音回复：JSON 协议 {ztype:'voice', url, duration, text}
+				const voice = this.parseVoicePayload(text)
+				if (voice) {
+					this.appendZimVoice(voice)
+					return
+				}
 				this.appendZimChunk(text)
 			},
+			// 收到 AI 回复后本地逐字播放（打字机效果）；旧版分片消息同样汇入缓冲按此节奏追加
 			appendZimChunk(text) {
 				this.clearZimTimers()
 				this.typing = false
@@ -411,16 +605,41 @@
 						id: 'zim_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
 						role: 'ai',
 						text: '',
+						_pending: '',
 						streaming: true
 					}
 					this.messages.push(target)
 					this.zimStreaming = true
 				}
-				target.text += text
-				this.$nextTick(() => this.scrollToBottom())
-				this.zimFinalizeTimer = setTimeout(() => {
-					this.finalizeZimStream()
-				}, 1500)
+				target._pending = (target._pending || '') + text
+				this.startTypeTick()
+			},
+			// 打字机播放：每帧从待显示缓冲取出若干字追加到气泡，播完自动 finalize
+			startTypeTick() {
+				if (this.zimTypeTimer) return
+				this.zimTypeTimer = setInterval(() => {
+					const target = this.messages.find(item => item.streaming)
+					if (!target) {
+						this.stopTypeTick()
+						if (this.zimStreaming) this.finalizeZimStream()
+						return
+					}
+					const pending = target._pending || ''
+					if (!pending) {
+						this.stopTypeTick()
+						this.finalizeZimStream()
+						return
+					}
+					target.text += pending.slice(0, TYPE_CHARS_PER_TICK)
+					target._pending = pending.slice(TYPE_CHARS_PER_TICK)
+					this.$nextTick(() => this.scrollToBottom())
+				}, TYPE_TICK_MS)
+			},
+			stopTypeTick() {
+				if (this.zimTypeTimer) {
+					clearInterval(this.zimTypeTimer)
+					this.zimTypeTimer = null
+				}
 			},
 			finalizeZimStream() {
 				this.zimStreaming = false
@@ -428,8 +647,12 @@
 				this.typing = false
 				this.sending = false
 				this.messages.forEach(item => {
-					if (item.streaming) item.streaming = false
+					if (item.streaming) {
+						item.streaming = false
+						item._pending = ''
+					}
 				})
+				this.saveCachedMsgs()
 				const last = this.latestAiMessage
 				if (last) this.playReply(last)
 				this.clearZimTimers()
@@ -499,10 +722,7 @@
 				return false
 			},
 			clearZimTimers() {
-				if (this.zimFinalizeTimer) {
-					clearTimeout(this.zimFinalizeTimer)
-					this.zimFinalizeTimer = null
-				}
+				this.stopTypeTick()
 				if (this.zimReplyTimeout) {
 					clearTimeout(this.zimReplyTimeout)
 					this.zimReplyTimeout = null
@@ -528,9 +748,6 @@
 					this.scrollTarget = next
 				})
 			},
-			hidePersona() {
-				this.showPersona = false
-			},
 			onSend() {
 				const content = this.inputText.trim()
 				if (!content) return
@@ -548,7 +765,6 @@
 				this.inputText = ''
 				this.sending = true
 				this.typing = true
-				this.showPersona = false
 				this.scrollToBottom('chat-typing')
 				if (this.zimReady && this.zimBotId) {
 					this.sendViaZim(text)
@@ -652,7 +868,12 @@
 					})
 					return
 				}
-				this.dictate(duration, filePath)
+				// ZIM 就绪时发送语音消息（AI 回语音）；否则降级为语音转文字
+				if (this.zimReady && this.zimBotId) {
+					this.sendVoiceMessage(duration, filePath)
+				} else {
+					this.dictate(duration, filePath)
+				}
 			},
 			onVoiceCancel() {
 				if (!this.recording) return
@@ -692,6 +913,140 @@
 						icon: 'none'
 					})
 				})
+			},
+			/* ---------------- 语音消息 ---------------- */
+			// 解析语音协议消息 {ztype:'voice', url, duration, text}，非语音返回 null
+			parseVoicePayload(text) {
+				const raw = String(text || '').trim()
+				if (!raw.startsWith('{') || !raw.includes('ztype')) return null
+				try {
+					const data = JSON.parse(raw)
+					if (data && data.ztype === 'voice' && data.url) {
+						return {
+							url: data.url,
+							duration: data.duration || 1,
+							text: data.text || ''
+						}
+					}
+				} catch (e) {}
+				return null
+			},
+			// 发送语音消息：先上传录音，再以 ZIM 语音协议消息发出，AI 回复语音消息
+			sendVoiceMessage(duration, filePath) {
+				if (this.sending) return
+				const item = {
+					id: 'local_' + Date.now(),
+					role: 'user',
+					type: 'voice',
+					voice: filePath,
+					duration
+				}
+				this.messages.push(item)
+				this.scrollToBottom()
+				uploadCommunityFile({ filePath, type: 'voice' }).then(up => {
+					if (!up || !up.url) throw new Error('上传失败')
+					item.voice = up.url
+					this.sendVoiceViaZim(up.url, duration)
+				}).catch(err => {
+					this.messages = this.messages.filter(m => m !== item)
+					uni.showToast({
+						title: (err && err.message) || '语音发送失败',
+						icon: 'none'
+					})
+				})
+			},
+			sendVoiceViaZim(url, duration) {
+				const payload = JSON.stringify({ ztype: 'voice', url, duration })
+				const zimUserId = getZimUser().userID
+				this.sending = true
+				this.typing = true
+				this.zimAwaitReply = true
+				this.scrollToBottom('chat-typing')
+				sendZimText(payload, this.zimBotId, ZIM_CONV.PEER).then(() => {
+					this.startZimReplyTimeout()
+					if (this.zimMode === 'callback') return
+					triggerZimReply({
+						characterId: this.characterId,
+						content: payload,
+						zimUserId
+					}).catch(err => {
+						this.zimAwaitReply = false
+						this.typing = false
+						this.sending = false
+						uni.showToast({
+							title: (err && err.message) || 'AI 回复触发失败',
+							icon: 'none'
+						})
+					})
+				}).catch(err => {
+					this.zimAwaitReply = false
+					this.typing = false
+					this.sending = false
+					uni.showToast({
+						title: (err && err.message) || '语音消息发送失败',
+						icon: 'none'
+					})
+				})
+			},
+			// 追加 AI 的语音回复（不走流式文本，语音气泡 + 文字说明，自动播放）
+			appendZimVoice(voice) {
+				this.clearZimTimers()
+				this.typing = false
+				this.sending = false
+				this.zimAwaitReply = false
+				this.zimStreaming = false
+				this.messages.forEach(item => {
+					if (item.streaming) item.streaming = false
+				})
+				this.messages.push({
+					id: 'zim_voice_' + Date.now(),
+					role: 'ai',
+					type: 'voice',
+					voice: voice.url,
+					audioUrl: voice.url,
+					duration: voice.duration,
+					text: voice.text
+				})
+				this.$nextTick(() => this.scrollToBottom())
+				this.playReply(this.latestAiMessage)
+			},
+			playVoice(item) {
+				// #ifdef H5
+				uni.showToast({
+					title: '当前环境不支持语音播放，请在App内使用',
+					icon: 'none'
+				})
+				return
+				// #endif
+				if (this.playingId === item.id) {
+					this.stopVoicePlay()
+					return
+				}
+				this.stopVoicePlay()
+				if (!item.voice) return
+				this.playingId = item.id
+				this._voiceAudio = uni.createInnerAudioContext()
+				this._voiceAudio.src = item.voice
+				this._voiceAudio.onEnded(() => {
+					this.stopVoicePlay()
+				})
+				this._voiceAudio.onError(() => {
+					this.stopVoicePlay()
+					uni.showToast({
+						title: '语音播放失败',
+						icon: 'none'
+					})
+				})
+				this._voiceAudio.play()
+			},
+			stopVoicePlay() {
+				if (this._voiceAudio) {
+					try {
+						this._voiceAudio.stop()
+					} catch (e) {}
+					this._voiceAudio = null
+				}
+				this.playingId = ''
 			},
 			toggleLike() {
 				if (!this.character) return
@@ -780,15 +1135,9 @@
 					uni.redirectTo({ url: this.backUrl })
 					return
 				}
-				const pages = getCurrentPages()
-				if (pages && pages.length > 1) {
-					uni.navigateBack({
-						delta: 1
-					})
-					return
-				}
-				uni.reLaunch({
-					url: '/pages/community/community'
+				// 全局 navigateBack：栈中有上一页则返回，否则兜底回跳转来源页/最近 tab
+				uni.navigateBack({
+					delta: 1
 				})
 			}
 		}
@@ -990,62 +1339,13 @@
 		color: rgba(255, 255, 255, 0.34);
 	}
 
-	/* ---------- 人设卡 ---------- */
-	.persona-card {
-		position: absolute;
-		left: 84rpx;
-		right: 84rpx;
-		top: 39%;
-		z-index: 8;
-		padding: 22rpx 26rpx;
-		border-radius: 24rpx;
-		background: rgba(255, 255, 255, 0.13);
-		border: 1rpx solid rgba(255, 255, 255, 0.2);
-		-webkit-backdrop-filter: blur(24rpx);
-		backdrop-filter: blur(24rpx);
-		box-shadow: 0 16rpx 50rpx rgba(0, 0, 0, 0.25);
-		animation: persona-in 0.32s ease-out;
-	}
-
-	@keyframes persona-in {
-		from {
-			opacity: 0;
-			transform: translateY(16rpx);
-		}
-
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	.persona-line {
-		display: block;
-		margin-bottom: 8rpx;
-	}
-
-	.persona-line:last-child {
-		margin-bottom: 0;
-	}
-
-	.persona-label {
-		font-size: 23rpx;
-		line-height: 1.85;
-		color: rgba(255, 255, 255, 0.55);
-	}
-
-	.persona-value {
-		font-size: 23rpx;
-		line-height: 1.85;
-		color: rgba(255, 255, 255, 0.92);
-	}
-
 	/* ---------- 消息 ---------- */
 	.chat-area {
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: 38%;
+		/* 顶到导航栏与 AI 水印下方，消息可滚动到页面顶部 */
+		top: calc(var(--status-bar-height, 0px) + 140rpx);
 		bottom: calc(190rpx + env(safe-area-inset-bottom));
 		z-index: 5;
 	}
@@ -1071,6 +1371,40 @@
 		color: rgba(255, 255, 255, 0.5);
 	}
 
+	/* 向上懒加载指示器 */
+	.load-more {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 14rpx;
+		padding: 20rpx 0 8rpx;
+	}
+
+	.load-ring {
+		width: 30rpx;
+		height: 30rpx;
+		border: 4rpx solid rgba(255, 255, 255, 0.25);
+		border-top-color: rgba(255, 255, 255, 0.9);
+		border-radius: 50%;
+		animation: load-ring-spin 0.8s linear infinite;
+	}
+
+	@keyframes load-ring-spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.load-txt {
+		font-size: 22rpx;
+		color: rgba(255, 255, 255, 0.55);
+	}
+
+	.load-done {
+		font-size: 22rpx;
+		color: rgba(255, 255, 255, 0.4);
+	}
+
 	.msg {
 		display: flex;
 		margin-bottom: 22rpx;
@@ -1084,6 +1418,22 @@
 		justify-content: flex-start;
 	}
 
+	/* 系统提示消息：居中展示，非双方发送的气泡样式 */
+	.msg.system {
+		justify-content: center;
+		margin: 6rpx 0 30rpx;
+	}
+
+	.sys-text {
+		max-width: 86%;
+		text-align: center;
+		font-size: 22rpx;
+		line-height: 1.8;
+		color: rgba(255, 255, 255, 0.55);
+		white-space: pre-line;
+		word-break: break-all;
+	}
+
 	.bubble {
 		max-width: 78%;
 		padding: 20rpx 26rpx;
@@ -1095,18 +1445,69 @@
 		word-break: break-all;
 	}
 
+	/* 语音消息气泡 */
+	.voice-wrap {
+		max-width: 78%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8rpx;
+	}
+
+	.msg.user .voice-wrap {
+		align-items: flex-end;
+	}
+
+	.voice-bubble {
+		display: flex;
+		align-items: center;
+		gap: 14rpx;
+		min-width: 160rpx;
+	}
+
+	.voice-bubble.ai {
+		border-top-left-radius: 6rpx;
+	}
+
+	.voice-bubble.user {
+		border-top-right-radius: 6rpx;
+	}
+
+	.voice-ico {
+		width: 36rpx;
+		height: 36rpx;
+	}
+
+	.voice-dur {
+		font-size: 24rpx;
+	}
+
+	.voice-caption {
+		max-width: 100%;
+		font-size: 22rpx;
+		line-height: 1.6;
+		color: rgba(255, 255, 255, 0.6);
+		padding: 0 8rpx;
+		word-break: break-all;
+	}
+
 	.bubble.ai {
-		color: rgba(255, 255, 255, 0.96);
-		background: rgba(255, 255, 255, 0.17);
-		border: 1rpx solid rgba(255, 255, 255, 0.18);
+		color: #1f1f1f;
+		background: rgba(255, 255, 255, 0.92);
+		border: 1rpx solid rgba(0, 0, 0, 0.05);
 		border-top-left-radius: 6rpx;
 	}
 
 	.bubble.user {
 		color: #ffffff;
-		background: rgba(255, 255, 255, 0.28);
-		border: 1rpx solid rgba(255, 255, 255, 0.22);
+		background: #333333;
+		border: 1rpx solid rgba(255, 255, 255, 0.08);
 		border-top-right-radius: 6rpx;
+	}
+
+	/* 浅色 AI 气泡上的语音图标反色为深色，保证可见 */
+	.voice-bubble.ai .voice-ico {
+		filter: brightness(0);
 	}
 
 	.typing-bubble {
@@ -1115,8 +1516,8 @@
 		padding: 24rpx 28rpx;
 		border-radius: 22rpx;
 		border-top-left-radius: 6rpx;
-		background: rgba(255, 255, 255, 0.17);
-		border: 1rpx solid rgba(255, 255, 255, 0.18);
+		background: rgba(255, 255, 255, 0.92);
+		border: 1rpx solid rgba(0, 0, 0, 0.05);
 	}
 
 	.typing-dot {
@@ -1124,7 +1525,7 @@
 		height: 10rpx;
 		margin-right: 10rpx;
 		border-radius: 50%;
-		background: rgba(255, 255, 255, 0.75);
+		background: rgba(0, 0, 0, 0.4);
 		animation: typing-bounce 1s infinite ease-in-out;
 	}
 

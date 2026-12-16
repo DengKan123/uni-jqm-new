@@ -270,7 +270,13 @@
 						}
 					];
 				} else {
-					this.cardImgArr = JSON.parse(JSON.stringify(this.originCardList))
+					// 缓存记录字段为 imageUrl/localPath，需映射为卡片所需的 src，否则图片无法渲染
+					this.cardImgArr = this.originCardList.map(c => ({
+						id: c.id,
+						src: c.localPath || c.imageUrl || DEFAULT_CARD_IMG,
+						owned: !!c.owned,
+						starCount: c.starCount || 0
+					}))
 				}
 			},
 			onTabChange(index) {

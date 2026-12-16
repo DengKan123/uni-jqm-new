@@ -389,15 +389,9 @@
 				this.hangup()
 			},
 			goBack() {
-				const pages = getCurrentPages()
-				if (pages && pages.length > 1) {
-					uni.navigateBack({
-						delta: 1
-					})
-					return
-				}
-				uni.reLaunch({
-					url: '/pages/community/community'
+				// 全局 navigateBack：栈中有上一页则返回，否则兜底回跳转来源页/最近 tab
+				uni.navigateBack({
+					delta: 1
 				})
 			}
 		}
