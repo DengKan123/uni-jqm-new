@@ -4,8 +4,8 @@
 		<view class="comment-main" @click="onCommentTap">
 			<text class="comment-name">{{ comment.user.name }}</text>
 			<!-- 隐藏测高节点：用于判断全文是否超过三行 -->
-			<text class="comment-text-measure">{{ comment.content }}</text>
-			<view class="comment-text-wrap">
+			<text v-if="comment.content" class="comment-text-measure">{{ comment.content }}</text>
+			<view v-if="comment.content" class="comment-text-wrap">
 				<text class="comment-text">{{ comment.content }}</text>
 				<!-- 超出三行时底部白色渐变雾化淡出 -->
 				<view v-if="overflow" class="comment-fade"></view>
@@ -38,7 +38,7 @@
 				<text class="full-close-icon">×</text>
 			</view>
 			<scroll-view class="full-scroll" scroll-y>
-				<text class="full-content">{{ comment.content }}</text>
+				<text v-if="comment.content" class="full-content">{{ comment.content }}</text>
 				<image v-if="comment.image" class="full-image" :src="comment.image" mode="widthFix"
 					@click.stop="previewImage"></image>
 				<view class="full-bottom-space"></view>

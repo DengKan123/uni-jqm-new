@@ -24,13 +24,31 @@
 				</scroll-view>
 			</view>
 
+			<view v-if="commentImage || imageUploading" class="sheet-media-preview">
+				<view class="sheet-media-box">
+					<image v-if="commentImage" class="sheet-media-img" :src="commentImage" mode="aspectFill"
+						@click="previewSelectedImage"></image>
+					<view v-else class="sheet-media-loading">
+						<text>上传中…</text>
+					</view>
+					<view v-if="commentImage && !imageUploading" class="sheet-media-remove"
+						@click="removeCommentImage">
+						<text>×</text>
+					</view>
+				</view>
+			</view>
+
 			<view class="sheet-input-bar">
+				<view class="sheet-image-btn" hover-class="sheet-image-btn-hover" @click="chooseImage">
+					<image class="sheet-image-icon" src="/static/community/add.svg" mode="aspectFit"></image>
+				</view>
 				<view class="sheet-input-wrap">
 					<input class="sheet-input" v-model="inputText" placeholder="说点什么..." placeholder-class="sheet-ph"
 						confirm-type="send" :maxlength="300" :cursor-spacing="24" :adjust-position="true"
 						@confirm="submit" />
 				</view>
-				<view v-if="inputText.trim()" class="sheet-send" :class="{ on: inputText.trim() && !sending }"
+				<view v-if="inputText.trim() || commentImage" class="sheet-send"
+					:class="{ on: (inputText.trim() || commentImage) && !sending && !imageUploading }"
 					hover-class="sheet-send-hover" @click="submit">
 					<text class="sheet-send-text">发送</text>
 				</view>
@@ -44,7 +62,8 @@
 	import {
 		getComments,
 		addComment,
-		likeComment
+		likeComment,
+		uploadCommunityFile
 	} from '@/api/community.js'
 
 	export default {
@@ -65,6 +84,8 @@
 				loading: true,
 				sending: false,
 				inputText: '',
+				commentImage: '',
+				imageUploading: false,
 				scrollTarget: '',
 				keyboardHeight: 0,
 				keyboardHandler: null
@@ -121,15 +142,17 @@
 			},
 			submit() {
 				const content = this.inputText.trim().slice(0, 300)
-				if (!content || this.sending) return
+				if ((!content && !this.commentImage) || this.sending || this.imageUploading) return
 				this.sending = true
 				addComment({
 					postId: this.postId,
-					content
+					content,
+					image: this.commentImage
 				}).then(res => {
 					if (res && res.comment) {
 						this.comments.unshift(res.comment)
 						this.inputText = ''
+						this.commentImage = ''
 						this.$emit('comment-added', res.comment)
 						this.$emit('count-change', this.comments.length)
 						this.scrollTarget = ''
@@ -148,6 +171,60 @@
 					})
 				}).then(() => {
 					this.sending = false
+				})
+			},
+			chooseImage() {
+				if (this.imageUploading) return
+				uni.showActionSheet({
+					itemList: ['拍照', '从相册选择'],
+					success: res => {
+						this.pickImage(res.tapIndex === 0 ? 'camera' : 'album')
+					}
+				})
+			},
+			pickImage(sourceType) {
+				uni.chooseImage({
+					count: 1,
+					sizeType: ['compressed'],
+					sourceType: [sourceType],
+					success: res => {
+						const file = res.tempFiles && res.tempFiles[0]
+						if (file && file.size && file.size > 10 * 1024 * 1024) {
+							uni.showToast({ title: '图片不能超过 10MB', icon: 'none' })
+							return
+						}
+						const filePath = res.tempFilePaths && res.tempFilePaths[0]
+						if (filePath) this.uploadImage(filePath)
+					}
+				})
+			},
+			uploadImage(filePath) {
+				this.imageUploading = true
+				this.commentImage = ''
+				uploadCommunityFile({
+					filePath,
+					type: 'image'
+				}).then(res => {
+					if (!res || !res.url) throw new Error('图片上传失败')
+					this.commentImage = res.url
+				}).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '图片上传失败',
+						icon: 'none'
+					})
+				}).then(() => {
+					this.imageUploading = false
+				})
+			},
+			removeCommentImage() {
+				if (this.imageUploading) return
+				this.commentImage = ''
+			},
+			previewSelectedImage() {
+				if (!this.commentImage) return
+				uni.previewImage({
+					urls: [this.commentImage],
+					current: this.commentImage
 				})
 			},
 			close() {
@@ -256,6 +333,75 @@
 
 	.sheet-bottom-space {
 		height: 24rpx;
+	}
+
+	.sheet-media-preview {
+		flex-shrink: 0;
+		display: flex;
+		justify-content: flex-end;
+		padding: 0 28rpx 12rpx;
+		background: #ffffff;
+	}
+
+	.sheet-media-box {
+		position: relative;
+		width: 140rpx;
+		height: 140rpx;
+		border-radius: 16rpx;
+		overflow: hidden;
+		background: #f2f3f5;
+	}
+
+	.sheet-media-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.sheet-media-loading {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 21rpx;
+		color: #999999;
+	}
+
+	.sheet-media-remove {
+		position: absolute;
+		top: 6rpx;
+		right: 6rpx;
+		width: 36rpx;
+		height: 36rpx;
+		border-radius: 50%;
+		background: rgba(0, 0, 0, 0.62);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 26rpx;
+		line-height: 1;
+		color: #ffffff;
+	}
+
+	.sheet-image-btn {
+		flex-shrink: 0;
+		width: 64rpx;
+		height: 64rpx;
+		margin-right: 14rpx;
+		border-radius: 50%;
+		background: #f4f5f7;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.sheet-image-btn-hover {
+		opacity: 0.6;
+	}
+
+	.sheet-image-icon {
+		width: 40rpx;
+		height: 40rpx;
 	}
 
 	.sheet-input-bar {

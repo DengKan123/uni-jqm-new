@@ -86,6 +86,19 @@
 				<view class="rec-dot"></view>
 				<text class="rec-text">正在聆听 {{ recordSeconds }}s，松开转文字</text>
 			</view>
+			<view v-if="commentImage || imageUploading" class="comment-media-preview">
+				<view class="comment-media-box">
+					<image v-if="commentImage" class="comment-media-img" :src="commentImage" mode="aspectFill"
+						@click="previewSelectedImage"></image>
+					<view v-else class="comment-media-loading">
+						<text>上传中…</text>
+					</view>
+					<view v-if="commentImage && !imageUploading" class="comment-media-remove"
+						@click="removeCommentImage">
+						<text>×</text>
+					</view>
+				</view>
+			</view>
 			<view class="input-pill">
 				<input v-if="inputMode === 'text'" class="text-input" v-model="inputText" :focus="inputFocused"
 					placeholder="说点什么..." placeholder-class="text-ph" confirm-type="send" :maxlength="300"
@@ -93,7 +106,8 @@
 				<text v-else class="hold-tip" @touchstart.stop="onVoiceStart" @touchend.stop="onVoiceEnd"
 					@touchcancel.stop="onVoiceCancel">{{ recording ? '松开 结束' : '按住语音转文字' }}</text>
 
-				<view v-if="inputMode === 'text' && inputText.trim()" class="send-btn" hover-class="hover-dim"
+				<view v-if="!imageUploading && ((inputMode === 'text' && inputText.trim()) || commentImage)"
+					class="send-btn" hover-class="hover-dim"
 					@click="submitComment">
 					<text class="send-text">发送</text>
 				</view>
@@ -129,7 +143,8 @@
 		likePost,
 		collectPost,
 		followUser,
-		recognizeVoice
+		recognizeVoice,
+		uploadCommunityFile
 	} from '@/api/community.js'
 	import {
 		formatCount
@@ -157,6 +172,9 @@
 				inputMode: 'voice',
 				inputText: '',
 				inputFocused: false,
+				commentImage: '',
+				imageUploading: false,
+				submittingComment: false,
 				recording: false,
 				recordStartAt: 0,
 				recordSeconds: 0,
@@ -395,15 +413,18 @@
 			},
 			submitComment() {
 				const content = this.inputText.trim().slice(0, 300)
-				if (!content) return
+				if ((!content && !this.commentImage) || this.submittingComment || this.imageUploading) return
 				if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard()
+				this.submittingComment = true
 				addComment({
 					postId: this.postId,
-					content
+					content,
+					image: this.commentImage
 				}).then(res => {
 					if (!res || !res.comment) return
 					this.comments.unshift(res.comment)
 					this.inputText = ''
+					this.commentImage = ''
 					this.inputFocused = false
 					this.inputMode = 'voice'
 					uni.showToast({
@@ -419,17 +440,62 @@
 						title: (err && err.message) || '评论失败，请重试',
 						icon: 'none'
 					})
+				}).then(() => {
+					this.submittingComment = false
 				})
 			},
 			onAdd() {
+				if (this.imageUploading) return
 				uni.showActionSheet({
 					itemList: ['拍照', '从相册选择'],
-					success: () => {
-						uni.showToast({
-							title: '图片评论接口待接入',
-							icon: 'none'
-						})
+					success: res => {
+						this.pickCommentImage(res.tapIndex === 0 ? 'camera' : 'album')
 					}
+				})
+			},
+			pickCommentImage(sourceType) {
+				uni.chooseImage({
+					count: 1,
+					sizeType: ['compressed'],
+					sourceType: [sourceType],
+					success: res => {
+						const file = res.tempFiles && res.tempFiles[0]
+						if (file && file.size && file.size > 10 * 1024 * 1024) {
+							uni.showToast({ title: '图片不能超过 10MB', icon: 'none' })
+							return
+						}
+						const filePath = res.tempFilePaths && res.tempFilePaths[0]
+						if (filePath) this.uploadCommentImage(filePath)
+					}
+				})
+			},
+			uploadCommentImage(filePath) {
+				this.imageUploading = true
+				this.commentImage = ''
+				uploadCommunityFile({
+					filePath,
+					type: 'image'
+				}).then(res => {
+					if (!res || !res.url) throw new Error('图片上传失败')
+					this.commentImage = res.url
+				}).catch(err => {
+					uni.showToast({
+						title: (err && err.message) || '图片上传失败',
+						icon: 'none'
+					})
+				}).then(() => {
+					this.imageUploading = false
+				})
+			},
+			removeCommentImage() {
+				if (this.imageUploading) return
+				this.commentImage = ''
+			},
+			previewSelectedImage() {
+				if (!this.commentImage) return
+				uni.previewImage({
+					urls: [this.commentImage],
+					current: this.commentImage
 				})
 			},
 			previewCover() {
@@ -823,6 +889,53 @@
 
 	.rec-text {
 		font-size: 22rpx;
+		color: #ffffff;
+	}
+
+	.comment-media-preview {
+		display: flex;
+		justify-content: flex-end;
+		margin-bottom: 12rpx;
+	}
+
+	.comment-media-box {
+		position: relative;
+		width: 150rpx;
+		height: 150rpx;
+		border-radius: 20rpx;
+		overflow: hidden;
+		background: rgba(11, 11, 11, 0.85);
+		border: 1rpx solid rgba(255, 255, 255, 0.18);
+	}
+
+	.comment-media-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.comment-media-loading {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 21rpx;
+		color: rgba(255, 255, 255, 0.65);
+	}
+
+	.comment-media-remove {
+		position: absolute;
+		top: 8rpx;
+		right: 8rpx;
+		width: 40rpx;
+		height: 40rpx;
+		border-radius: 50%;
+		background: rgba(0, 0, 0, 0.65);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 28rpx;
+		line-height: 1;
 		color: #ffffff;
 	}
 

@@ -213,7 +213,8 @@ export function addComment(params = {}) {
 		url: '/community/posts/' + params.postId + '/comments',
 		method: 'POST',
 		data: {
-			content: params.content
+			content: params.content,
+			image: params.image
 		}
 	}, () => mock.createComment(params))
 }

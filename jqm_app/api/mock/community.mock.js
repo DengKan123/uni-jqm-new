@@ -520,13 +520,15 @@ export async function fetchComments(params = {}) {
 export async function createComment(params = {}) {
 	await sleep(260)
 	const content = String(params.content || '').trim()
-	if (!content) throw new Error('评论内容不能为空')
+	const image = String(params.image || '').trim()
+	if (!content && !image) throw new Error('评论内容和图片不能同时为空')
 	const postId = params.postId
 	if (!mockDb.comments[postId]) mockDb.comments[postId] = []
 	const comment = {
 		id: nextId('c_'),
 		user: clone(USERS.me),
 		content,
+		image,
 		time: '刚刚',
 		location: params.location || '本地',
 		likes: 0,
