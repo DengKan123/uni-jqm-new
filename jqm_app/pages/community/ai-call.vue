@@ -64,10 +64,20 @@
 	// #ifdef APP-PLUS
 	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine'
 	// #endif
+	// #ifdef H5
+	// H5 走 ZEGO Express Web SDK（node_modules 依赖，见 package.json），与 App 端原生插件同协议互通
+	import {
+		ZegoExpressEngine
+	} from 'zego-express-engine-webrtc'
+	// #endif
 
 	// 即构引擎实例放在模块作用域，避免被 Vue 做成响应式代理后调用原生方法异常
 	let zegoEngine = null
 	let agentPlaying = false
+	// H5 远端音频播放元素（web SDK 拉流返回 MediaStream，需挂 audio 元素播放）
+	let agentAudioEl = null
+	// H5 本地采集媒体流引用（挂断必须显式关闭，否则浏览器一直提示摄像头/麦克风占用）
+	let localStreamRef = null
 
 	/**
 	 * AI 语音通话页
@@ -235,11 +245,36 @@
 			},
 			async connectRtc(rtc) {
 				// #ifdef H5
-				uni.showToast({
-					title: 'H5 暂不支持实时语音，请在 App 内体验',
-					icon: 'none'
+				if (!window.isSecureContext) {
+					throw new Error('浏览器实时语音需要 HTTPS 或 localhost 环境')
+				}
+				const engine = new ZegoExpressEngine(Number(rtc.appId),
+					'wss://webliveroom' + rtc.appId + '-api.zego.im/ws')
+				zegoEngine = engine
+				engine.on('roomStreamUpdate', (roomID, updateType, streamList) => {
+					const isAdd = updateType === 'ADD' || updateType === 0
+					if (!isAdd) return
+					;(streamList || []).forEach(item => {
+						if (item && item.streamID === rtc.agentStreamId) {
+							this.playAgentStream(rtc.agentStreamId)
+						}
+					})
 				})
-				return
+				await engine.loginRoom(rtc.roomId, rtc.token, {
+					userID: String(rtc.userId),
+					userName: '社区用户'
+				}, {
+					userUpdate: true
+				})
+				// 纯音频通话：不申请摄像头
+				const localStream = await engine.createZegoStream({
+					video: false
+				})
+				localStreamRef = localStream
+				await engine.startPublishingStream(rtc.userStreamId, localStream)
+				try {
+					engine.enableMic(!this.muted)
+				} catch (e) {}
 				// #endif
 				// #ifdef APP-PLUS
 				zegoEngine = await ZegoExpressEngine.createEngineWithProfile({
@@ -292,6 +327,25 @@
 				// #endif
 			},
 			async playAgentStream(streamId) {
+				// #ifdef H5
+				if (!zegoEngine || !streamId || agentPlaying) return
+				try {
+					const remoteStream = await zegoEngine.startPlayingStream(streamId, {
+						video: false
+					})
+					const audio = document.createElement('audio')
+					audio.srcObject = remoteStream
+					audio.autoplay = true
+					audio.setAttribute('playsinline', 'true')
+					audio.style.display = 'none'
+					document.body.appendChild(audio)
+					agentAudioEl = audio
+					agentPlaying = true
+					audio.play().catch(() => {})
+				} catch (e) {
+					console.warn('[ai-call] startPlayingStream retry', e && e.message)
+				}
+				// #endif
 				// #ifdef APP-PLUS
 				if (!zegoEngine || !streamId || agentPlaying) return
 				try {
@@ -306,6 +360,42 @@
 				// #endif
 			},
 			async cleanupRtc() {
+				// #ifdef H5
+				const engine = zegoEngine
+				zegoEngine = null
+				agentPlaying = false
+				// 释放本地采集流：不 stop 的话浏览器会一直显示摄像头/麦克风占用
+				if (localStreamRef) {
+					try {
+						if (localStreamRef.getTracks) {
+							localStreamRef.getTracks().forEach(track => track.stop())
+						}
+						if (localStreamRef.close) localStreamRef.close()
+					} catch (e) {}
+					localStreamRef = null
+				}
+				if (agentAudioEl) {
+					try {
+						agentAudioEl.pause()
+						agentAudioEl.srcObject = null
+						agentAudioEl.remove()
+					} catch (e) {}
+					agentAudioEl = null
+				}
+				if (!engine) return
+				try {
+					if (this.agentStreamId) await engine.stopPlayingStream(this.agentStreamId)
+				} catch (e) {}
+				try {
+					await engine.stopPublishingStream()
+				} catch (e) {}
+				try {
+					await engine.logoutRoom(this.roomId)
+				} catch (e) {}
+				try {
+					ZegoExpressEngine.destroyEngine()
+				} catch (e) {}
+				// #endif
 				// #ifdef APP-PLUS
 				const engine = zegoEngine
 				zegoEngine = null
@@ -347,6 +437,13 @@
 			},
 			toggleMute() {
 				this.muted = !this.muted
+				// #ifdef H5
+				if (zegoEngine && zegoEngine.enableMic) {
+					try {
+						zegoEngine.enableMic(!this.muted)
+					} catch (e) {}
+				}
+				// #endif
 				// #ifdef APP-PLUS
 				if (zegoEngine && zegoEngine.muteMicrophone) {
 					try {

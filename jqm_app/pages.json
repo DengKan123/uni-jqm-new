@@ -81,6 +81,15 @@
 				"disableScroll": true
 			}
 		}, {
+			"path": "pages/community/ai-call-ws",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050507",
+				"disableScroll": true
+			}
+		}, {
 			"path": "pages/community/ai-profile",
 			"style": {
 				"navigationBarTitleText": "",

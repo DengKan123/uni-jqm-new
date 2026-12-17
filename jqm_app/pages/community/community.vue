@@ -1,56 +1,41 @@
 <template>
 	<view class="page">
-		<!-- 固定页头：状态栏 + 标题搜索栏（fixed脱离文档流，始终置顶） -->
+		<!-- 固定页头：状态栏 + 白色胶囊条（fixed脱离文档流，始终置顶） -->
 		<view class="head-fixed">
-			<view class="zone-sparkle sparkle-1"></view>
-			<view class="zone-sparkle sparkle-2"></view>
-			<view class="zone-sparkle sparkle-3"></view>
 			<view class="status-bar-placeholder"></view>
 			<view class="header">
-				<text class="page-title">社区</text>
-				<view class="search-box" @click="onSearch">
-					<view class="search-icon"></view>
-					<text class="search-placeholder">搜索感兴趣的内容</text>
-				</view>
-				<view class="checkin-btn" hover-class="hover-dim" @click="onCheckin">
-					<view class="checkin-icon"></view>
-					<text class="checkin-text">签到</text>
+				<view class="head-capsule">
+					<view class="avatar-entry" @click="onMyCenter">
+						<image class="entry-avatar" :src="myAvatar" mode="aspectFill"></image>
+						<view class="entry-name-wrap">
+							<text class="entry-name">{{ myNickname }}</text>
+							<view class="caret-down"></view>
+						</view>
+					</view>
+					<view class="entry-avatar-btn" @click="onAiEntry">
+						<image class="entry-avatar entry-avatar-sm" src="/static/role/role1.png" mode="aspectFill"></image>
+					</view>
+					<view class="entry-add" hover-class="hover-dim" @click="onQuickAdd">
+						<text class="entry-add-plus">+</text>
+					</view>
+					<view class="capsule-search" hover-class="hover-dim" @click="onSearch">
+						<view class="capsule-search-icon"></view>
+						<text class="capsule-plus">+</text>
+					</view>
 				</view>
 			</view>
 		</view>
 
-		<!-- 黄色渐变头部区：快捷入口行 + 可折叠功能区（顶部为固定页头预留占位） -->
+		<!-- 淡紫渐变头部区：功能卡片区（顶部为固定页头预留占位） -->
 		<view class="top-zone" :style="{ paddingTop: headH + 'px' }">
-			<view class="avatar-row">
-				<view class="avatar-entry" @click="onMyCenter">
-					<image class="entry-avatar" :src="myAvatar" mode="aspectFill"></image>
-					<view class="entry-name-wrap">
-						<text class="entry-name">{{ myNickname }}</text>
-						<view class="caret-down"></view>
-					</view>
-				</view>
-				<view class="entry-avatar-btn" @click="onAiEntry">
-					<image class="entry-avatar" src="/static/role/role1.png" mode="aspectFill"></image>
-				</view>
-				<view class="entry-add" @click="onQuickAdd">
-					<text class="entry-add-plus">+</text>
-				</view>
-				<view class="avatar-row-right">
-					<view class="row-menu-icon" @click="onOpenPanel">
-						<view class="menu-line"></view>
-						<view class="menu-line"></view>
-						<view class="menu-line"></view>
-					</view>
-					<view class="collapse-arrow" :class="{ folded: !zoneExpanded }" @click="toggleZone">
-						<view class="arrow-triangle"></view>
-					</view>
-				</view>
-			</view>
-
-			<view v-show="zoneExpanded" class="zone-body">
+			<view class="zone-body">
 				<!-- 今日心情卡 -->
 				<view class="mood-card" hover-class="hover-dim" @click="onMoodCard">
 					<view class="mood-head">
+						<view class="checkin-pill" hover-class="hover-dim" @click.stop="onCheckin">
+							<view class="checkin-icon"></view>
+							<text class="checkin-text">签到</text>
+						</view>
 						<text class="mood-title">今日心情</text>
 					</view>
 					<view class="mood-main">
@@ -212,13 +197,12 @@
 				activeTab: 1,
 				// 固定页头高度(px)：onLoad先估算，onReady后精确测量，用于top-zone顶部占位与tabs吸附位置
 				headH: 0,
-				// tabs行吸附阈值(滚动距离)与吸顶状态：吸顶后背景切换为黄色与页头连成一体
+				// tabs行吸附阈值(滚动距离)与吸顶状态：吸顶后背景切换为淡紫色与页头连成一体
 				tabsStickyTop: 0,
 				tabsStuck: false,
 				list: [],
 				loading: true,
 				lastFetchAt: 0,
-				zoneExpanded: true,
 				mood: MOOD_DATA,
 				// 后台配置的功能宫格与加载状态(骨架屏展示期间为true)
 				funcList: [],
@@ -232,10 +216,10 @@
 			}
 		},
 		onLoad() {
-			// 估算固定页头高度(状态栏 + 状态栏占位20rpx + 标题搜索栏98rpx)，onReady再精确测量
+			// 估算固定页头高度(状态栏 + 状态栏占位20rpx + 胶囊条126rpx)，onReady再精确测量
 			try {
 				const sys = uni.getSystemInfoSync()
-				this.headH = Number(sys.statusBarHeight || 0) + uni.upx2px(118)
+				this.headH = Number(sys.statusBarHeight || 0) + uni.upx2px(146)
 			} catch (e) {}
 			// 读取图片素材本地缓存映射
 			try {
@@ -270,7 +254,7 @@
 				}).exec()
 			})
 		},
-		// 监听滚动：判断tabs行是否已吸附在页头下方（吸附后tabs背景切换为黄色与页头连成一体）
+		// 监听滚动：判断tabs行是否已吸附在页头下方（吸附后tabs背景切换为淡紫色与页头连成一体）
 		onPageScroll(e) {
 			const stuck = e.scrollTop >= this.tabsStickyTop
 			if (stuck !== this.tabsStuck) {
@@ -393,13 +377,6 @@
 				this.loading = true
 				this.fetchFeed()
 			},
-			toggleZone() {
-				this.zoneExpanded = !this.zoneExpanded
-				// 折叠/展开改变tabs行的自然位置，布局更新后重新测量吸附阈值
-				this.$nextTick(() => {
-					setTimeout(() => this.measureTabsStickyTop(), 350)
-				})
-			},
 			// 测量tabs行吸附阈值：其文档流位置 - 页头高度，滚动超过该值即吸顶
 			measureTabsStickyTop() {
 				const query = uni.createSelectorQuery().in(this)
@@ -442,12 +419,6 @@
 				})
 			},
 			onQuickAdd() {
-				uni.showToast({
-					title: '功能开发中',
-					icon: 'none'
-				})
-			},
-			onOpenPanel() {
 				uni.showToast({
 					title: '功能开发中',
 					icon: 'none'
@@ -721,56 +692,24 @@
 		padding-bottom: calc(170rpx + env(safe-area-inset-bottom));
 	}
 
-	/* ------- 固定页头（状态栏+标题搜索栏） ------- */
+	/* ------- 固定页头（状态栏+白色胶囊条） ------- */
 	.head-fixed {
 		position: fixed;
 		top: 0;
 		left: 0;
 		right: 0;
 		z-index: 100;
-		/* 黄色渐变，底部色值与下方 top-zone 渐变起点衔接，保证视觉连续 */
-		background: linear-gradient(180deg, #FFEE9C 0%, #FFF7D6 100%);
+		/* 淡紫底色，与下方 top-zone 渐变起点衔接，保证视觉连续 */
+		background: #E9E5F6;
 	}
 
-	/* ------- 黄色渐变头部区 ------- */
+	/* ------- 淡紫渐变头部区 ------- */
 	.top-zone {
 		position: relative;
-		/* 黄色渐变从固定页头底部(#FFF7D6)继续覆盖快捷入口行后淡出，避免黄色区域过大 */
-		background: linear-gradient(180deg, #FFF7D6 0%, rgba(245, 246, 248, 0) 100%) no-repeat;
+		/* 淡紫从固定页头底部(#E9E5F6)继续覆盖功能卡片区后淡出，避免紫色区域过大 */
+		background: linear-gradient(180deg, #E9E5F6 0%, rgba(245, 246, 248, 0) 100%) no-repeat;
 		background-size: 100% 240rpx;
 		padding-bottom: 24rpx;
-	}
-
-	.zone-sparkle {
-		position: absolute;
-		/* 星光用 mask 着色：设计稿头部为金黄色点缀 */
-		background-color: rgba(255, 199, 51, 0.75);
-		-webkit-mask: url('/static/community/star_light.svg') no-repeat center / contain;
-		mask: url('/static/community/star_light.svg') no-repeat center / contain;
-		pointer-events: none;
-	}
-
-	.sparkle-1 {
-		top: calc(var(--status-bar-height, 0px) + 14rpx);
-		right: 210rpx;
-		width: 32rpx;
-		height: 32rpx;
-	}
-
-	.sparkle-2 {
-		top: calc(var(--status-bar-height, 0px) + 60rpx);
-		right: 60rpx;
-		width: 22rpx;
-		height: 22rpx;
-		opacity: 0.7;
-	}
-
-	.sparkle-3 {
-		top: calc(var(--status-bar-height, 0px) + 96rpx);
-		left: 320rpx;
-		width: 18rpx;
-		height: 18rpx;
-		opacity: 0.55;
 	}
 
 	.status-bar-placeholder {
@@ -779,80 +718,18 @@
 	}
 
 	.header {
-		display: flex;
-		align-items: center;
 		padding: 10rpx 30rpx 20rpx;
-		gap: 20rpx;
 	}
 
-	.page-title {
-		font-size: 52rpx;
-		font-weight: 900;
-		color: #111;
-		letter-spacing: -2rpx;
-		flex-shrink: 0;
-	}
-
-	.search-box {
-		flex: 1;
-		min-width: 0;
+	/* 白色胶囊条：快捷入口与搜索都收进同一个胶囊内 */
+	.head-capsule {
 		display: flex;
 		align-items: center;
-		gap: 12rpx;
-		background: #1a1a1a;
+		gap: 16rpx;
+		background: #fff;
 		border-radius: 999rpx;
-		padding: 0 30rpx;
-		height: 68rpx;
-		box-sizing: border-box;
-	}
-
-	.search-icon {
-		width: 30rpx;
-		height: 30rpx;
-		background-image: url('/static/icon/search.svg');
-		background-size: 100% 100%;
-		background-repeat: no-repeat;
-	}
-
-	.search-placeholder {
-		font-size: 26rpx;
-		color: rgba(255, 255, 255, 0.7);
-	}
-
-	.checkin-btn {
-		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8rpx;
-		background: #FFE23F;
-		border-radius: 999rpx;
-		padding: 0 26rpx;
-		height: 68rpx;
-		box-sizing: border-box;
-	}
-
-	.checkin-icon {
-		width: 26rpx;
-		height: 28rpx;
-		background-image: url('/static/community/signin.svg');
-		background-size: 100% 100%;
-		background-repeat: no-repeat;
-	}
-
-	.checkin-text {
-		font-size: 28rpx;
-		line-height: 1;
-		font-weight: 800;
-		color: #111;
-	}
-
-	/* ------- 快捷入口行 ------- */
-	.avatar-row {
-		display: flex;
-		align-items: center;
-		padding: 6rpx 30rpx 20rpx;
-		gap: 20rpx;
+		padding: 12rpx 14rpx;
+		box-shadow: 0 4rpx 16rpx rgba(90, 70, 150, 0.10);
 	}
 
 	.avatar-entry {
@@ -862,11 +739,16 @@
 	}
 
 	.entry-avatar {
-		width: 60rpx;
-		height: 60rpx;
+		width: 64rpx;
+		height: 64rpx;
 		border-radius: 50%;
 		border: 3rpx solid #fff;
 		background: #f0f1f4;
+	}
+
+	.entry-avatar-sm {
+		width: 54rpx;
+		height: 54rpx;
 	}
 
 	.entry-name-wrap {
@@ -894,67 +776,55 @@
 		transform: rotate(-45deg) translateY(-4rpx);
 	}
 
-	.entry-avatar-btn {
-		margin-left: 6rpx;
-	}
-
 	.entry-add {
-		width: 46rpx;
-		height: 46rpx;
+		width: 50rpx;
+		height: 50rpx;
 		border-radius: 50%;
-		background: #fff;
-		border: 3rpx solid #1a1a1a;
+		background: #FF8E5E;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		flex-shrink: 0;
 	}
 
 	.entry-add-plus {
-		font-size: 30rpx;
-		line-height: 30rpx;
+		font-size: 32rpx;
+		line-height: 32rpx;
 		font-weight: 700;
-		color: #111;
+		color: #fff;
 	}
 
-	.avatar-row-right {
+	/* 渐变搜索胶囊：橙色到黑色，左搜索右加号 */
+	.capsule-search {
 		margin-left: auto;
+		width: 172rpx;
+		height: 72rpx;
+		border-radius: 999rpx;
+		background: linear-gradient(90deg, #FF8E5E 0%, #E4704A 42%, #141414 78%);
 		display: flex;
 		align-items: center;
-		gap: 30rpx;
+		justify-content: space-between;
+		padding: 0 18rpx 0 20rpx;
+		box-sizing: border-box;
+		flex-shrink: 0;
 	}
 
-	.row-menu-icon {
-		display: flex;
-		flex-direction: column;
-		gap: 8rpx;
-		padding: 8rpx 4rpx;
+	.capsule-search-icon {
+		width: 32rpx;
+		height: 32rpx;
+		background-image: url('/static/icon/search.svg');
+		background-size: 100% 100%;
+		background-repeat: no-repeat;
 	}
 
-	.menu-line {
-		width: 36rpx;
-		height: 4rpx;
-		border-radius: 2rpx;
-		background: #111;
+	.capsule-plus {
+		font-size: 38rpx;
+		line-height: 38rpx;
+		font-weight: 700;
+		color: #fff;
 	}
 
-	.collapse-arrow {
-		padding: 8rpx 4rpx;
-	}
-
-	.arrow-triangle {
-		width: 0;
-		height: 0;
-		border-left: 12rpx solid transparent;
-		border-right: 12rpx solid transparent;
-		border-bottom: 14rpx solid #111;
-		transition: transform 0.25s ease;
-	}
-
-	.collapse-arrow.folded .arrow-triangle {
-		transform: rotate(180deg);
-	}
-
-	/* ------- 可折叠功能区 ------- */
+	/* ------- 功能卡片区 ------- */
 	.zone-body {
 		padding: 0 30rpx;
 	}
@@ -962,15 +832,42 @@
 	.mood-card {
 		background: #fff;
 		border-radius: 32rpx;
-		padding: 28rpx 30rpx 24rpx;
-		box-shadow: 0 6rpx 24rpx rgba(180, 150, 30, 0.10);
+		padding: 24rpx 30rpx 24rpx;
+		box-shadow: 0 6rpx 24rpx rgba(110, 90, 180, 0.10);
 	}
 
 	.mood-head {
 		margin-bottom: 16rpx;
 	}
 
+	/* 签到胶囊：描边白底小徽标，与设计稿位置一致 */
+	.checkin-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 8rpx;
+		border: 2rpx solid #E5E7EE;
+		border-radius: 999rpx;
+		padding: 8rpx 22rpx;
+	}
+
+	.checkin-icon {
+		width: 26rpx;
+		height: 28rpx;
+		background-image: url('/static/community/signin.svg');
+		background-size: 100% 100%;
+		background-repeat: no-repeat;
+	}
+
+	.checkin-text {
+		font-size: 24rpx;
+		line-height: 1;
+		font-weight: 800;
+		color: #111;
+	}
+
 	.mood-title {
+		display: block;
+		margin-top: 14rpx;
 		font-size: 28rpx;
 		font-weight: 800;
 		color: #111;
@@ -1280,9 +1177,9 @@
 		padding: 0 30rpx 20rpx;
 	}
 
-	/* 吸顶后：背景切换为黄色，与固定页头连成一块连续的黄色背景 */
+	/* 吸顶后：背景切换为淡紫色，与固定页头连成一块连续的淡紫背景 */
 	.tabs-row.stuck {
-		background: linear-gradient(180deg, #FFF7D6 0%, #FFF7D6 100%);
+		background: #E9E5F6;
 	}
 
 	.tabs {

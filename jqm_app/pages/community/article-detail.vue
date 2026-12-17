@@ -153,7 +153,8 @@
 	import {
 		startRecord,
 		stopRecord,
-		cancelRecord
+		cancelRecord,
+		getRecordError
 	} from '@/common/voice-record.js'
 
 	export default {
@@ -356,7 +357,7 @@
 				}
 				if (!filePath) {
 					uni.showToast({
-						title: '录音失败，请检查麦克风权限或改用文字输入',
+						title: getRecordError() || '录音失败，请检查麦克风权限或改用文字输入',
 						icon: 'none'
 					})
 					return

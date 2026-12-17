@@ -199,6 +199,7 @@
 	import {
 		startRecord,
 		stopRecord,
+		getRecordError,
 		cancelRecord
 	} from '@/common/voice-record.js'
 	import {
@@ -570,6 +571,17 @@
 						ts: msg.timestamp || 0
 					}
 				}
+				// 通话记录（后端挂断后推送 {ztype:'call', text}）：渲染为居中系统提示
+				const call = this.parseCallPayload(content)
+				if (call) {
+					return {
+						id: 'zim_' + (msg.localMessageID || msg.messageID || Date.now()),
+						role: 'system',
+						text: call.text,
+						time: this.formatTs(msg.timestamp),
+						ts: msg.timestamp || 0
+					}
+				}
 				return {
 					id: 'zim_' + (msg.localMessageID || msg.messageID || Date.now()),
 					role: mine ? 'user' : 'ai',
@@ -651,6 +663,18 @@
 				if (voice) {
 					console.log('[ai-chat] 收到语音回复', voice)
 					this.appendZimVoice(voice)
+					return
+				}
+				// 通话记录：JSON 协议 {ztype:'call', text}，按居中系统提示渲染
+				const call = this.parseCallPayload(text)
+				if (call) {
+					this.messages.push({
+						id: 'zim_call_' + Date.now(),
+						role: 'system',
+						text: call.text,
+						ts: Date.now()
+					})
+					this.scrollToBottom()
 					return
 				}
 				this.appendZimChunk(text)
@@ -928,7 +952,7 @@
 				}
 				if (!filePath) {
 					uni.showToast({
-						title: '录音失败，请检查麦克风权限或改用文字输入',
+						title: getRecordError() || '录音失败，请检查麦克风权限或改用文字输入',
 						icon: 'none'
 					})
 					return
@@ -992,6 +1016,18 @@
 							duration: data.duration || 1,
 							text: data.text || ''
 						}
+					}
+				} catch (e) {}
+				return null
+			},
+			// 解析通话记录协议消息 {ztype:'call', text}，非通话记录返回 null
+			parseCallPayload(text) {
+				const raw = String(text || '').trim()
+				if (!raw.startsWith('{') || !raw.includes('ztype')) return null
+				try {
+					const data = JSON.parse(raw)
+					if (data && data.ztype === 'call' && data.text) {
+						return { text: data.text }
 					}
 				} catch (e) {}
 				return null
@@ -1163,8 +1199,12 @@
 				})
 			},
 			goCall() {
+				// 按角色后台配置的通话链路分流：bailian 走 WS 代理实时语音，默认走 ZEGO 通话
+				const callPage = this.character && this.character.callMode === 'bailian'
+					? 'ai-call-ws'
+					: 'ai-call'
 				uni.navigateTo({
-					url: '/pages/community/ai-call?id=' + encodeURIComponent(this.characterId)
+					url: '/pages/community/' + callPage + '?id=' + encodeURIComponent(this.characterId)
 				})
 			},
 			onSearch() {
@@ -1376,17 +1416,19 @@
 		height: 34rpx;
 	}
 
-	/* 心形用 mask 着色：默认白色，点赞后变红 */
+	/* 心形用 mask 着色：默认空心白色(/static/icon/ai-talk-like.svg)，点赞后实心红(/static/icon/ai-talk-like-active.svg) */
 	.nav-heart {
 		width: 38rpx;
 		height: 32rpx;
 		background-color: #ffffff;
-		-webkit-mask: url('/static/community/like.svg') no-repeat center / contain;
-		mask: url('/static/community/like.svg') no-repeat center / contain;
+		-webkit-mask: url('/static/icon/ai-talk-like.svg') no-repeat center / contain;
+		mask: url('/static/icon/ai-talk-like.svg') no-repeat center / contain;
 	}
 
 	.nav-heart.liked {
-		background-color: #ff3b5c;
+		background-color: #f84848;
+		-webkit-mask: url('/static/icon/ai-talk-like-active.svg') no-repeat center / contain;
+		mask: url('/static/icon/ai-talk-like-active.svg') no-repeat center / contain;
 	}
 
 	.ai-mark {

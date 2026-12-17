@@ -1,0 +1,9 @@
+{
+  "name": "jqm-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Buddy uni-app（H5 实时音视频依赖 ZEGO Express Web SDK，App 端走 uni_modules 原生插件）",
+  "dependencies": {
+    "zego-express-engine-webrtc": "^3.7.0"
+  }
+}

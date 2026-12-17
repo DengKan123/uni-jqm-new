@@ -1,7 +1,7 @@
 <template>
 	<view class="coin-panel">
 		<view class="balance-card">
-			<image class="balance-bg" src="/static/sc-mh-sb/banner.png" mode="aspectFill" />
+			<image class="balance-bg" src="/static/mall/shanbi_background.svg" mode="aspectFit" />
 			<view class="balance-copy">
 				<text class="balance-label">当前余额</text>
 				<view class="balance-line">
@@ -10,7 +10,6 @@
 				</view>
 				<view class="flow-link" @click="goFlows">收支明细 ›</view>
 			</view>
-			<image class="balance-coin" src="/static/sc-mh-sb/coin.png" mode="aspectFit" />
 		</view>
 
 		<text class="section-title">选择充值金额</text>
@@ -227,15 +226,15 @@
 
 <style scoped>
 	.coin-panel { padding: 0 24rpx 40rpx; box-sizing: border-box; }
-	.balance-card { position: relative; height: 220rpx; border-radius: 24rpx; overflow: hidden; background: #0d0d0d; }
-	.balance-bg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .95; }
-	.balance-copy { position: relative; z-index: 2; padding: 30rpx 0 0 28rpx; color: #fff; }
-	.balance-label { font-size: 20rpx; color: rgba(255,255,255,.7); }
+	.balance-card { position: relative; height: 220rpx; border-radius: 24rpx; overflow: hidden; background: #dbddf6; }
+	/* 图片按 826:775 原始比例贴右侧展示，高度撑满卡片，不拉伸不裁剪 */
+	.balance-bg { position: absolute; right: 0; bottom: 0; width: 234rpx; height: 220rpx; }
+	.balance-copy { position: relative; z-index: 2; padding: 30rpx 0 0 28rpx; color: #111; }
+	.balance-label { font-size: 20rpx; color: rgba(0,0,0,.45); }
 	.balance-line { display: flex; align-items: baseline; margin-top: 2rpx; }
 	.balance-num { font-size: 58rpx; font-weight: 800; }
-	.balance-unit { margin-left: 10rpx; font-size: 20rpx; color: rgba(255,255,255,.8); }
-	.flow-link { margin-top: 6rpx; font-size: 18rpx; color: rgba(255,255,255,.75); }
-	.balance-coin { position: absolute; right: 32rpx; bottom: 20rpx; width: 96rpx; height: 96rpx; z-index: 2; }
+	.balance-unit { margin-left: 10rpx; font-size: 20rpx; color: rgba(0,0,0,.55); }
+	.flow-link { margin-top: 6rpx; font-size: 18rpx; color: rgba(0,0,0,.5); }
 	.section-title { display: block; margin: 28rpx 0 16rpx; font-size: 25rpx; font-weight: 700; color: #111; }
 	.package-grid { display: flex; flex-wrap: wrap; gap: 16rpx; }
 	.package { position: relative; width: 31.4%; height: 170rpx; border-radius: 20rpx; border: 2rpx solid transparent; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; }

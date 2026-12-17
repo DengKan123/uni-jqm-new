@@ -9,7 +9,8 @@
  * AI 对话 / 语音通话走即构方案：
  * - 文本：后端调用 ZEGO AI Agent（LLM + TTS）生成回复，本文件 sendAiMessage 负责收发；
  *         如果后端改用 ZIM 实时推送，页面可复用 common/zim.js 的 onZimMessage 接收。
- * - 语音：后端用 ZEGO RTC + AI Agent 建立房间，startAiCall 返回 rtc 房间凭证。
+ * - 语音：后端用 ZEGO RTC + AI Agent 建立房间，startAiCall 返回 rtc 房间凭证；
+ *   callMode=bailian 的角色走后端 WS 代理百炼实时语音（不依赖 ZEGO），页面 ai-call-ws。
  *
  * 统一响应格式：{ success, code: 200, message, data }（兼容 code=0）
  * 鉴权：登录后把 token 写入 storage（uni.setStorageSync('token', token)），这里会自动带上。
@@ -372,11 +373,13 @@ export function startAiCall(params = {}) {
 		url: '/community/ai/' + params.id + '/call',
 		method: 'POST',
 		data: {
+			mode: params.mode,
 			roomId: params.roomId,
 			userStreamId: params.userStreamId,
 			zimUserId: params.zimUserId
 		}
 	}).then(res => ({
+		mode: res.mode || 'zego',
 		callId: res.callId,
 		mock: res.mock === true,
 		rtc: res.roomId ? {
@@ -456,6 +459,42 @@ export function publishPost(params = {}) {
 /** 上传社区图片/视频 */
 export function uploadCommunityFile(params = {}) {
 	const token = uni.getStorageSync('token')
+	// #ifdef H5
+	// H5 录音经 Web Audio 产出 blob URL（无扩展名，uni.uploadFile 取不到文件名，后端会报类型不合法），
+	// 用原生 XHR 上传并显式指定带后缀的文件名
+	if (params.filePath && String(params.filePath).indexOf('blob:') === 0) {
+		return new Promise((resolve, reject) => {
+			fetch(params.filePath).then(res => res.blob()).then(blob => {
+				const fileName = params.fileName ||
+					(params.type === 'voice' ? 'voice_' + Date.now() + '.wav' : 'file_' + Date.now() + '.png')
+				const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' })
+				const fd = new FormData()
+				fd.append('file', file)
+				fd.append('type', params.type || 'image')
+				const headers = authHeader()
+				const xhr = new XMLHttpRequest()
+				xhr.open('POST', BASE_URL + '/community/upload')
+				Object.keys(headers || {}).forEach(k => xhr.setRequestHeader(k, headers[k]))
+				xhr.onload = () => {
+					let body = {}
+					try {
+						body = JSON.parse(xhr.responseText || '{}')
+					} catch (e) {
+						body = {}
+					}
+					if (xhr.status !== 200 ||
+						(body.code !== undefined && body.code !== 0 && body.code !== 200)) {
+						reject(new Error(body.message || '上传失败'))
+						return
+					}
+					resolve(body.data !== undefined ? body.data : body)
+				}
+				xhr.onerror = () => reject(new Error('上传失败'))
+				xhr.send(fd)
+			}).catch(() => reject(new Error('读取录音文件失败')))
+		})
+	}
+	// #endif
 	return new Promise((resolve, reject) => {
 		uni.uploadFile({
 			url: BASE_URL + '/community/upload',
@@ -528,7 +567,7 @@ export function generateAiCharacterImage(params = {}) {
 	})
 }
 
-/** AI角色创作：创建角色 */
+/** AI角色创作：创建角色（音色由后端根据角色信息调用大模型自动匹配官方音色） */
 export function createAiCharacter(params = {}) {
 	return request({
 		url: '/community/ai/characters',
@@ -537,8 +576,6 @@ export function createAiCharacter(params = {}) {
 			name: params.name,
 			persona: params.persona,
 			greeting: params.greeting,
-			voiceId: params.voiceId,
-			voiceName: params.voiceName,
 			imageUrl: params.imageUrl,
 			appearance: params.appearance,
 			style: params.style,
@@ -548,7 +585,7 @@ export function createAiCharacter(params = {}) {
 	})
 }
 
-/** AI角色创作：保存作品草稿（编辑已有作品） */
+/** AI角色创作：保存作品草稿（编辑已有作品，音色由后端重新自动匹配） */
 export function updateAiCharacter(params = {}) {
 	return request({
 		url: '/community/ai/characters/' + params.id,
@@ -557,8 +594,6 @@ export function updateAiCharacter(params = {}) {
 			name: params.name,
 			persona: params.persona,
 			greeting: params.greeting,
-			voiceId: params.voiceId,
-			voiceName: params.voiceName,
 			imageUrl: params.imageUrl,
 			appearance: params.appearance,
 			style: params.style,
