@@ -682,3 +682,71 @@ export function getCommunityPageConfig() {
 		return { banners, funcs }
 	})
 }
+
+/* ---------------- 智慧卡（塔罗） ---------------- */
+
+/** 智慧卡牌库：GET /community/wisdom/cards */
+export function getWisdomCards() {
+	return request({ url: '/community/wisdom/cards' })
+}
+
+/** 今日一张智慧卡：GET /community/wisdom/daily */
+export function getDailyWisdomCard() {
+	return request({ url: '/community/wisdom/daily' })
+}
+
+/** 创建一个抽牌记录并获取牌面：POST /community/wisdom/readings { question, spreadId } */
+export function createWisdomReading(params = {}) {
+	return request({
+		url: '/community/wisdom/readings',
+		method: 'POST',
+		data: {
+			question: params.question || '',
+			spreadId: params.spreadId || ''
+		},
+		timeout: 30000
+	})
+}
+
+/** AI 解读一条抽牌记录：POST /community/wisdom/readings/{id}/interpret */
+export function interpretWisdomReading(params = {}) {
+	return request({
+		url: '/community/wisdom/readings/' + params.id + '/interpret',
+		method: 'POST',
+		timeout: 120000
+	})
+}
+
+/** 智慧卡历史记录：GET /community/wisdom/readings?page=&size= */
+export function getWisdomReadings(params = {}) {
+	return request({
+		url: '/community/wisdom/readings',
+		data: {
+			page: params.page || 1,
+			size: params.size || 20
+		}
+	})
+}
+
+/** 智慧卡记录详情：GET /community/wisdom/readings/{id} */
+export function getWisdomReading(params = {}) {
+	return request({ url: '/community/wisdom/readings/' + params.id })
+}
+
+/** 删除一条智慧卡记录：DELETE /community/wisdom/readings/{id} */
+export function deleteWisdomReading(params = {}) {
+	return request({
+		url: '/community/wisdom/readings/' + params.id,
+		method: 'DELETE'
+	})
+}
+
+/** AI 改写塔罗问题：POST /community/wisdom/rephrase { question } */
+export function rephraseWisdomQuestion(params = {}) {
+	return request({
+		url: '/community/wisdom/rephrase',
+		method: 'POST',
+		data: { question: params.question || '' },
+		timeout: 60000
+	})
+}

@@ -108,6 +108,16 @@
 			}
 		},
 		{
+			"path": "pages/community/wisdom-card",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#05030d",
+				"disableScroll": true
+			}
+		},
+		{
 			"path": "pages/my/my",
 			"style": {
 				"navigationBarTitleText": "",

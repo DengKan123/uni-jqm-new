@@ -593,6 +593,13 @@
 					})
 					return
 				}
+				// 兼容未同步后台 jump_path 的环境：智慧卡入口直接进新页面
+				if (item && item.label === '智慧卡') {
+					uni.navigateTo({
+						url: '/pages/community/wisdom-card'
+					})
+					return
+				}
 				uni.showToast({
 					title: (item && item.label ? item.label : '该') + '功能开发中',
 					icon: 'none'
