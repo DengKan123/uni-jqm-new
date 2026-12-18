@@ -1,5 +1,5 @@
 <template>
-	<view class="wisdom-page">
+	<view class="wisdom-page" :handrender="handRenderCmd" :change:handrender="handRender.onCmd">
 		<!-- 星云与星点背景 -->
 		<view class="cosmos" aria-hidden="true">
 			<view class="nebula nebula-a"></view>
@@ -520,6 +520,7 @@
 		getHandTrackingSupport,
 		startHandTracking
 	} from '@/common/tarotHand.js'
+	// App 端由视图层 handRender（renderjs）复用同一套手势检测代码。
 
 	const RING_COUNT = 24
 	const HAND_TUTORIAL_KEY = 'wisdom_hand_tutorial_v1'
@@ -607,6 +608,8 @@
 				dailyFlipped: false,
 
 				handSupported: false,
+				isAppPlus: false,
+				handRenderCmd: { action: '', seq: 0 },
 				handActive: false,
 				handLoading: false,
 				handError: '',
@@ -697,7 +700,8 @@
 			}
 		},
 		onLoad() {
-			this.handSupported = getHandTrackingSupport()
+			this.isAppPlus = typeof plus !== 'undefined'
+			this.handSupported = this.isAppPlus || getHandTrackingSupport()
 			this._initRuntimeFields()
 		},
 		onUnload() {
@@ -708,6 +712,10 @@
 				clearTimeout(this._dailyTimer)
 				this._dailyTimer = null
 			}
+		},
+		onHide() {
+			// 退到后台时停止摄像头；首次授权弹窗可能触发 onHide，此时 loading 中不要取消启动。
+			if (!this.handLoading) this.stopHandMode()
 		},
 		onBackPress() {
 			if (this.libraryCard) {
@@ -740,6 +748,7 @@
 				this._mouseUpHandler = null
 				this._handTracker = null
 				this._handSeq = 0
+				this._handStartTimer = null
 				this._dailyRequestSeq = 0
 				this._dailyTimer = null
 			},
@@ -1078,18 +1087,59 @@
 				this.showHandTutorial = false
 				this.startHandMode()
 			},
-			async startHandMode() {
-				if (!this.handSupported || this.handActive || this.handLoading || this.stage !== 'draw') return
-				this._handSeq = (this._handSeq || 0) + 1
-				const seq = this._handSeq
-				this.handError = ''
-				this.handLoading = true
+			ensureAppCameraPermission() {
+				return new Promise(resolve => {
+					try {
+						if (typeof plus === 'undefined' || !plus.android || !plus.android.requestPermissions) {
+							resolve(false)
+							return
+						}
+						plus.android.requestPermissions(['android.permission.CAMERA'], result => {
+							resolve(!!(result && result.granted && result.granted.length > 0))
+						}, () => resolve(false))
+					} catch (e) {
+						resolve(false)
+					}
+				})
+			},
+			armHandStartTimer(seq) {
+				if (this._handStartTimer) clearTimeout(this._handStartTimer)
 				this._handStartTimer = setTimeout(() => {
 					if (seq !== this._handSeq || !this.handLoading) return
 					this.stopHandMode()
 					this.handError = '手势模式启动超时，请重试或改用触摸选牌'
 					uni.showToast({ title: this.handError, icon: 'none' })
 				}, 20000)
+			},
+			async startHandMode() {
+				if (!this.handSupported || this.handActive || this.handLoading || this.stage !== 'draw') return
+				this._handSeq = (this._handSeq || 0) + 1
+				const seq = this._handSeq
+				this.handError = ''
+				this.handLoading = true
+				if (this.isAppPlus) {
+					// App-vue 的页面逻辑在 V8 逻辑层，无 DOM / navigator.mediaDevices；
+					// 实际操作 WebView 摄像头的手势逻辑在页面底部的 renderjs 模块（handRender）里。
+					const granted = await this.ensureAppCameraPermission()
+					if (seq !== this._handSeq) return
+					if (!granted) {
+						this.handLoading = false
+						this.handError = '需要摄像头权限，请在系统设置中允许后重试'
+						uni.showToast({ title: this.handError, icon: 'none' })
+						return
+					}
+					this.armHandStartTimer(seq)
+					await this.$nextTick()
+					if (seq !== this._handSeq || this.stage !== 'draw') return
+					this.handRenderCmd = {
+						action: 'start',
+						seq,
+						hostId: 'wisdom-hand-host',
+						at: Date.now()
+					}
+					return
+				}
+				this.armHandStartTimer(seq)
 				try {
 					await this.$nextTick()
 					const tracker = await startHandTracking({
@@ -1124,6 +1174,33 @@
 					uni.showToast({ title: this.handError, icon: 'none' })
 				}
 			},
+			onAppHandReady(payload) {
+				if (!payload || payload.seq !== this._handSeq) return
+				if (this._handStartTimer) {
+					clearTimeout(this._handStartTimer)
+					this._handStartTimer = null
+				}
+				this.handLoading = false
+				this.handActive = true
+				this.handBadge = '伸出手掌'
+				this.ringHoverIndex = -1
+			},
+			onAppHandError(payload) {
+				if (!payload || payload.seq !== this._handSeq) return
+				if (this._handStartTimer) {
+					clearTimeout(this._handStartTimer)
+					this._handStartTimer = null
+				}
+				this.handLoading = false
+				this.handActive = false
+				this.handError = payload.message || '摄像头不可用'
+				console.warn('[智慧卡] App 手势启动失败', this.handError)
+				uni.showToast({ title: this.handError, icon: 'none' })
+			},
+			onAppHandFrame(frame) {
+				if (!frame || frame.seq !== this._handSeq) return
+				this.onHandFrame(frame)
+			},
 			stopHandMode() {
 				this._handSeq = (this._handSeq || 0) + 1
 				if (this._handStartTimer) {
@@ -1133,6 +1210,9 @@
 				if (this._handTracker) {
 					try { this._handTracker.stop() } catch (e) {}
 					this._handTracker = null
+				}
+				if (this.isAppPlus) {
+					this.handRenderCmd = { action: 'stop', seq: this._handSeq, at: Date.now() }
 				}
 				this.handLoading = false
 				this.handActive = false
@@ -1149,15 +1229,15 @@
 					if (this.ringHoverIndex !== -1) this.ringHoverIndex = -1
 					return
 				}
-				const width = typeof window !== 'undefined' ? window.innerWidth : 375
-				const height = typeof window !== 'undefined' ? window.innerHeight : 667
+				const width = frame.viewWidth || (typeof window !== 'undefined' ? window.innerWidth : 375)
+				const height = frame.viewHeight || (typeof window !== 'undefined' ? window.innerHeight : 667)
 				const x = Math.max(0, Math.min(width, frame.pointer.x * width))
 				const y = Math.max(0, Math.min(height, frame.pointer.y * height))
 				this.handCursorVisible = true
 				this.handCursorX = x
 				this.handCursorY = y
 				this.handCursorPinching = !!frame.pinching
-				let hovered = this.hitTestRingCard(x, y)
+				let hovered = typeof frame.hoverIndex === 'number' ? frame.hoverIndex : this.hitTestRingCard(x, y)
 				// 捏合的瞬间食指尖会向拇指靠拢，圆点可能刚好落进缝隙；
 				// 保留捏合前已高亮的牌，避免“明明指着却选不中”。
 				if (frame.pinching && hovered === -1 && this.ringHoverIndex !== -1) hovered = this.ringHoverIndex
@@ -1286,6 +1366,116 @@
 				this.dailyLoading = false
 				this.dailyCard = null
 				this.dailyFlipped = false
+			}
+		}
+	}
+</script>
+
+<!-- renderjs 运行在视图层 WebView，能拿到真实 DOM / 摄像头；App-vue 逻辑层不能。 -->
+<script module="handRender" lang="renderjs">
+	import { startHandTracking } from '../../common/tarotHand.js'
+
+	export default {
+		data() {
+			return {
+				handTrackerLocal: null,
+				handRenderSeq: 0,
+				onPageHide: null,
+				onVisibilityChange: null
+			}
+		},
+		mounted() {
+			this.onPageHide = () => this.stopTracker()
+			window.addEventListener('pagehide', this.onPageHide)
+			this.onVisibilityChange = () => {
+				if (document.visibilityState === 'hidden') this.stopTracker()
+			}
+			document.addEventListener('visibilitychange', this.onVisibilityChange)
+		},
+		methods: {
+			stopTracker() {
+				this.handRenderSeq = 0
+				if (this.handTrackerLocal) {
+					try { this.handTrackerLocal.stop() } catch (e) {}
+					this.handTrackerLocal = null
+				}
+			},
+			hitTestRingCard(x, y) {
+				try {
+					const stack = document.elementsFromPoint ? (document.elementsFromPoint(x, y) || []) : []
+					for (let i = 0; i < stack.length; i += 1) {
+						let node = stack[i]
+						while (node && node !== document.body) {
+							if (node.dataset && node.dataset.ringIndex !== undefined) {
+								return Number(node.dataset.ringIndex)
+							}
+							node = node.parentElement
+						}
+					}
+				} catch (e) {}
+				return -1
+			},
+			onCmd(cmd, oldCmd, ownerInstance) {
+				if (!cmd || !cmd.action) return
+				if (cmd.action === 'stop') {
+					this.stopTracker()
+					return
+				}
+				if (cmd.action === 'start') {
+					this.startTracker(cmd, ownerInstance || this.$ownerInstance)
+				}
+			},
+			async startTracker(cmd, owner) {
+				this.stopTracker()
+				const seq = cmd.seq
+				this.handRenderSeq = seq
+				const send = (name, payload) => {
+					try {
+						if (owner && owner.callMethod) owner.callMethod(name, payload)
+						else console.warn('[智慧卡] renderjs 缺少 ownerInstance，无法回调逻辑层')
+					} catch (e) {
+						console.warn('[智慧卡] renderjs 回调逻辑层失败', e)
+					}
+				}
+				try {
+					const hostId = cmd.hostId || 'wisdom-hand-host'
+					for (let i = 0; i < 15 && !document.getElementById(hostId); i += 1) {
+						await new Promise(resolve => setTimeout(resolve, 30))
+					}
+					const tracker = await startHandTracking({
+						hostId,
+						onFrame: frame => {
+							if (this.handRenderSeq !== seq) return
+							let hoverIndex = -1
+							if (frame && frame.visible && frame.pointer) {
+								hoverIndex = this.hitTestRingCard(frame.pointer.x * window.innerWidth, frame.pointer.y * window.innerHeight)
+							}
+							send('onAppHandFrame', {
+								seq,
+								visible: !!(frame && frame.visible),
+								pointer: frame && frame.pointer
+									? { x: frame.pointer.x, y: frame.pointer.y, pinching: !!frame.pointer.pinching }
+									: null,
+								pinched: !!(frame && frame.pinched),
+								pinching: !!(frame && frame.pinching),
+								rotateDelta: (frame && frame.rotateDelta) || 0,
+								hoverIndex,
+								viewWidth: window.innerWidth,
+								viewHeight: window.innerHeight
+							})
+						}
+					})
+					if (this.handRenderSeq !== seq) {
+						try { tracker.stop() } catch (e) {}
+						return
+					}
+					this.handTrackerLocal = tracker
+					send('onAppHandReady', { seq })
+				} catch (e) {
+					if (this.handRenderSeq !== seq) return
+					this.handRenderSeq = 0
+					send('onAppHandError', { seq, message: (e && e.message) || '摄像头不可用' })
+				}
 			}
 		}
 	}

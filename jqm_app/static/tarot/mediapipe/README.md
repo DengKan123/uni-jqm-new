@@ -10,4 +10,4 @@
   - 校验 MD5：`15318430ea3851670fe9914116a9cfad`
   - 许可：Apache-2.0，见同目录 `LICENSE`
 
-`tarotHand.js` 默认读取本地资源；如果本地模块加载失败，再回退到同版本的 jsDelivr 与 Google Storage 地址。
+`tarotHand.js` 默认读取本地资源；App 的 renderjs 运行在 WebView 视图层，模型用 XHR 读成 ArrayBuffer 后传给 MediaPipe（规避 Android WebView 禁止 `fetch(file://)` 的问题）。本地模块加载失败时会回退到同版本的 jsDelivr 与 Google Storage 地址。

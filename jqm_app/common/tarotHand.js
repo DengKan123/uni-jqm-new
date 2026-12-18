@@ -1,5 +1,6 @@
 /**
- * 智慧卡手势抽牌：H5/桌面浏览器通过摄像头 + MediaPipe HandLandmarker 隔空控制。
+ * 智慧卡手势抽牌：通过摄像头 + MediaPipe HandLandmarker 隔空控制。
+ * H5 直接运行；App-vue 逻辑层没有 DOM，由页面内的 renderjs（handRender）在视图层运行同一套代码。
  *
  * 手势约定：
  * - 举手，用拇指与食指之间的位置指向屏幕任意卡牌：悬停
@@ -8,18 +9,50 @@
  *
  * 摄像头画面只在本地浏览器渲染与处理，不上传；模型与 WASM 优先使用随包静态资源，
  * 本地加载失败时再回退 CDN。
- * 手机端 App 没有可靠的 Web 摄像头链路时，页面自动退回触摸滑动/点选。
+ * 不支持的环境会自动退回触摸滑动/点选。
  */
 
+function resolveLocalMediaPipe(relativePath) {
+	try {
+		if (typeof location !== 'undefined' && location.href) {
+			// H5 与 App 的 renderjs 都按当前页面地址解析：App 是 file:///.../www/__uniappview.html，
+			// 不能用根路径 /static（file 协议下会指向手机根目录）。
+			return new URL('static/tarot/mediapipe/' + relativePath, location.href).href
+		}
+	} catch (e) {}
+	return '/static/tarot/mediapipe/' + relativePath
+}
+
 const LOCAL_MEDIAPIPE = {
-	module: '/static/tarot/mediapipe/vision_bundle.mjs',
-	wasm: '/static/tarot/mediapipe/wasm',
-	model: '/static/tarot/mediapipe/hand_landmarker.task'
+	module: resolveLocalMediaPipe('vision_bundle.mjs'),
+	wasm: resolveLocalMediaPipe('wasm'),
+	model: resolveLocalMediaPipe('hand_landmarker.task')
 }
 const CDN_MEDIAPIPE = {
 	module: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
 	wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
 	model: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+}
+
+function loadModelBuffer(url) {
+	return new Promise((resolve, reject) => {
+		try {
+			const xhr = new XMLHttpRequest()
+			xhr.open('GET', url, true)
+			xhr.responseType = 'arraybuffer'
+			xhr.onload = () => {
+				if ((xhr.status === 0 || (xhr.status >= 200 && xhr.status < 300)) && xhr.response && xhr.response.byteLength > 0) {
+					resolve(new Uint8Array(xhr.response))
+				} else {
+					reject(new Error('模型文件读取失败'))
+				}
+			}
+			xhr.onerror = () => reject(new Error('模型文件读取失败'))
+			xhr.send()
+		} catch (e) {
+			reject(e)
+		}
+	})
 }
 
 export function getHandTrackingSupport() {
@@ -199,9 +232,17 @@ export async function startHandTracking(options = {}) {
 		} catch (e) {
 			throw new Error('手势识别组件加载失败，请改用触摸选牌')
 		}
+		let modelBuffer = null
+		try {
+			// App 的页面与模型都在 file:// 下，Chromium 不允许 fetch(file://)，会报 Failed to fetch；
+			// 用 XHR 拿到 ArrayBuffer，再走 modelAssetBuffer，H5/App 都兼容。
+			modelBuffer = await loadModelBuffer(mediapipeSource.model)
+		} catch (e) {
+			throw new Error('手势模型加载失败，请改用触摸选牌')
+		}
 		try {
 			landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-				baseOptions: { modelAssetPath: mediapipeSource.model, delegate: 'GPU' },
+				baseOptions: { modelAssetBuffer: modelBuffer, delegate: 'GPU' },
 				runningMode: 'VIDEO',
 				numHands: 1,
 				minHandDetectionConfidence: 0.5,
@@ -213,7 +254,7 @@ export async function startHandTracking(options = {}) {
 			// 没有 GPU 的桌面浏览器退回 CPU。
 			try {
 				landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-					baseOptions: { modelAssetPath: mediapipeSource.model, delegate: 'CPU' },
+					baseOptions: { modelAssetBuffer: modelBuffer, delegate: 'CPU' },
 					runningMode: 'VIDEO',
 					numHands: 1,
 					minHandDetectionConfidence: 0.5,
@@ -245,7 +286,7 @@ export async function startHandTracking(options = {}) {
 			cpuFallbackAttempted = true
 			try {
 				const cpuLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-					baseOptions: { modelAssetPath: mediapipeSource.model, delegate: 'CPU' },
+					baseOptions: { modelAssetBuffer: modelBuffer, delegate: 'CPU' },
 					runningMode: 'VIDEO',
 					numHands: 1,
 					minHandDetectionConfidence: 0.5,
