@@ -63,6 +63,7 @@
 								<text class="voice-dur">{{ item.duration }}''</text>
 							</view>
 							<text v-if="item.text" class="voice-caption">{{ item.text }}</text>
+							<text v-else-if="item.recognizing" class="voice-caption">正在识别语音…</text>
 						</view>
 						<text v-else class="bubble" :class="item.role">{{ item.text }}</text>
 					</view>
@@ -1032,7 +1033,7 @@
 				} catch (e) {}
 				return null
 			},
-			// 发送语音消息：先上传录音，再以 ZIM 语音协议消息发出，AI 回复语音消息
+			// 发送语音消息：上传录音的同时自动转文字，文字会显示在语音气泡下方并随协议发给 AI
 			sendVoiceMessage(duration, filePath) {
 				if (this.sending) return
 				const item = {
@@ -1041,24 +1042,43 @@
 					type: 'voice',
 					voice: filePath,
 					duration,
+					recognizing: true,
 					ts: Date.now()
 				}
 				this.messages.push(item)
+				this.sending = true
 				this.scrollToBottom()
-				uploadCommunityFile({ filePath, type: 'voice' }).then(up => {
-					if (!up || !up.url) throw new Error('上传失败')
-					item.voice = up.url
-					this.sendVoiceViaZim(up.url, duration)
+				const uploadPromise = uploadCommunityFile({ filePath, type: 'voice' })
+				const recognizePromise = recognizeVoice({
+					characterId: this.characterId,
+					duration,
+					filePath
 				}).catch(err => {
+					console.warn('[ai-chat] 语音转文字失败，仍发送语音', err && err.message)
+					return null
+				})
+				Promise.all([uploadPromise, recognizePromise]).then(([up, speech]) => {
+					if (!up || !up.url) throw new Error('上传失败')
+					const text = (speech && speech.text) ? String(speech.text).trim() : ''
+					item.voice = up.url
+					item.text = text
+					item.recognizing = false
+					this.saveCachedMsgs()
+					this.sendVoiceViaZim(up.url, duration, text)
+				}).catch(err => {
+					item.recognizing = false
 					this.messages = this.messages.filter(m => m !== item)
+					this.sending = false
 					uni.showToast({
 						title: (err && err.message) || '语音发送失败',
 						icon: 'none'
 					})
 				})
 			},
-			sendVoiceViaZim(url, duration) {
-				const payload = JSON.stringify({ ztype: 'voice', url, duration })
+			sendVoiceViaZim(url, duration, text) {
+				const voicePayload = { ztype: 'voice', url, duration }
+				if (text) voicePayload.text = text
+				const payload = JSON.stringify(voicePayload)
 				const zimUserId = getZimUser().userID
 				this.sending = true
 				this.typing = true
