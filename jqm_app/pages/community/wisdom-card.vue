@@ -20,8 +20,8 @@
 			<view class="topbar-side topbar-right">
 				<view v-if="stage === 'home'" class="mini-pill" @click="openHistory">记录</view>
 				<view v-else-if="stage === 'setup'" class="mini-pill" @click="openLibrary">牌库</view>
-				<view v-else-if="stage === 'draw' && handSupported" class="mini-pill"
-					:class="{ active: handActive || handLoading }" @click="toggleHandMode">
+				<view v-else-if="stage === 'draw'" class="mini-pill"
+					:class="{ active: handActive || handLoading, silent: !handSupported }" @click="toggleHandMode">
 					<text>{{ handActive ? '关闭手势' : (handLoading ? '启动中…' : '手势模式') }}</text>
 				</view>
 				<view v-else-if="stage === 'reading'" class="mini-pill" @click="startNewReading">再测一次</view>
@@ -481,7 +481,7 @@
 					<view class="gesture-item">
 						<view class="gesture-orb"><text>☝</text></view>
 						<text class="gesture-name">指向悬停</text>
-						<text class="gesture-desc">伸出食指，移动到卡牌上方使其高亮</text>
+						<text class="gesture-desc">让拇指与食指之间的圆点悬停在卡牌上，使其高亮</text>
 					</view>
 					<view class="gesture-item">
 						<view class="gesture-orb"><text>🤏</text></view>
@@ -491,7 +491,7 @@
 					<view class="gesture-item">
 						<view class="gesture-orb"><text>↔</text></view>
 						<text class="gesture-name">左右挥动</text>
-						<text class="gesture-desc">不捏合时左右移动手掌，旋转卡牌圆环</text>
+						<text class="gesture-desc">五指张开，左右移动手掌，旋转卡牌圆环</text>
 					</view>
 				</view>
 				<view class="btn-gold tutorial-btn" hover-class="tap-dim" @click="acceptHandTutorial"><text>明白了，开始吧</text></view>
@@ -516,6 +516,7 @@
 		rephraseWisdomQuestion
 	} from '@/api/community.js'
 	import {
+		getHandTrackingHint,
 		getHandTrackingSupport,
 		startHandTracking
 	} from '@/common/tarotHand.js'
@@ -648,6 +649,11 @@
 			drawHint() {
 				if (this.revealAll) return '牌面已揭晓'
 				if (this.selectedCount >= this.slotCount) return '已选齐，点击下方按钮揭示你的解读'
+				if (this.handActive) {
+					return this.selectedCount === 0
+						? '指向卡牌并捏合选择，张开手掌左右挥动可旋转牌环'
+						: '继续指向卡牌并捏合，选出下一张'
+				}
 				if (this.selectedCount === 0) return '滑动旋转牌环，凭直觉轻点一张牌'
 				return '凭直觉，再选出 ' + (this.slotCount - this.selectedCount) + ' 张牌'
 			},
@@ -1057,7 +1063,8 @@
 					return
 				}
 				if (!this.handSupported) {
-					uni.showToast({ title: '当前端不支持摄像头手势，请使用触摸滑动选牌', icon: 'none' })
+					this.handError = getHandTrackingHint() || '当前端不支持摄像头手势，请使用触摸滑动选牌'
+					uni.showToast({ title: this.handError, icon: 'none' })
 					return
 				}
 				if (!uni.getStorageSync(HAND_TUTORIAL_KEY)) {
@@ -1077,6 +1084,12 @@
 				const seq = this._handSeq
 				this.handError = ''
 				this.handLoading = true
+				this._handStartTimer = setTimeout(() => {
+					if (seq !== this._handSeq || !this.handLoading) return
+					this.stopHandMode()
+					this.handError = '手势模式启动超时，请重试或改用触摸选牌'
+					uni.showToast({ title: this.handError, icon: 'none' })
+				}, 20000)
 				try {
 					await this.$nextTick()
 					const tracker = await startHandTracking({
@@ -1085,6 +1098,10 @@
 							if (seq === this._handSeq) this.onHandFrame(frame)
 						}
 					})
+					if (this._handStartTimer) {
+						clearTimeout(this._handStartTimer)
+						this._handStartTimer = null
+					}
 					if (seq !== this._handSeq || this.stage !== 'draw') {
 						tracker.stop()
 						return
@@ -1096,14 +1113,23 @@
 					this.ringHoverIndex = -1
 				} catch (err) {
 					if (seq !== this._handSeq) return
+					if (this._handStartTimer) {
+						clearTimeout(this._handStartTimer)
+						this._handStartTimer = null
+					}
 					this.handLoading = false
 					this.handActive = false
 					this.handError = (err && err.message) || '摄像头不可用'
+					console.warn('[智慧卡] 手势启动失败', err)
 					uni.showToast({ title: this.handError, icon: 'none' })
 				}
 			},
 			stopHandMode() {
 				this._handSeq = (this._handSeq || 0) + 1
+				if (this._handStartTimer) {
+					clearTimeout(this._handStartTimer)
+					this._handStartTimer = null
+				}
 				if (this._handTracker) {
 					try { this._handTracker.stop() } catch (e) {}
 					this._handTracker = null
@@ -1131,7 +1157,10 @@
 				this.handCursorX = x
 				this.handCursorY = y
 				this.handCursorPinching = !!frame.pinching
-				const hovered = this.hitTestRingCard(x, y)
+				let hovered = this.hitTestRingCard(x, y)
+				// 捏合的瞬间食指尖会向拇指靠拢，圆点可能刚好落进缝隙；
+				// 保留捏合前已高亮的牌，避免“明明指着却选不中”。
+				if (frame.pinching && hovered === -1 && this.ringHoverIndex !== -1) hovered = this.ringHoverIndex
 				if (hovered !== this.ringHoverIndex) this.ringHoverIndex = hovered
 				if (frame.rotateDelta) {
 					const delta = Math.max(-32, Math.min(32, frame.rotateDelta))
@@ -1427,6 +1456,10 @@
 		color: #fff1cf;
 		border-color: rgba(238, 202, 127, 0.55);
 		background: rgba(221, 180, 99, 0.16);
+	}
+
+	.mini-pill.silent {
+		opacity: 0.55;
 	}
 
 	.stage-scroll {

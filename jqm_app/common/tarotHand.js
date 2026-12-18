@@ -2,27 +2,80 @@
  * 智慧卡手势抽牌：H5/桌面浏览器通过摄像头 + MediaPipe HandLandmarker 隔空控制。
  *
  * 手势约定：
- * - 举手，食指指向屏幕任意卡牌：悬停
+ * - 举手，用拇指与食指之间的位置指向屏幕任意卡牌：悬停
  * - 拇指和食指捏合：选择悬停的牌
- * - 不捏合时左右移动手掌：旋转牌环
+ * - 五指张开，左右移动手掌：旋转牌环（指向卡牌时不会误转）
  *
- * 摄像头画面只在本地浏览器渲染与处理，不上传；模型与 WASM 由 CDN 加载。
+ * 摄像头画面只在本地浏览器渲染与处理，不上传；模型与 WASM 优先使用随包静态资源，
+ * 本地加载失败时再回退 CDN。
  * 手机端 App 没有可靠的 Web 摄像头链路时，页面自动退回触摸滑动/点选。
  */
 
-const MEDIAPIPE_MODULE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs'
-const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+const LOCAL_MEDIAPIPE = {
+	module: '/static/tarot/mediapipe/vision_bundle.mjs',
+	wasm: '/static/tarot/mediapipe/wasm',
+	model: '/static/tarot/mediapipe/hand_landmarker.task'
+}
+const CDN_MEDIAPIPE = {
+	module: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
+	wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
+	model: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+}
 
 export function getHandTrackingSupport() {
 	try {
 		return typeof window !== 'undefined' &&
 			typeof document !== 'undefined' &&
 			typeof navigator !== 'undefined' &&
-			!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
-			typeof WebSocket !== 'undefined'
+			!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
 	} catch (e) {
 		return false
+	}
+}
+
+/** 不支持时的原因说明，给页面用更明确的提示，避免用户点了没有反应。 */
+export function getHandTrackingHint() {
+	if (getHandTrackingSupport()) return ''
+	if (typeof window !== 'undefined' && window.isSecureContext === false) {
+		return '手势模式需要通过 HTTPS 或 localhost 打开，当前环境无法使用摄像头'
+	}
+	if (typeof navigator === 'undefined' || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+		return '当前浏览器或 App 端不支持摄像头手势，请使用触摸滑动选牌'
+	}
+	return '当前环境不支持摄像头手势，请使用触摸滑动选牌'
+}
+
+/**
+ * 从一帧 MediaPipe 手部 21 个关键点读取手势状态。
+ * - 指针：拇指尖(4)与食指尖(8)的中点，捏合时位置不会突然跳走
+ * - 捏合：0.06 内触发，已捏合时放宽到 0.09 释放（防抖）
+ * - 张掌：至少 4 根手指伸直，用于区分“指向卡牌”和“挥动旋转”
+ */
+export function readHandGestureState(landmarks, wasPinching) {
+	const wrist = landmarks[0]
+	const thumb = landmarks[4]
+	const indexTip = landmarks[8]
+	const pinchDistance = Math.hypot(thumb.x - indexTip.x, thumb.y - indexTip.y)
+	const pinching = wasPinching ? pinchDistance < 0.09 : pinchDistance < 0.06
+	const tips = [4, 8, 12, 16, 20]
+	const fingerRefs = [2, 6, 10, 14, 18]
+	let extendedCount = 0
+	for (let i = 0; i < tips.length; i += 1) {
+		const tip = landmarks[tips[i]]
+		const ref = landmarks[fingerRefs[i]]
+		if (i === 0 ? Math.abs(tip.x - ref.x) >= 0.02 : tip.y < ref.y) extendedCount += 1
+	}
+	return {
+		pointer: {
+			// 水平镜像：摄像头画面中向右移动，屏幕上的指针也向右
+			x: 1 - (thumb.x + indexTip.x) / 2,
+			y: (thumb.y + indexTip.y) / 2
+		},
+		wristX: wrist.x,
+		pinchDistance,
+		pinching,
+		extendedCount,
+		openPalm: extendedCount >= 4 && !pinching
 	}
 }
 
@@ -60,12 +113,17 @@ export async function startHandTracking(options = {}) {
 	let raf = 0
 	let stopped = false
 	let lastVideoTime = -1
-	let lastPalmX = null
+	let lastWristX = null
 	let lastPinch = false
 	let lastPinchAt = 0
+	let pendingPinch = false
+	let pendingRotation = 0
 	let lastEmitAt = 0
 	let lastPointer = null
 	let lastHandedness = ''
+	let activeDelegate = 'GPU'
+	let cpuFallbackAttempted = false
+	let detectErrorCount = 0
 
 	const cleanup = () => {
 		stopped = true
@@ -91,10 +149,21 @@ export async function startHandTracking(options = {}) {
 	}
 
 	try {
-		stream = await navigator.mediaDevices.getUserMedia({
-			video: { facingMode: 'user', width: 640, height: 480 },
-			audio: false
-		})
+		try {
+			stream = await navigator.mediaDevices.getUserMedia({
+				video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+				audio: false
+			})
+		} catch (firstCameraError) {
+			// 部分外接摄像头或者浏览器不接受 facingMode/分辨率约束，退回最宽松的摄像头约束。
+			const constraintError = firstCameraError && (
+				firstCameraError.name === 'OverconstrainedError' ||
+				firstCameraError.name === 'NotFoundError' ||
+				firstCameraError.name === 'TypeError'
+			)
+			if (!constraintError) throw firstCameraError
+			stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+		}
 
 		video = document.createElement('video')
 		video.setAttribute('playsinline', '')
@@ -112,32 +181,49 @@ export async function startHandTracking(options = {}) {
 		await video.play()
 
 		let vision = null
+		let mediapipeSource = LOCAL_MEDIAPIPE
 		try {
-			// @vite-ignore：CDN 模块不参与本地打包，只在用户主动开启手势模式时加载。
-			vision = await import(/* @vite-ignore */ MEDIAPIPE_MODULE)
+			// 优先加载随包静态资源，不再等待海外 CDN。
+			vision = await import(/* @vite-ignore */ mediapipeSource.module)
 		} catch (e) {
-			throw new Error('手势识别组件加载失败，请检查网络或改用触摸选牌')
+			try {
+				mediapipeSource = CDN_MEDIAPIPE
+				vision = await import(/* @vite-ignore */ CDN_MEDIAPIPE.module)
+			} catch (cdnError) {
+				throw new Error('手势识别组件加载失败，请检查网络或改用触摸选牌')
+			}
 		}
-		const fileset = await vision.FilesetResolver.forVisionTasks(MEDIAPIPE_WASM)
+		let fileset = null
+		try {
+			fileset = await vision.FilesetResolver.forVisionTasks(mediapipeSource.wasm)
+		} catch (e) {
+			throw new Error('手势识别组件加载失败，请改用触摸选牌')
+		}
 		try {
 			landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-				baseOptions: { modelAssetPath: HAND_MODEL, delegate: 'GPU' },
+				baseOptions: { modelAssetPath: mediapipeSource.model, delegate: 'GPU' },
 				runningMode: 'VIDEO',
 				numHands: 1,
 				minHandDetectionConfidence: 0.5,
 				minHandPresenceConfidence: 0.5,
 				minTrackingConfidence: 0.5
 			})
+			activeDelegate = 'GPU'
 		} catch (gpuError) {
 			// 没有 GPU 的桌面浏览器退回 CPU。
-			landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-				baseOptions: { modelAssetPath: HAND_MODEL, delegate: 'CPU' },
-				runningMode: 'VIDEO',
-				numHands: 1,
-				minHandDetectionConfidence: 0.5,
-				minHandPresenceConfidence: 0.5,
-				minTrackingConfidence: 0.5
-			})
+			try {
+				landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+					baseOptions: { modelAssetPath: mediapipeSource.model, delegate: 'CPU' },
+					runningMode: 'VIDEO',
+					numHands: 1,
+					minHandDetectionConfidence: 0.5,
+					minHandPresenceConfidence: 0.5,
+					minTrackingConfidence: 0.5
+				})
+				activeDelegate = 'CPU'
+			} catch (e) {
+				throw new Error('手势模型加载失败，请改用触摸选牌')
+			}
 		}
 		if (stopped) {
 			cleanup()
@@ -153,6 +239,32 @@ export async function startHandTracking(options = {}) {
 			[5, 9], [9, 13], [13, 17]
 		]
 		const tips = [4, 8, 12, 16, 20]
+		// 少数设备 GPU delegate 能创建成功，但真正推理时才报错；此时自动降级到 CPU。
+		const switchToCpu = async () => {
+			if (cpuFallbackAttempted || activeDelegate === 'CPU') return
+			cpuFallbackAttempted = true
+			try {
+				const cpuLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+					baseOptions: { modelAssetPath: mediapipeSource.model, delegate: 'CPU' },
+					runningMode: 'VIDEO',
+					numHands: 1,
+					minHandDetectionConfidence: 0.5,
+					minHandPresenceConfidence: 0.5,
+					minTrackingConfidence: 0.5
+				})
+				if (stopped) {
+					cpuLandmarker.close()
+					return
+				}
+				try { landmarker.close() } catch (e) {}
+				landmarker = cpuLandmarker
+				activeDelegate = 'CPU'
+				lastVideoTime = -1
+				detectErrorCount = 0
+			} catch (e) {
+				console.warn('[智慧卡] 手势推理 CPU 降级也失败了', e)
+			}
+		}
 
 		const drawSkeleton = landmarks => {
 			if (!ctx) return
@@ -197,15 +309,21 @@ export async function startHandTracking(options = {}) {
 			let result = null
 			try {
 				result = landmarker.detectForVideo(video, now)
+				detectErrorCount = 0
 			} catch (e) {
+				detectErrorCount += 1
+				if (detectErrorCount === 1) console.warn('[智慧卡] 手势识别推理失败', e)
+				if (detectErrorCount >= 3 && activeDelegate !== 'CPU') switchToCpu()
 				return
 			}
 			const lm = result && result.landmarks && result.landmarks.length ? result.landmarks[0] : null
 			if (!lm) {
 				drawSkeleton(null)
-				lastPalmX = null
+				lastWristX = null
 				lastPinch = false
+				pendingPinch = false
 				lastPointer = null
+				pendingRotation = 0
 				if (typeof options.onFrame === 'function' && now - lastEmitAt > 80) {
 					lastEmitAt = now
 					options.onFrame({ visible: false })
@@ -213,44 +331,49 @@ export async function startHandTracking(options = {}) {
 				return
 			}
 			drawSkeleton(lm)
-			const wrist = lm[0]
-			const middleMcp = lm[9]
-			const thumb = lm[4]
-			const indexTip = lm[8]
-			const palmSize = Math.max(0.001, Math.hypot(wrist.x - middleMcp.x, wrist.y - middleMcp.y))
-			const pinchDistance = Math.hypot(thumb.x - indexTip.x, thumb.y - indexTip.y)
-			const pinch = pinchDistance / palmSize < 0.38
-			const pinchEdge = pinch && !lastPinch && now - lastPinchAt > 520
-			if (pinchEdge) lastPinchAt = now
+			const gesture = readHandGestureState(lm, lastPinch)
+			const pinch = gesture.pinching
+			const pinchEdge = pinch && !lastPinch && now - lastPinchAt > 500
+			if (pinchEdge) {
+				lastPinchAt = now
+				// 捏合边沿可能落在两次 30fps 上报之间，必须保留到下一次 onFrame，否则会“捏了没反应”。
+				pendingPinch = true
+			}
 			lastPinch = pinch
 
-			const palmX = (wrist.x + middleMcp.x) / 2
-			let rotateDelta = 0
-			if (lastPalmX !== null && !pinch) {
-				const dx = palmX - lastPalmX
-				if (Math.abs(dx) > 0.003) {
-					rotateDelta = dx * 420
+			// 只有真正张开手掌时，手腕横向移动才旋转牌环；指向/捏合时不会跟着乱转。
+			const extendedCount = gesture.extendedCount
+			const openPalm = gesture.openPalm
+			if (openPalm && lastWristX !== null) {
+				const dx = gesture.wristX - lastWristX
+				if (Math.abs(dx) >= 0.004) {
+					pendingRotation += Math.max(-0.02, Math.min(0.02, dx)) * 120
 				}
 			}
-			lastPalmX = palmX
+			lastWristX = gesture.wristX
 			lastHandedness = result.handedness && result.handedness.length
 				? (result.handedness[0][0] && result.handedness[0][0].categoryName) || ''
 				: ''
 			lastPointer = {
-				// 水平镜像：摄像头画面中向右移动，屏幕上的指针也向右
-				x: 1 - indexTip.x,
-				y: indexTip.y,
+				x: gesture.pointer.x,
+				y: gesture.pointer.y,
 				pinching: pinch
 			}
 			if (now - lastEmitAt > 32) {
 				lastEmitAt = now
+				const rotateDelta = pendingRotation
+				const pinched = pendingPinch
+				pendingRotation = 0
+				pendingPinch = false
 				if (typeof options.onFrame === 'function') {
 					options.onFrame({
 						visible: true,
 						pointer: lastPointer,
-						pinched: pinchEdge,
+						pinched,
 						pinching: pinch,
 						rotateDelta,
+						openPalm,
+						extendedCount,
 						handedness: lastHandedness,
 						landmarks: lm
 					})
@@ -264,7 +387,7 @@ export async function startHandTracking(options = {}) {
 		return { stop: cleanup }
 	} catch (err) {
 		cleanup()
-		if (err && /手势识别组件|手势模式已关闭|不支持|准备好/.test(err.message || '')) throw err
+		if (err && /手势识别|手势模型|手势模式已关闭|不支持|准备好/.test(err.message || '')) throw err
 		throw new Error(cameraErrorMessage(err))
 	}
 }
