@@ -1,5 +1,6 @@
 <template>
-	<view class="wisdom-page" :handrender="handRenderCmd" :change:handrender="handRender.onCmd">
+	<view class="wisdom-page" :class="{ 'hand-mode-on': isAppPlus && (handActive || handLoading) }"
+		:handrender="handRenderCmd" :change:handrender="handRender.onCmd">
 		<!-- 星云与星点背景 -->
 		<view class="cosmos" aria-hidden="true">
 			<view class="nebula nebula-a"></view>
@@ -1233,9 +1234,13 @@
 				const height = frame.viewHeight || (typeof window !== 'undefined' ? window.innerHeight : 667)
 				const x = Math.max(0, Math.min(width, frame.pointer.x * width))
 				const y = Math.max(0, Math.min(height, frame.pointer.y * height))
+				const wasCursorVisible = this.handCursorVisible
 				this.handCursorVisible = true
-				this.handCursorX = x
-				this.handCursorY = y
+				// App 端指针由 renderjs 直接改 DOM，避免每个摄像头帧都跨层刷新坐标。
+				if (!frame.keepCursor || !wasCursorVisible) {
+					this.handCursorX = x
+					this.handCursorY = y
+				}
 				this.handCursorPinching = !!frame.pinching
 				let hovered = typeof frame.hoverIndex === 'number' ? frame.hoverIndex : this.hitTestRingCard(x, y)
 				// 捏合的瞬间食指尖会向拇指靠拢，圆点可能刚好落进缝隙；
@@ -1444,14 +1449,24 @@
 					}
 					const tracker = await startHandTracking({
 						hostId,
+						// 手机 GPU 检测单帧约 40-50ms；留出 90ms 间隔给渲染线程，避免连续长任务把页面卡死。
+						detectIntervalMs: 90,
+						videoWidth: 320,
+						videoHeight: 240,
 						onFrame: frame => {
 							if (this.handRenderSeq !== seq) return
 							let hoverIndex = -1
 							if (frame && frame.visible && frame.pointer) {
 								hoverIndex = this.hitTestRingCard(frame.pointer.x * window.innerWidth, frame.pointer.y * window.innerHeight)
+								const cursor = document.querySelector('.hand-cursor')
+								if (cursor) {
+									cursor.style.left = (frame.pointer.x * window.innerWidth) + 'px'
+									cursor.style.top = (frame.pointer.y * window.innerHeight) + 'px'
+								}
 							}
 							send('onAppHandFrame', {
 								seq,
+								keepCursor: true,
 								visible: !!(frame && frame.visible),
 								pointer: frame && frame.pointer
 									? { x: frame.pointer.x, y: frame.pointer.y, pinching: !!frame.pointer.pinching }
@@ -2719,6 +2734,35 @@
 		font-size: 18rpx;
 		color: #ecd29b;
 		white-space: nowrap;
+	}
+
+	/* App 手势模式：摄像头、MediaPipe 同在 WebView 里跑，暂停装饰动画并把星云降级为静态渐变，给识别让出 GPU。 */
+	.wisdom-page.hand-mode-on .nebula,
+	.wisdom-page.hand-mode-on .stars,
+	.wisdom-page.hand-mode-on .hero-aura,
+	.wisdom-page.hand-mode-on .hero-rune,
+	.wisdom-page.hand-mode-on .hero-card-main,
+	.wisdom-page.hand-mode-on .hero-spark,
+	.wisdom-page.hand-mode-on .ring-aura,
+	.wisdom-page.hand-mode-on .ring-star,
+	.wisdom-page.hand-mode-on .hand-dot,
+	.wisdom-page.hand-mode-on .hand-cursor-ring {
+		animation: none;
+	}
+
+	.wisdom-page.hand-mode-on .nebula {
+		filter: none;
+		-webkit-filter: none;
+		opacity: 0.42;
+	}
+
+	/* 识别降到约 11fps 后，用补间让圆环和指针仍保持顺滑观感。 */
+	.wisdom-page.hand-mode-on .ring-card {
+		transition: transform 100ms linear, opacity 0.22s ease;
+	}
+
+	.wisdom-page.hand-mode-on .hand-cursor {
+		transition: left 100ms linear, top 100ms linear;
 	}
 
 	.draw-footer {

@@ -126,7 +126,7 @@ function sleep(ms) {
 }
 
 /**
- * @param {Object} options { hostId, onFrame, onReady }
+ * @param {Object} options { hostId, onFrame, onReady, detectIntervalMs, videoWidth, videoHeight }
  * @returns {Promise<{stop: Function}>}
  */
 export async function startHandTracking(options = {}) {
@@ -157,6 +157,10 @@ export async function startHandTracking(options = {}) {
 	let activeDelegate = 'GPU'
 	let cpuFallbackAttempted = false
 	let detectErrorCount = 0
+	const minDetectInterval = Math.max(0, Number(options.detectIntervalMs) || 0)
+	let lastDetectAt = 0
+	const videoWidth = Number(options.videoWidth) || 640
+	const videoHeight = Number(options.videoHeight) || 480
 
 	const cleanup = () => {
 		stopped = true
@@ -184,7 +188,7 @@ export async function startHandTracking(options = {}) {
 	try {
 		try {
 			stream = await navigator.mediaDevices.getUserMedia({
-				video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+				video: { facingMode: 'user', width: { ideal: videoWidth }, height: { ideal: videoHeight } },
 				audio: false
 			})
 		} catch (firstCameraError) {
@@ -346,6 +350,9 @@ export async function startHandTracking(options = {}) {
 			raf = requestAnimationFrame(tick)
 			if (!video || video.readyState < 2 || !landmarker) return
 			if (video.currentTime === lastVideoTime) return
+			// App 上降低检测/桥接频率，避免每帧 24 张牌样式 + 指针跨层同步把 WebView 主线程占满。
+			if (minDetectInterval && now - lastDetectAt < minDetectInterval) return
+			lastDetectAt = now
 			lastVideoTime = video.currentTime
 			let result = null
 			try {
