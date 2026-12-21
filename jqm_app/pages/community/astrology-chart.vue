@@ -160,8 +160,7 @@
 						</view>
 
 						<view class="wheel-actions-row">
-							<view v-if="kind === 'natal'" class="reading-quick-link" @click="openSheet('readings')"><text>解读列表</text></view>
-							<view v-else class="variant-date-caption">
+							<view v-if="kind !== 'natal'" class="variant-date-caption">
 								<text v-if="variant.dateTimeLine">{{ variant.dateTimeLine }}</text>
 							</view>
 							<view class="param-btn" hover-class="tap-dim" @click="openSheet('params')">
@@ -181,76 +180,38 @@
 							<view class="reading-mode-tabs">
 								<view class="reading-mode-tab" :class="{ active: readingMode === 'basic' }" @click="setReadingMode('basic')">
 									<text>基础解读</text>
+									<text class="reading-mode-badge">AI</text>
 								</view>
-								<view class="reading-mode-tab ai" :class="{ active: readingMode === 'ai' }" @click="setReadingMode('ai')">
+								<view class="reading-mode-tab ai" :class="{ active: readingMode === 'deep' }" @click="setReadingMode('deep')">
 									<text class="reading-mode-spark">✧</text>
 									<text>AI 深度解读</text>
 								</view>
 							</view>
 
-							<template v-if="readingMode === 'basic'">
-								<view class="summary-card glass">
-									<view class="summary-top">
-										<text class="section-kicker">YOUR COSMIC COORDINATES</text>
-										<text class="glass-star">✧</text>
-									</view>
-									<text class="summary-quote">{{ displayChart.signatureText }}</text>
-									<text class="summary-body">{{ readingIntro }}</text>
-									<view class="keyword-row">
-										<text v-for="word in signatureKeywords" :key="word" class="keyword"># {{ word }}</text>
-										<text class="keyword"># {{ displayChart.chartRulerName }}守护</text>
-									</view>
-								</view>
-
-								<view class="section-head">
-									<text class="section-head-title">行星落点</text>
-									<text class="section-head-link" @click="openSheet('params')">完整参数 →</text>
-								</view>
-								<view class="placement-card glass">
-									<view v-for="p in previewPlacements" :key="'preview-' + p.key" class="placement-row">
-										<text class="placement-glyph" :style="{ color: p.color }">{{ p.glyph }}</text>
-										<text class="placement-name">{{ p.name }}</text>
-										<text class="placement-sign">{{ p.signName }} {{ p.degreeText }}</text>
-										<text class="placement-house">{{ p.houseId ? p.houseId + '宫' : '' }}</text>
-										<text class="placement-retro" :class="{ show: p.retrograde }">R</text>
-									</view>
-								</view>
-
-								<view v-if="readingPreview" class="section-head">
-									<text class="section-head-title">本命解读</text>
-									<text class="section-head-link" @click="openSheet('readings')">全部解读 →</text>
-								</view>
-								<view v-if="readingPreview" class="reading-preview glass" hover-class="tap-dim" @click="openSheet('readings')">
-									<text class="reading-preview-glyph" :style="{ color: readingPreview.color }">{{ readingPreview.glyph }}</text>
-									<view class="reading-preview-body">
-										<text class="reading-preview-kicker">{{ readingPreview.eyebrow }}</text>
-										<text class="reading-preview-title">{{ readingPreview.title }}</text>
-										<text class="reading-preview-text">{{ readingPreviewShort }}</text>
-										<text class="reading-more">展开完整解读 →</text>
-									</view>
-								</view>
-							</template>
-
-							<view v-else class="ai-reading-panel glass">
+							<view class="ai-reading-panel glass">
 								<view class="ai-reading-head">
 									<view class="ai-reading-orb"><text>✧</text></view>
 									<view class="ai-reading-title-wrap">
-										<text class="ai-reading-title">AI 深度解读</text>
-										<text class="ai-reading-sub">结合你的落点、相位与宫位，生成更完整的自我洞察</text>
+										<text class="ai-reading-title">{{ readingPanelTitle }}</text>
+										<text class="ai-reading-sub">{{ readingPanelSubtitle }}</text>
 									</view>
 								</view>
 								<view v-if="aiLoading" class="ai-loading">
 									<view class="ai-loading-dot"></view>
-									<text>正在生成解读，请稍候…</text>
+									<text>{{ readingLoadingText }}</text>
 								</view>
 								<template v-else-if="aiReadyText">
 									<text class="ai-result-text">{{ aiReadyText }}</text>
-									<view class="ai-again-btn" hover-class="tap-dim" @click="generateAiReading"><text>重新生成 ↻</text></view>
+									<view v-if="aiMeta" class="ai-meta-row">
+										<text class="ai-meta-main">{{ aiMetaLine }}</text>
+										<text class="ai-meta-cost">{{ aiMetaCost }}</text>
+									</view>
+									<view class="ai-again-btn" hover-class="tap-dim" @click="generateAiReading(readingMode)"><text>重新生成 ↻</text></view>
 								</template>
 								<template v-else>
 									<view v-if="aiError" class="ai-error-text"><text>{{ aiError }}</text></view>
 									<text class="ai-reading-note">AI 解读会结合你当前选择的本命盘配置，仅作为自我探索的参考，不替代现实中的专业建议。</text>
-									<view class="ai-generate-btn" hover-class="tap-dim" @click="generateAiReading"><text>生成 AI 深度解读</text><text>→</text></view>
+									<view class="ai-generate-btn" hover-class="tap-dim" @click="generateAiReading(readingMode)"><text>{{ readingGenerateLabel }}</text><text>→</text></view>
 								</template>
 							</view>
 						</view>
@@ -367,30 +328,6 @@
 							</view>
 						</view>
 						<text class="sheet-footnote">相位容许度可在右上角设置中调整。容许度越小，格局越集中。</text>
-					</view>
-
-					<view v-else-if="sheet === 'readings'" class="sheet-body">
-						<view class="reading-intro-card">
-							<text class="reading-intro-kicker">YOUR NATAL STORY</text>
-							<text class="reading-intro-text">{{ readingIntro }}</text>
-						</view>
-						<view class="reading-filter-row">
-							<view v-for="item in readingFilters" :key="item.key" class="reading-filter"
-								:class="{ active: readingFilter === item.key }" @click="readingFilter = item.key">
-								<text>{{ item.label }}</text>
-								<text class="reading-filter-count">{{ readingCounts[item.key] || 0 }}</text>
-							</view>
-						</view>
-						<view v-for="r in filteredReadings" :key="'reading-' + r.id" class="reading-item">
-							<view class="reading-item-head">
-								<text class="reading-glyph" :style="{ color: r.color }">{{ r.glyph }}</text>
-								<text v-if="r.secondaryGlyph" class="reading-glyph secondary" :style="{ color: r.secondaryColor }">{{ r.secondaryGlyph }}</text>
-								<text class="reading-eyebrow">{{ r.eyebrow }}</text>
-							</view>
-							<text class="reading-title">{{ r.title }}</text>
-							<text class="reading-text">{{ r.text }}</text>
-						</view>
-						<text class="sheet-footnote">以上解读依据你的出生时间、地点与本盘落点生成，仅供自我探索与娱乐参考。</text>
 					</view>
 
 					<view v-else-if="sheet === 'profiles'" class="sheet-body">
@@ -601,11 +538,10 @@
 </template>
 
 <script>
-import { computeChart, getReadingIntro, getSignatureKeywords } from '@/common/astro/chart.js'
-import { buildReadings, filterReadings, READING_FILTERS } from '@/common/astro/interpretations.js'
+import { computeChart } from '@/common/astro/chart.js'
 import { getVariantWheelDataUri } from '@/common/astro/wheelSvg.js'
 import {
-	buildChartVariant, buildAiSummary, CHART_TYPES, CHART_TYPE_BY_KEY, CHART_DESCRIPTIONS,
+	buildChartVariant, buildAiSummary, buildBasicAiSummary, CHART_TYPES, CHART_TYPE_BY_KEY, CHART_DESCRIPTIONS,
 	SYNASTRY_TYPE, todayParts, shiftTarget
 } from '@/common/astro/variants.js'
 import {
@@ -647,6 +583,24 @@ function freshSettingsExpanded() {
 	return { bodies: false, points: false, asteroids: false, aspects: false }
 }
 
+function freshAiSceneState() {
+	return {
+		loading: false,
+		loadingSignature: '',
+		text: '',
+		textSignature: '',
+		error: '',
+		errorSignature: '',
+		meta: null,
+		metaSignature: '',
+		requestSeq: 0
+	}
+}
+
+function freshAiState() {
+	return { basic: freshAiSceneState(), deep: freshAiSceneState() }
+}
+
 export default {
 	data() {
 		const now = todayParts()
@@ -662,10 +616,7 @@ export default {
 			relocationCityName: '',
 			tabScrollIntoView: 'tab-sky',
 			readingMode: 'basic',
-			aiLoading: false,
-			aiText: '',
-			aiError: '',
-			aiSignatureStored: '',
+			aiState: freshAiState(),
 			aiRequestSeq: 0,
 			sheet: '',
 			formBackTo: '',
@@ -675,8 +626,6 @@ export default {
 			genderOptions: ['女', '男', '未指定'],
 			cityPickerRange: CITIES.map(item => item.name).concat([CUSTOM_CITY]),
 			cityNames: CITIES.map(item => item.name),
-			readingFilters: READING_FILTERS,
-			readingFilter: 'core',
 			pendingView: '',
 			chartTypes: CHART_TYPES,
 			primaryBodyOptions: CORE_BODY_KEYS.map(key => OBJECT_BY_KEY[key]).filter(Boolean),
@@ -814,38 +763,6 @@ export default {
 			const first = String(name || '').trim().slice(0, 1)
 			return first ? first.toUpperCase() : '星'
 		},
-		readingIntro() {
-			return getReadingIntro(this.displayChart)
-		},
-		signatureKeywords() {
-			return getSignatureKeywords(this.displayChart)
-		},
-		previewPlacements() {
-			if (!this.displayChart) return []
-			return this.displayChart.placements.filter(item => item.kind !== 'angle').slice(0, 6)
-		},
-		readings() {
-			return buildReadings(this.displayChart)
-		},
-		filteredReadings() {
-			return filterReadings(this.readings, this.readingFilter)
-		},
-		readingCounts() {
-			const counts = { core: 0, planet: 0, aspect: 0, all: this.readings.length }
-			this.readings.forEach(item => {
-				if (counts[item.category] !== undefined) counts[item.category]++
-			})
-			return counts
-		},
-		readingPreview() {
-			return this.readings.find(item => item.id === 'core-sun') || this.readings[0] || null
-		},
-		readingPreviewShort() {
-			const preview = this.readingPreview
-			if (!preview) return ''
-			const text = preview.text || ''
-			return text.length > 86 ? text.slice(0, 86) + '…' : text
-		},
 		synastryPeople() {
 			if (this.kind !== 'synastry' || !this.selectedPartner || !this.displayChart || !this.variant.overlayChart) return []
 			const describe = chart => {
@@ -881,8 +798,55 @@ export default {
 				settings: normalizeSettings(this.settings)
 			})
 		},
+		activeAiState() {
+			return this.aiState[this.readingMode] || this.aiState.basic
+		},
+		aiLoading() {
+			const state = this.activeAiState
+			return state.loading && state.loadingSignature === this.aiSignature
+		},
 		aiReadyText() {
-			return this.aiSignature === this.aiSignatureStored ? this.aiText : ''
+			const state = this.activeAiState
+			return state.textSignature === this.aiSignature ? state.text : ''
+		},
+		aiError() {
+			const state = this.activeAiState
+			return state.errorSignature === this.aiSignature ? state.error : ''
+		},
+		aiMeta() {
+			const state = this.activeAiState
+			return state.metaSignature === this.aiSignature ? state.meta : null
+		},
+		aiMetaLine() {
+			const meta = this.aiMeta
+			if (!meta) return ''
+			const parts = []
+			if (meta.promptTokens !== null && meta.promptTokens !== undefined) parts.push('输入 ' + meta.promptTokens + ' tokens')
+			if (meta.completionTokens !== null && meta.completionTokens !== undefined) parts.push('输出 ' + meta.completionTokens + ' tokens')
+			if (meta.cachedTokens) parts.push('缓存命中 ' + meta.cachedTokens + ' tokens')
+			if (meta.model) parts.push(meta.model)
+			return parts.join(' · ')
+		},
+		aiMetaCost() {
+			const meta = this.aiMeta
+			if (!meta || meta.estimatedCostYuan === null || meta.estimatedCostYuan === undefined) return ''
+			const value = Number(meta.estimatedCostYuan)
+			if (!Number.isFinite(value)) return ''
+			return '本次约 ¥' + value.toFixed(value >= 0.01 ? 4 : 6)
+		},
+		readingPanelTitle() {
+			return this.readingMode === 'basic' ? 'AI 基础解读' : 'AI 深度解读'
+		},
+		readingPanelSubtitle() {
+			return this.readingMode === 'basic'
+				? '250–350 字速读：先看太阳、月亮、上升，再抓最关键的落点与相位'
+				: '结合你的落点、相位与宫位，生成更完整的自我洞察'
+		},
+		readingGenerateLabel() {
+			return this.readingMode === 'basic' ? '生成 AI 基础解读' : '生成 AI 深度解读'
+		},
+		readingLoadingText() {
+			return this.readingMode === 'basic' ? '正在生成基础解读，请稍候…' : '正在生成深度解读，请稍候…'
 		},
 		formCityIndex() {
 			const index = CITIES.findIndex(item => item.name === this.form.city)
@@ -893,7 +857,6 @@ export default {
 		},
 		sheetTitle() {
 			if (this.sheet === 'params') return (this.variant && this.variant.title ? this.variant.title.replace('[单盘]', '') + ' · 参数' : '星盘参数')
-			if (this.sheet === 'readings') return '本命解读'
 			if (this.sheet === 'profiles') return '星盘档案'
 			if (this.sheet === 'form') return this.formEditingId ? '编辑星盘档案' : '新建星盘档案'
 			if (this.sheet === 'settings') return this.settingsTitle
@@ -902,7 +865,6 @@ export default {
 		},
 		sheetKicker() {
 			if (this.sheet === 'params') return 'NATAL POSITIONS'
-			if (this.sheet === 'readings') return 'NATAL INTERPRETATION'
 			if (this.sheet === 'profiles' || this.sheet === 'form') return 'BIRTH RECORD'
 			if (this.sheet === 'settings') return 'CHART SETTINGS'
 			if (this.sheet === 'chartTypes') return 'CHART MODES'
@@ -919,7 +881,8 @@ export default {
 		this.ready = true
 		this.tabScrollIntoView = this.tabAnchorFor(this.kind)
 		if (this.pendingView === 'reading' && this.profiles.length) {
-			this.$nextTick(() => { this.openSheet('readings') })
+			this.readingMode = 'basic'
+			this.$nextTick(() => { this.generateAiReading('basic') })
 		}
 	},
 	onBackPress() {
@@ -997,7 +960,6 @@ export default {
 			if (key !== 'synastry' && !CHART_TYPE_BY_KEY[key]) return
 			this.kind = key
 			this.readingMode = 'basic'
-			this.aiError = ''
 			this.sheet = ''
 			this.tabScrollIntoView = ''
 			if (key !== 'synastry') {
@@ -1097,35 +1059,43 @@ export default {
 			if (profile) this.partnerId = profile.id
 		},
 		setReadingMode(mode) {
-			this.readingMode = mode
-			this.aiError = ''
+			this.readingMode = mode === 'deep' ? 'deep' : 'basic'
 		},
-		async generateAiReading() {
+		async generateAiReading(scene) {
+			const targetScene = scene === 'deep' ? 'deep' : 'basic'
 			const variant = this.variant
-			if (!variant || !variant.chart || variant.error || this.aiLoading) return
+			if (!variant || !variant.chart || variant.error) return
 			const signature = this.aiSignature
+			const state = this.aiState[targetScene]
+			if (state.loading && state.loadingSignature === signature) return
 			const requestId = ++this.aiRequestSeq
-			this.aiLoading = true
-			this.aiError = ''
+			state.requestSeq = requestId
+			state.loading = true
+			state.loadingSignature = signature
+			state.error = ''
+			state.errorSignature = ''
 			try {
 				const result = await interpretAstrology({
 					kind: this.kind,
 					title: variant.title,
-					summary: buildAiSummary(variant)
+					summary: targetScene === 'basic' ? buildBasicAiSummary(variant) : buildAiSummary(variant),
+					scene: targetScene
 				})
+				if (state.requestSeq !== requestId) return
 				const text = typeof result === 'string' ? result : ((result && (result.text || result.content)) || '')
 				if (!text) throw new Error('AI 没有返回解读内容，请稍后再试')
-				if (this.aiRequestSeq === requestId && this.aiSignature === signature) {
-					this.aiText = text
-					this.aiSignatureStored = signature
-				}
+				state.text = text
+				state.textSignature = signature
+				state.meta = result && typeof result === 'object' ? result : null
+				state.metaSignature = signature
 			} catch (e) {
-				if (this.aiRequestSeq === requestId && this.aiSignature === signature) {
+				if (state.requestSeq === requestId) {
 					const message = (e && (e.message || e.msg)) || 'AI 解读暂时不可用，请稍后再试'
-					this.aiError = String(message).slice(0, 160)
+					state.error = String(message).slice(0, 160)
+					state.errorSignature = signature
 				}
 			} finally {
-				if (this.aiRequestSeq === requestId) this.aiLoading = false
+				if (state.requestSeq === requestId) state.loading = false
 			}
 		},
 		openSheet(name) {
@@ -3670,6 +3640,44 @@ export default {
 	.date-part {
 		font-size: 25rpx;
 	}
+}
+
+.reading-mode-badge {
+	margin-left: 8rpx;
+	padding: 2rpx 8rpx;
+	border-radius: 6rpx;
+	font-size: 16rpx;
+	font-weight: 700;
+	letter-spacing: 1rpx;
+	line-height: 1.4;
+	color: #0d2630;
+	background: #57d9e4;
+}
+
+.ai-meta-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 18rpx;
+	padding-top: 14rpx;
+	border-top: 1rpx solid rgba(255, 255, 255, 0.07);
+}
+
+.ai-meta-main {
+	flex: 1;
+	min-width: 0;
+	padding-right: 14rpx;
+	font-size: 19rpx;
+	line-height: 1.65;
+	color: #8f82aa;
+}
+
+.ai-meta-cost {
+	flex-shrink: 0;
+	font-size: 21rpx;
+	line-height: 1.5;
+	color: #ccbde3;
 }
 
 </style>

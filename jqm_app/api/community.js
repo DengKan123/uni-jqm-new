@@ -755,7 +755,7 @@ export function rephraseWisdomQuestion(params = {}) {
 	})
 }
 
-/** 星盘 AI 深度解读：POST /community/astrology/interpret */
+/** 星盘 AI 基础/深度解读：POST /community/astrology/interpret { scene: basic|deep } */
 export function interpretAstrology(params = {}) {
 	return request({
 		url: '/community/astrology/interpret',
@@ -763,7 +763,8 @@ export function interpretAstrology(params = {}) {
 		data: {
 			kind: params.kind || 'natal',
 			title: params.title || '',
-			summary: params.summary || ''
+			summary: params.summary || '',
+			scene: params.scene === 'deep' ? 'deep' : 'basic'
 		},
 		skipAuthHandling: true,
 		timeout: 120000

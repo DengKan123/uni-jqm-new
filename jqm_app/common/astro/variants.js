@@ -560,3 +560,24 @@ export function buildAiSummary(variant) {
 	if (variant.locationLabel) lines.push('重置地点：' + variant.locationLabel)
 	return lines.join('\n')
 }
+
+// 基础解读只需要能支撑 250–350 字的精简盘面，避免把完整参数表与所有相位都发给模型。
+export function buildBasicAiSummary(variant) {
+	if (!variant || !variant.chart) return ''
+	const chart = variant.chart
+	const compact = placement => placement.name + ' ' + placement.signName +
+		(placement.houseId ? ' 第' + placement.houseId + '宫' : '') +
+		(placement.retrograde ? ' 逆行' : '')
+	const lines = []
+	lines.push('盘式：' + variant.title)
+	lines.push('核心：' + ['sun', 'moon', 'ascendant'].map(key => chart[key]).filter(Boolean).map(compact).join('；'))
+	const points = chart.placements.filter(item => item.kind !== 'angle').map(compact)
+	if (points.length) lines.push('落点：' + points.join('；'))
+	const aspects = chart.aspects.slice().sort((a, b) => a.orb - b.orb).slice(0, 10)
+	if (aspects.length) {
+		lines.push('关键相位：' + aspects.map(item =>
+			item.p1Name + item.short + item.p2Name + ' ' + item.orbText
+		).join('；'))
+	}
+	return lines.join('\n')
+}
