@@ -600,6 +600,13 @@
 					})
 					return
 				}
+				// 兼容未同步后台 jump_path 的环境：星盘入口直接进本命盘页面
+				if (item && item.label === '星盘') {
+					uni.navigateTo({
+						url: '/pages/community/astrology-chart'
+					})
+					return
+				}
 				uni.showToast({
 					title: (item && item.label ? item.label : '该') + '功能开发中',
 					icon: 'none'

@@ -56,13 +56,13 @@
 				hostApproved: false,
 				hostStatusLoaded: false,
 				starMenus: [
-					{ label: '星盘', icon: '✧' },
+					{ label: '星盘', icon: '✧', route: '/pages/community/astrology-chart' },
 					{ label: '星座', icon: '♈' },
 					{ label: '生辰', icon: '◔' },
 					{ label: '缘分合盘', icon: '♡' },
 					{ label: '紫微', icon: '✦' },
 					{ label: '智慧卡', icon: '▣', route: '/pages/community/wisdom-card' },
-					{ label: '星盘报告', icon: '◎' },
+					{ label: '星盘报告', icon: '◎', route: '/pages/community/astrology-chart?view=reading' },
 					{ label: '生辰历', icon: '☰' }
 				],
 				shopMenus: [
