@@ -27,11 +27,9 @@
 		</view>
 
 		<scroll-view scroll-y class="content" :show-scrollbar="false">
-			<view v-if="displayChart" class="content-inner">
+			<view class="content-inner">
 				<view class="profile-head">
-					<view class="avatar">
-						<text>{{ avatarText }}</text>
-					</view>
+					<view class="avatar"><text>{{ avatarText }}</text></view>
 					<view class="profile-text">
 						<text class="profile-name">{{ profileDisplayName }}</text>
 						<text class="profile-meta">{{ birthSummary }}</text>
@@ -42,103 +40,251 @@
 					</view>
 				</view>
 
-				<view class="chart-hero">
-					<text class="chart-hero-eyebrow">{{ isDemo ? 'SAMPLE NATAL CHART' : 'NATAL CHART' }}</text>
-					<text class="chart-hero-title">{{ heroTitle }}</text>
-					<text class="chart-hero-sub">{{ displayChart.signatureText }}</text>
-				</view>
-
-				<view v-if="isDemo" class="demo-callout" hover-class="tap-dim" @click="openForm(null)">
-					<text class="demo-callout-star">✦</text>
-					<view class="demo-callout-main">
-						<text class="demo-callout-title">输入你的出生时间，生成专属本命盘</text>
-						<text class="demo-callout-desc">现在看到的是一张示例盘，答案藏在你的生辰里</text>
+				<!-- 测测式盘式标签：合盘固定在左侧 -->
+				<view class="chart-tabs-shell">
+					<view class="chart-tab chart-tab-pin" :class="{ active: kind === 'synastry' }" @click="selectKind('synastry')">
+						<text>合盘</text>
 					</view>
-					<text class="demo-callout-arrow">→</text>
+					<view class="chart-tab-pin-line"></view>
+					<scroll-view scroll-x class="chart-tabs-scroll" :scroll-into-view="tabScrollIntoView"
+						scroll-with-animation :show-scrollbar="false">
+						<view class="chart-tabs-row">
+							<view v-for="item in chartTypes" :key="'tab-' + item.key" :id="'tab-' + item.key"
+								class="chart-tab" :class="{ active: kind === item.key }" @click="selectKind(item.key)">
+								<text>{{ item.name }}</text>
+							</view>
+						</view>
+					</scroll-view>
+					<view class="chart-tabs-more" @click="openSheet('chartTypes')"><text>⌄</text></view>
 				</view>
 
-				<view class="chart-toolbar">
-					<text class="chart-toolbar-title">本命盘</text>
-					<view class="mode-tabs">
-						<text class="mode-tab" :class="{ active: mode === 'modern' }" @click="setMode('modern')">现代</text>
-						<text class="mode-tab" :class="{ active: mode === 'classical' }" @click="setMode('classical')">古典</text>
-					</view>
-					<text class="chart-tool-link" @click="openSheet('params')">参数</text>
-					<view class="chart-tool-cta" hover-class="tap-dim" @click="openSheet('readings')">
-						<text>解读列表</text>
-						<text class="chart-tool-arrow">›</text>
-					</view>
-				</view>
-
-				<view class="wheel-wrap">
-					<view class="wheel-halo"></view>
-					<image class="wheel-image" :src="wheelDataUri" mode="aspectFit"></image>
-					<view v-if="isDemo" class="wheel-demo-chip"><text>示例盘</text></view>
-				</view>
-				<view class="chart-meta-line">
-					<text>{{ displayChart.houseSystemLabel }} · {{ displayChart.zodiacLabel }} · {{ displayChart.utcOffsetText }}</text>
-				</view>
-
-				<view class="quick-placement-row">
-					<view v-for="item in keyPlacements" :key="'quick-' + item.key" class="quick-placement">
-						<text class="quick-glyph" :class="{ 'quick-glyph-axis': item.kind === 'angle' }" :style="{ color: item.color }">{{ item.glyph }}</text>
-						<view class="quick-main">
-							<text class="quick-label">{{ item.name }}</text>
-							<text class="quick-sign">{{ item.signName }}</text>
-							<text class="quick-degree">{{ item.degreeText }}</text>
+				<view v-if="variant" class="variant-area">
+					<view class="chart-head">
+						<view class="chart-head-left">
+							<view class="chart-title-line">
+								<text class="chart-title">{{ variant.title }}</text>
+								<view class="help-dot" @click="showChartDescription"><text>?</text></view>
+							</view>
+							<text v-if="variant.exactDate" class="chart-subtitle">{{ variant.exactDate }}</text>
+							<text v-if="variant.exactTime" class="chart-subtitle">{{ variant.exactTime }}</text>
+							<text v-if="variant.locationLabel" class="chart-subtitle">{{ variant.locationLabel }}</text>
+						</view>
+						<view class="chart-head-right">
+							<view class="mode-pill">
+								<view class="mode-name" @click="chooseMode"><text>{{ chartModeLabel }}</text></view>
+								<view class="mode-pill-rule"></view>
+								<view class="settings-trigger" @click="openSettings">
+									<view class="sliders-icon"><view></view><view></view><view></view></view>
+								</view>
+							</view>
 						</view>
 					</view>
-				</view>
 
-				<view class="summary-card glass">
-					<view class="summary-top">
-						<text class="section-kicker">YOUR COSMIC COORDINATES</text>
-						<text class="glass-star">✧</text>
+					<view v-if="isDemo" class="demo-callout" hover-class="tap-dim" @click="openForm(null)">
+						<text class="demo-callout-star">✦</text>
+						<view class="demo-callout-main">
+							<text class="demo-callout-title">输入你的出生时间，生成专属星盘</text>
+							<text class="demo-callout-desc">现在看到的是示例盘，所有盘式都可以点开体验</text>
+						</view>
+						<text class="demo-callout-arrow">→</text>
 					</view>
-					<text class="summary-quote">{{ displayChart.signatureText }}</text>
-					<text class="summary-body">{{ readingIntro }}</text>
-					<view class="keyword-row">
-						<text v-for="word in signatureKeywords" :key="word" class="keyword"># {{ word }}</text>
-						<text class="keyword"># {{ displayChart.chartRulerName }}守护</text>
-					</view>
-				</view>
 
-				<view class="section-head">
-					<text class="section-head-title">行星落点</text>
-					<text class="section-head-link" @click="openSheet('params')">完整参数 →</text>
-				</view>
-				<view class="placement-card glass">
-					<view v-for="p in previewPlacements" :key="'preview-' + p.key" class="placement-row">
-						<text class="placement-glyph" :style="{ color: p.color }">{{ p.glyph }}</text>
-						<text class="placement-name">{{ p.name }}</text>
-						<text class="placement-sign">{{ p.signName }} {{ p.degreeText }}</text>
-						<text class="placement-house">{{ p.houseId ? p.houseId + '宫' : '' }}</text>
-						<text class="placement-retro" :class="{ show: p.retrograde }">R</text>
+					<view v-if="variant.error" class="chart-error glass">
+						<text class="chart-error-icon">✧</text>
+						<text class="chart-error-title">{{ variant.error }}</text>
+						<text class="chart-error-desc">{{ kind === 'synastry' ? '合盘需要两个人生辰档案。添加对方的出生信息后，就能看到两张星盘的贴合与碰撞。' : '请调整所选的目标日期，或重新填写出生信息。' }}</text>
+						<view v-if="kind === 'synastry'" class="chart-error-btn" hover-class="tap-dim" @click="openForm(null)">
+							<text>添加合盘档案 →</text>
+						</view>
+						<view v-else class="chart-error-btn" hover-class="tap-dim" @click="resetTarget"><text>回到今天 →</text></view>
 					</view>
-				</view>
 
-				<view v-if="readingPreview" class="section-head">
-					<text class="section-head-title">本命解读</text>
-					<text class="section-head-link" @click="openSheet('readings')">全部解读 →</text>
-				</view>
-				<view v-if="readingPreview" class="reading-preview glass" hover-class="tap-dim" @click="openSheet('readings')">
-					<text class="reading-preview-glyph" :style="{ color: readingPreview.color }">{{ readingPreview.glyph }}</text>
-					<view class="reading-preview-body">
-						<text class="reading-preview-kicker">{{ readingPreview.eyebrow }}</text>
-						<text class="reading-preview-title">{{ readingPreview.title }}</text>
-						<text class="reading-preview-text">{{ readingPreviewShort }}</text>
-						<text class="reading-more">展开完整解读 →</text>
-					</view>
-				</view>
+					<template v-else>
+						<view class="wheel-wrap" :class="{ 'wheel-wrap-dual': !!variant.overlayChart, 'wheel-wrap-ring': !!variant.ring }">
+							<view class="wheel-halo"></view>
+							<image class="wheel-image" :src="wheelDataUri" mode="aspectFit"></image>
+							<view v-if="isDemo" class="wheel-demo-chip"><text>示例盘</text></view>
+						</view>
+						<view class="chart-meta-line">
+							<text>{{ displayChart.houseSystemLabel }} · {{ displayChart.zodiacLabel }} · {{ displayChart.utcOffsetText }}</text>
+						</view>
 
-				<view class="astro-disclaimer">
-					<text>星盘是一面照见自己的镜子，而不是命运的判决。愿它陪你看见自己的光，也温柔地看见需要练习的地方。</text>
+						<view v-if="showDateBar" class="date-bar">
+							<view class="date-arrow" hover-class="tap-dim" @click="stepTarget(-1)"><text>‹</text></view>
+							<view class="date-main">
+								<picker mode="date" :value="targetDate" start="1900-01-01" end="2100-12-31" @change="onTargetDateChange">
+									<text class="date-part">{{ targetDate }}</text>
+								</picker>
+								<picker mode="time" :value="targetTime" @change="onTargetTimeChange">
+									<text class="date-part">{{ targetTime }}</text>
+								</picker>
+								<view class="date-unit"><text>{{ dateUnitLabel }}</text></view>
+							</view>
+							<view class="date-arrow" hover-class="tap-dim" @click="stepTarget(1)"><text>›</text></view>
+						</view>
+
+						<view v-if="kind === 'relocation'" class="relocation-bar">
+							<text class="relocation-caption">重置地点</text>
+							<picker mode="selector" :range="cityNames" :value="relocationCityIndex" @change="onRelocationCityChange">
+								<view class="relocation-picker">
+									<text class="relocation-city">{{ relocationDisplayLabel }}</text>
+									<text class="relocation-arrow">⌄</text>
+								</view>
+							</picker>
+						</view>
+
+						<view v-if="kind === 'synastry'" class="partner-bar">
+							<view class="partner-info">
+								<text class="partner-caption">合盘对象</text>
+								<picker v-if="synastryPartners.length" mode="selector" :range="synastryPartnerNames"
+									:value="partnerIndex" @change="onPartnerChange">
+									<view class="partner-picker">
+										<text class="partner-name">{{ partnerDisplayName }}</text>
+										<text class="partner-arrow">⌄</text>
+									</view>
+								</picker>
+								<text v-else class="partner-name">尚未选择</text>
+							</view>
+							<view class="partner-add" hover-class="tap-dim" @click="openForm(null)"><text>＋ 新建档案</text></view>
+						</view>
+
+						<view class="quick-placement-row">
+							<view v-for="item in quickPlacements" :key="'quick-' + item.key" class="quick-placement">
+								<text class="quick-glyph" :class="{ 'quick-glyph-axis': item.kind === 'angle' }" :style="{ color: item.color }">{{ item.glyph }}</text>
+								<view class="quick-main">
+									<text class="quick-label">{{ item.name }}</text>
+									<text class="quick-sign">{{ item.signName }}</text>
+									<text class="quick-degree">{{ item.degreeText }}</text>
+								</view>
+							</view>
+						</view>
+
+						<view class="wheel-actions-row">
+							<view v-if="kind === 'natal'" class="reading-quick-link" @click="openSheet('readings')"><text>解读列表</text></view>
+							<view v-else class="variant-date-caption">
+								<text v-if="variant.dateTimeLine">{{ variant.dateTimeLine }}</text>
+							</view>
+							<view class="param-btn" hover-class="tap-dim" @click="openSheet('params')">
+								<text>参数</text>
+								<view class="param-grid-icon"><view></view><view></view><view></view><view></view><view></view><view></view></view>
+							</view>
+						</view>
+
+						<view v-if="kind === 'synastry' && synastryPeople.length" class="synastry-people">
+							<view v-for="(person, personIndex) in synastryPeople" :key="'syn-people-' + personIndex" class="synastry-person glass">
+								<text class="synastry-person-name">{{ person.name }}</text>
+								<text class="synastry-person-line">{{ person.line }}</text>
+							</view>
+						</view>
+
+						<view v-if="kind === 'natal'">
+							<view class="reading-mode-tabs">
+								<view class="reading-mode-tab" :class="{ active: readingMode === 'basic' }" @click="setReadingMode('basic')">
+									<text>基础解读</text>
+								</view>
+								<view class="reading-mode-tab ai" :class="{ active: readingMode === 'ai' }" @click="setReadingMode('ai')">
+									<text class="reading-mode-spark">✧</text>
+									<text>AI 深度解读</text>
+								</view>
+							</view>
+
+							<template v-if="readingMode === 'basic'">
+								<view class="summary-card glass">
+									<view class="summary-top">
+										<text class="section-kicker">YOUR COSMIC COORDINATES</text>
+										<text class="glass-star">✧</text>
+									</view>
+									<text class="summary-quote">{{ displayChart.signatureText }}</text>
+									<text class="summary-body">{{ readingIntro }}</text>
+									<view class="keyword-row">
+										<text v-for="word in signatureKeywords" :key="word" class="keyword"># {{ word }}</text>
+										<text class="keyword"># {{ displayChart.chartRulerName }}守护</text>
+									</view>
+								</view>
+
+								<view class="section-head">
+									<text class="section-head-title">行星落点</text>
+									<text class="section-head-link" @click="openSheet('params')">完整参数 →</text>
+								</view>
+								<view class="placement-card glass">
+									<view v-for="p in previewPlacements" :key="'preview-' + p.key" class="placement-row">
+										<text class="placement-glyph" :style="{ color: p.color }">{{ p.glyph }}</text>
+										<text class="placement-name">{{ p.name }}</text>
+										<text class="placement-sign">{{ p.signName }} {{ p.degreeText }}</text>
+										<text class="placement-house">{{ p.houseId ? p.houseId + '宫' : '' }}</text>
+										<text class="placement-retro" :class="{ show: p.retrograde }">R</text>
+									</view>
+								</view>
+
+								<view v-if="readingPreview" class="section-head">
+									<text class="section-head-title">本命解读</text>
+									<text class="section-head-link" @click="openSheet('readings')">全部解读 →</text>
+								</view>
+								<view v-if="readingPreview" class="reading-preview glass" hover-class="tap-dim" @click="openSheet('readings')">
+									<text class="reading-preview-glyph" :style="{ color: readingPreview.color }">{{ readingPreview.glyph }}</text>
+									<view class="reading-preview-body">
+										<text class="reading-preview-kicker">{{ readingPreview.eyebrow }}</text>
+										<text class="reading-preview-title">{{ readingPreview.title }}</text>
+										<text class="reading-preview-text">{{ readingPreviewShort }}</text>
+										<text class="reading-more">展开完整解读 →</text>
+									</view>
+								</view>
+							</template>
+
+							<view v-else class="ai-reading-panel glass">
+								<view class="ai-reading-head">
+									<view class="ai-reading-orb"><text>✧</text></view>
+									<view class="ai-reading-title-wrap">
+										<text class="ai-reading-title">AI 深度解读</text>
+										<text class="ai-reading-sub">结合你的落点、相位与宫位，生成更完整的自我洞察</text>
+									</view>
+								</view>
+								<view v-if="aiLoading" class="ai-loading">
+									<view class="ai-loading-dot"></view>
+									<text>正在生成解读，请稍候…</text>
+								</view>
+								<template v-else-if="aiReadyText">
+									<text class="ai-result-text">{{ aiReadyText }}</text>
+									<view class="ai-again-btn" hover-class="tap-dim" @click="generateAiReading"><text>重新生成 ↻</text></view>
+								</template>
+								<template v-else>
+									<view v-if="aiError" class="ai-error-text"><text>{{ aiError }}</text></view>
+									<text class="ai-reading-note">AI 解读会结合你当前选择的本命盘配置，仅作为自我探索的参考，不替代现实中的专业建议。</text>
+									<view class="ai-generate-btn" hover-class="tap-dim" @click="generateAiReading"><text>生成 AI 深度解读</text><text>→</text></view>
+								</template>
+							</view>
+						</view>
+
+						<view v-if="kind !== 'natal' && variant.signals && variant.signals.length" class="signals-block">
+							<view class="section-head">
+								<text class="section-head-title">{{ signalsTitle }}</text>
+								<text class="section-head-link">共 {{ variant.signals.length }} 条</text>
+							</view>
+							<view v-for="(signal, index) in variant.signals" :key="'signal-' + index" class="signal-item glass">
+								<text class="signal-index">{{ index + 1 < 10 ? '0' + (index + 1) : index + 1 }}</text>
+								<view class="signal-body">
+									<text class="signal-title">{{ signal.title }}</text>
+									<text class="signal-text">{{ signal.text }}</text>
+								</view>
+							</view>
+						</view>
+
+						<view v-if="kind === 'relocation'" class="relocation-note glass">
+							<text class="relocation-note-kicker">RELOCATION CHART</text>
+							<text class="relocation-note-title">同一个出生时刻，换一座城市生活</text>
+							<text class="relocation-note-text">重置盘保留出生时间与日期，仅将地点换成「{{ relocationDisplayLabel }}」。你可以把它理解为：如果当年的那个时刻发生在当前城市，天空会为你摆出怎样的星盘。</text>
+						</view>
+
+						<view class="astro-disclaimer">
+							<text>星盘是一面照见自己的镜子，而不是命运的判决。愿它陪你看见自己的光，也温柔地看见需要练习的地方。</text>
+						</view>
+					</template>
 				</view>
 				<view class="bottom-space"></view>
 			</view>
 		</scroll-view>
 
-		<!-- 星盘参数 / 解读 / 档案 / 生辰表单 底部抽屉 -->
+		<!-- 参数 / 解读 / 档案 / 生辰表单 / 模式设置 / 盘式列表 -->
 		<view v-if="sheet" class="sheet-mask" @click="closeSheet">
 			<view class="sheet-panel" :class="'sheet-' + sheet" @click.stop>
 				<view class="sheet-grabber"></view>
@@ -206,7 +352,7 @@
 						<view class="param-block">
 							<view class="block-title-row">
 								<text class="block-title">相位信息</text>
-								<text class="block-note">共 {{ displayChart.aspects.length }} 组主要相位</text>
+								<text class="block-note">共 {{ displayChart.aspects.length }} 组相位</text>
 							</view>
 							<view class="aspect-table">
 								<view v-for="a in displayChart.aspects" :key="'aspect-' + a.id" class="aspect-row">
@@ -220,7 +366,7 @@
 								</view>
 							</view>
 						</view>
-						<text class="sheet-footnote">主要相位容许度：合相 8° · 六合 5° · 刑相 7° · 拱相 7° · 冲相 8°。容许度越小，格局越集中。</text>
+						<text class="sheet-footnote">相位容许度可在右上角设置中调整。容许度越小，格局越集中。</text>
 					</view>
 
 					<view v-else-if="sheet === 'readings'" class="sheet-body">
@@ -286,29 +432,20 @@
 							<view class="form-field">
 								<text class="field-label">出生日期</text>
 								<picker mode="date" :value="form.birthDate" start="1900-01-01" end="2100-12-31" @change="onBirthDateChange">
-									<view class="field-picker">
-										<text>{{ form.birthDate }}</text>
-										<text class="field-picker-arrow">⌄</text>
-									</view>
+									<view class="field-picker"><text>{{ form.birthDate }}</text><text class="field-picker-arrow">⌄</text></view>
 								</picker>
 							</view>
 							<view class="form-field">
 								<text class="field-label">出生时间</text>
 								<picker mode="time" :value="form.birthTime" @change="onBirthTimeChange">
-									<view class="field-picker">
-										<text>{{ form.birthTime }}</text>
-										<text class="field-picker-arrow">⌄</text>
-									</view>
+									<view class="field-picker"><text>{{ form.birthTime }}</text><text class="field-picker-arrow">⌄</text></view>
 								</picker>
 							</view>
 						</view>
 						<view class="form-field">
 							<text class="field-label">出生地点</text>
 							<picker mode="selector" :range="cityPickerRange" :value="formCityIndex" @change="onCityChange">
-								<view class="field-picker">
-									<text>{{ form.city }}</text>
-									<text class="field-picker-arrow">⌄</text>
-								</view>
+								<view class="field-picker"><text>{{ form.city }}</text><text class="field-picker-arrow">⌄</text></view>
 							</picker>
 							<view v-if="isCustomCity" class="coords-row">
 								<view class="coord-field">
@@ -331,6 +468,132 @@
 						</view>
 						<view class="form-bottom-space"></view>
 					</view>
+
+					<view v-else-if="sheet === 'settings'" class="sheet-body settings-body">
+						<view class="settings-topline">
+							<text class="settings-top-note">修改后立即作用于所有盘式</text>
+							<view class="settings-reset" hover-class="tap-dim" @click="resetSettings"><text>↺ 重置</text></view>
+						</view>
+
+						<view class="settings-block">
+							<text class="settings-section-title">黄道制</text>
+							<view class="settings-row">
+								<text class="settings-label">黄道</text>
+								<text class="settings-value">{{ zodiacDisplayLabel }}</text>
+							</view>
+						</view>
+
+						<view class="settings-block">
+							<text class="settings-section-title">宫位</text>
+							<picker mode="selector" :range="houseSystemNames" :value="houseSystemIndex" @change="onHouseSystemChange">
+								<view class="settings-row">
+									<text class="settings-label">宫位</text>
+									<view class="settings-value-row"><text class="settings-value">{{ houseSystemDisplayLabel }}</text><text class="settings-arrow">›</text></view>
+								</view>
+							</picker>
+						</view>
+
+						<view class="settings-block">
+							<text class="settings-section-title">行星</text>
+							<view v-for="item in primaryBodyOptions" :key="'set-body-' + item.key" class="settings-row settings-toggle-row">
+								<view class="settings-name"><text class="settings-glyph" :style="{ color: item.color }">{{ item.glyph }}</text><text class="settings-label">{{ item.name }}</text></view>
+								<view class="settings-control">
+									<view class="settings-toggle" :class="{ on: settings.visible[item.key] }" @click="toggleVisible(item.key)">
+										<view class="settings-toggle-knob"></view>
+									</view>
+									<text class="settings-number">0.0</text><text class="settings-arrow">›</text>
+								</view>
+							</view>
+							<template v-if="settingsExpanded.bodies">
+								<view v-for="item in extraBodyOptions" :key="'set-extra-body-' + item.key" class="settings-row settings-toggle-row">
+									<view class="settings-name"><text class="settings-glyph" :style="{ color: item.color }">{{ item.glyph }}</text><text class="settings-label">{{ item.name }}</text></view>
+									<view class="settings-control">
+										<view class="settings-toggle" :class="{ on: settings.visible[item.key] }" @click="toggleVisible(item.key)"><view class="settings-toggle-knob"></view></view>
+										<text class="settings-number">0.0</text><text class="settings-arrow">›</text>
+									</view>
+								</view>
+							</template>
+							<view class="settings-all-row" @click="toggleSettingsGroup('bodies')">
+								<text>{{ settingsExpanded.bodies ? '收起星体' : '全部星体' }}</text><text class="settings-chevron" :class="{ open: settingsExpanded.bodies }">⌄</text>
+							</view>
+						</view>
+
+						<view class="settings-block">
+							<text class="settings-section-title">虚点</text>
+							<view v-for="item in primaryPointOptions" :key="'set-point-' + item.key" class="settings-row settings-toggle-row">
+								<view class="settings-name"><text class="settings-glyph" :style="{ color: item.color }">{{ item.glyph }}</text><text class="settings-label">{{ item.name }}</text></view>
+								<view class="settings-control">
+									<view class="settings-toggle" :class="{ on: settings.visible[item.key] }" @click="toggleVisible(item.key)"><view class="settings-toggle-knob"></view></view>
+									<text class="settings-number">0.0</text><text class="settings-arrow">›</text>
+								</view>
+							</view>
+							<template v-if="settingsExpanded.points">
+								<view v-for="item in extraPointOptions" :key="'set-extra-point-' + item.key" class="settings-row settings-toggle-row">
+									<view class="settings-name"><text class="settings-glyph" :style="{ color: item.color }">{{ item.glyph }}</text><text class="settings-label">{{ item.name }}</text></view>
+									<view class="settings-control">
+										<view class="settings-toggle" :class="{ on: settings.visible[item.key] }" @click="toggleVisible(item.key)"><view class="settings-toggle-knob"></view></view>
+										<text class="settings-number">0.0</text><text class="settings-arrow">›</text>
+									</view>
+								</view>
+							</template>
+							<view class="settings-all-row" @click="toggleSettingsGroup('points')">
+								<text>{{ settingsExpanded.points ? '收起虚点' : '全部星体' }}</text><text class="settings-chevron" :class="{ open: settingsExpanded.points }">⌄</text>
+							</view>
+						</view>
+
+						<view class="settings-block">
+							<text class="settings-section-title">小行星</text>
+							<template v-if="settingsExpanded.asteroids">
+								<view v-for="item in asteroidOptions" :key="'set-asteroid-' + item.key" class="settings-row settings-toggle-row">
+									<view class="settings-name"><text class="settings-glyph" :style="{ color: item.color }">{{ item.glyph }}</text><text class="settings-label">{{ item.name }}</text></view>
+									<view class="settings-control">
+										<view class="settings-toggle" :class="{ on: settings.visible[item.key] }" @click="toggleVisible(item.key)"><view class="settings-toggle-knob"></view></view>
+										<text class="settings-number">0.0</text><text class="settings-arrow">›</text>
+									</view>
+								</view>
+							</template>
+							<view class="settings-all-row" @click="toggleSettingsGroup('asteroids')">
+								<text>{{ settingsExpanded.asteroids ? '收起小行星' : '全部星体' }}</text><text class="settings-chevron" :class="{ open: settingsExpanded.asteroids }">⌄</text>
+							</view>
+						</view>
+
+						<view class="settings-block">
+							<text class="settings-section-title">相位容许度</text>
+							<view v-for="item in majorAspectOptions" :key="'set-aspect-' + item.key" class="settings-row settings-aspect-row">
+								<text class="settings-label">{{ item.angle }}度</text>
+								<view class="settings-control">
+									<view class="settings-toggle" :class="{ on: settings.aspects[item.key].enabled }" @click="toggleAspect(item.key)"><view class="settings-toggle-knob"></view></view>
+									<input class="orb-input" type="digit" v-model="settings.aspects[item.key].orb" @blur="normalizeOrbInput(item.key)" />
+									<text class="settings-number">度</text><text class="settings-arrow">›</text>
+								</view>
+							</view>
+							<template v-if="settingsExpanded.aspects">
+								<view v-for="item in minorAspectOptions" :key="'set-minor-aspect-' + item.key" class="settings-row settings-aspect-row">
+									<text class="settings-label">{{ item.angle }}度 · {{ item.name }}</text>
+									<view class="settings-control">
+										<view class="settings-toggle" :class="{ on: settings.aspects[item.key].enabled }" @click="toggleAspect(item.key)"><view class="settings-toggle-knob"></view></view>
+										<input class="orb-input" type="digit" v-model="settings.aspects[item.key].orb" @blur="normalizeOrbInput(item.key)" />
+										<text class="settings-number">度</text><text class="settings-arrow">›</text>
+									</view>
+								</view>
+							</template>
+							<view class="settings-all-row" @click="toggleSettingsGroup('aspects')">
+								<text>{{ settingsExpanded.aspects ? '收起相位' : '全部相位' }}</text><text class="settings-chevron" :class="{ open: settingsExpanded.aspects }">⌄</text>
+							</view>
+						</view>
+						<text class="sheet-footnote">行星开关、虚点、小行星与容许度会直接改变圆盘上的落点、相位线和参数表。古典模式默认只保留七颗传统行星。</text>
+					</view>
+
+					<view v-else-if="sheet === 'chartTypes'" class="sheet-body">
+						<view v-for="item in allChartTypeOptions" :key="'type-option-' + item.key" class="chart-type-option"
+							:class="{ active: kind === item.key }" @click="selectKind(item.key)">
+							<view class="chart-type-option-main">
+								<text class="chart-type-option-name">{{ item.name }}</text>
+								<text class="chart-type-option-desc">{{ item.description }}</text>
+							</view>
+							<text v-if="kind === item.key" class="chart-type-option-check">✓</text>
+						</view>
+					</view>
 				</scroll-view>
 			</view>
 		</view>
@@ -340,11 +603,23 @@
 <script>
 import { computeChart, getReadingIntro, getSignatureKeywords } from '@/common/astro/chart.js'
 import { buildReadings, filterReadings, READING_FILTERS } from '@/common/astro/interpretations.js'
-import { buildWheelSvg, svgToDataUri } from '@/common/astro/wheelSvg.js'
-import { CITIES, CUSTOM_CITY, DEMO_PROFILE } from '@/common/astro/data.js'
+import { getVariantWheelDataUri } from '@/common/astro/wheelSvg.js'
+import {
+	buildChartVariant, buildAiSummary, CHART_TYPES, CHART_TYPE_BY_KEY, CHART_DESCRIPTIONS,
+	SYNASTRY_TYPE, todayParts, shiftTarget
+} from '@/common/astro/variants.js'
+import {
+	CITIES, CUSTOM_CITY, DEMO_PROFILE, OBJECT_BY_KEY, CORE_BODY_KEYS, EXTRA_BODY_KEYS,
+	PRIMARY_POINT_KEYS, EXTRA_POINT_KEYS, ASTEROID_KEYS, ASPECTS
+} from '@/common/astro/data.js'
+import {
+	createSettings, normalizeSettings, applyModePreset, HOUSE_SYSTEMS, houseSystemLabel
+} from '@/common/astro/settings.js'
+import { interpretAstrology } from '@/api/community.js'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
+const SETTINGS_KEY = 'rikalm_astro_chart_settings_v1'
 
 function newProfileForm() {
 	return {
@@ -368,48 +643,164 @@ function formatProfileSummary(profile) {
 		' · ' + (profile.city || '')
 }
 
+function freshSettingsExpanded() {
+	return { bodies: false, points: false, asteroids: false, aspects: false }
+}
+
 export default {
 	data() {
+		const now = todayParts()
 		return {
 			ready: false,
 			profiles: [],
 			activeId: '',
-			mode: 'modern',
+			kind: 'natal',
+			settings: createSettings('modern'),
+			targetDate: now.date,
+			targetTime: now.time,
+			partnerId: '',
+			relocationCityName: '',
+			tabScrollIntoView: 'tab-sky',
+			readingMode: 'basic',
+			aiLoading: false,
+			aiText: '',
+			aiError: '',
+			aiSignatureStored: '',
+			aiRequestSeq: 0,
 			sheet: '',
 			formBackTo: '',
 			formEditingId: '',
 			form: newProfileForm(),
+			partnerRescueId: '',
 			genderOptions: ['女', '男', '未指定'],
 			cityPickerRange: CITIES.map(item => item.name).concat([CUSTOM_CITY]),
+			cityNames: CITIES.map(item => item.name),
 			readingFilters: READING_FILTERS,
 			readingFilter: 'core',
-			pendingView: ''
+			pendingView: '',
+			chartTypes: CHART_TYPES,
+			primaryBodyOptions: CORE_BODY_KEYS.map(key => OBJECT_BY_KEY[key]).filter(Boolean),
+			extraBodyOptions: EXTRA_BODY_KEYS.map(key => OBJECT_BY_KEY[key]).filter(Boolean),
+			primaryPointOptions: PRIMARY_POINT_KEYS.map(key => OBJECT_BY_KEY[key]).filter(Boolean),
+			extraPointOptions: EXTRA_POINT_KEYS.map(key => OBJECT_BY_KEY[key]).filter(Boolean),
+			asteroidOptions: ASTEROID_KEYS.map(key => OBJECT_BY_KEY[key]).filter(Boolean),
+			majorAspectOptions: ASPECTS.filter(item => item.defaultEnabled !== false),
+			minorAspectOptions: ASPECTS.filter(item => item.defaultEnabled === false),
+			houseSystemNames: HOUSE_SYSTEMS.map(item => item.name),
+			settingsExpanded: freshSettingsExpanded()
 		}
 	},
 	computed: {
 		activeProfile() {
 			return this.profiles.find(item => item.id === this.activeId) || null
 		},
-		chart() {
-			if (!this.activeProfile) return null
-			try {
-				return computeChart(this.activeProfile, this.mode)
-			} catch (e) {
-				return null
-			}
-		},
-		demoChart() {
-			return computeChart(DEMO_PROFILE, this.mode)
-		},
-		displayChart() {
-			return this.chart || this.demoChart
+		primaryProfile() {
+			return this.activeProfile || DEMO_PROFILE
 		},
 		isDemo() {
 			return !this.activeProfile
 		},
+		currentType() {
+			return this.kind === 'synastry' ? SYNASTRY_TYPE : (CHART_TYPE_BY_KEY[this.kind] || CHART_TYPES[1])
+		},
+		currentTypeName() {
+			return this.currentType.name
+		},
+		synastryPartners() {
+			return this.profiles.filter(item => item.id !== this.activeId)
+		},
+		selectedPartner() {
+			if (this.kind !== 'synastry') return null
+			const list = this.synastryPartners
+			return list.find(item => item.id === this.partnerId) || list[0] || null
+		},
+		synastryPartnerNames() {
+			return this.synastryPartners.map(item => item.name)
+		},
+		partnerIndex() {
+			const index = this.synastryPartners.findIndex(item => item.id === (this.selectedPartner && this.selectedPartner.id))
+			return index < 0 ? 0 : index
+		},
+		partnerDisplayName() {
+			return this.selectedPartner ? this.selectedPartner.name : '尚未选择'
+		},
+		relocationCity() {
+			let city = CITIES.find(item => item.name === this.relocationCityName)
+			if (!city) city = CITIES.find(item => item.name === this.primaryProfile.city)
+			if (city) return city
+			return {
+				name: this.primaryProfile.city || '出生地',
+				lat: this.primaryProfile.lat,
+				lng: this.primaryProfile.lng
+			}
+		},
+		relocationDisplayLabel() {
+			return this.relocationCity.name
+		},
+		relocationCityIndex() {
+			const index = CITIES.findIndex(item => item.name === this.relocationCity.name)
+			return index < 0 ? 0 : index
+		},
+		variant() {
+			try {
+				return buildChartVariant({
+					profile: this.primaryProfile,
+					kind: this.kind,
+					targetDate: this.targetDate,
+					targetTime: this.targetTime,
+					settings: this.settings,
+					partnerProfile: this.selectedPartner,
+					relocationCity: this.relocationCity
+				})
+			} catch (e) {
+				return {
+					kind: this.kind,
+					title: this.currentTypeName,
+					description: CHART_DESCRIPTIONS[this.kind] || '',
+					chart: null,
+					overlayChart: null,
+					signals: [],
+					error: e.message || '排盘失败，请稍后再试'
+				}
+			}
+		},
+		displayChart() {
+			return this.variant && this.variant.chart ? this.variant.chart : null
+		},
 		wheelDataUri() {
-			if (!this.displayChart) return ''
-			return svgToDataUri(buildWheelSvg(this.displayChart))
+			if (!this.variant || this.variant.error || !this.variant.chart) return ''
+			return getVariantWheelDataUri(this.variant)
+		},
+		chartModeLabel() {
+			return this.settings.mode === 'classical' ? '古典' : '现代'
+		},
+		zodiacDisplayLabel() {
+			return this.settings.zodiac === 'sidereal' ? '恒星黄道' : '回归黄道（西占）'
+		},
+		houseSystemDisplayLabel() {
+			return houseSystemLabel(this.settings.houseSystem)
+		},
+		houseSystemIndex() {
+			const index = HOUSE_SYSTEMS.findIndex(item => item.key === this.settings.houseSystem)
+			return index < 0 ? 0 : index
+		},
+		settingsTitle() {
+			const baseName = this.kind === 'synastry' ? '合盘' : (this.currentTypeName + '盘')
+			return baseName + '·' + this.chartModeLabel + '模式设置'
+		},
+		dateUnit() {
+			return this.currentType.unit || ''
+		},
+		dateUnitLabel() {
+			return this.currentType.unitLabel || ''
+		},
+		showDateBar() {
+			return !!this.dateUnit
+		},
+		quickPlacements() {
+			const chart = this.displayChart
+			if (!chart) return []
+			return [chart.sun, chart.moon, chart.ascendant].filter(Boolean)
 		},
 		profileDisplayName() {
 			return this.activeProfile ? this.activeProfile.name : '星盘示例'
@@ -423,26 +814,15 @@ export default {
 			const first = String(name || '').trim().slice(0, 1)
 			return first ? first.toUpperCase() : '星'
 		},
-		heroTitle() {
-			const chart = this.displayChart
-			if (!chart) return ''
-			return '太阳' + chart.sun.signShort + ' · 月亮' + chart.moon.signShort + ' · 上升' + chart.ascendant.signShort
-		},
 		readingIntro() {
 			return getReadingIntro(this.displayChart)
 		},
 		signatureKeywords() {
 			return getSignatureKeywords(this.displayChart)
 		},
-		keyPlacements() {
-			const chart = this.displayChart
-			if (!chart) return []
-			return [chart.sun, chart.moon, chart.ascendant]
-		},
 		previewPlacements() {
-			const chart = this.displayChart
-			if (!chart) return []
-			return chart.placements.filter(item => item.kind !== 'angle').slice(0, 6)
+			if (!this.displayChart) return []
+			return this.displayChart.placements.filter(item => item.kind !== 'angle').slice(0, 6)
 		},
 		readings() {
 			return buildReadings(this.displayChart)
@@ -466,6 +846,44 @@ export default {
 			const text = preview.text || ''
 			return text.length > 86 ? text.slice(0, 86) + '…' : text
 		},
+		synastryPeople() {
+			if (this.kind !== 'synastry' || !this.selectedPartner || !this.displayChart || !this.variant.overlayChart) return []
+			const describe = chart => {
+				const sun = chart.sun ? chart.sun.signShort : '—'
+				const moon = chart.moon ? chart.moon.signShort : '—'
+				const asc = chart.ascendant ? chart.ascendant.signShort : '—'
+				return '☉ ' + sun + ' · ☽ ' + moon + ' · 上升 ' + asc
+			}
+			return [
+				{ name: this.primaryProfile.name, line: describe(this.displayChart) },
+				{ name: this.selectedPartner.name, line: describe(this.variant.overlayChart) }
+			]
+		},
+		signalsTitle() {
+			if (this.kind === 'transit') return '行运重点'
+			if (this.kind === 'solarArc') return '太阳弧提示'
+			if (this.kind === 'synastry') return '合盘提示'
+			return '盘面提示'
+		},
+		allChartTypeOptions() {
+			return [SYNASTRY_TYPE].concat(CHART_TYPES).map(item => Object.assign({}, item, {
+				description: CHART_DESCRIPTIONS[item.key] || ''
+			}))
+		},
+		aiSignature() {
+			return JSON.stringify({
+				kind: this.kind,
+				activeId: this.activeId,
+				targetDate: this.targetDate,
+				targetTime: this.targetTime,
+				partnerId: this.partnerId,
+				relocationCity: this.relocationCity.name,
+				settings: normalizeSettings(this.settings)
+			})
+		},
+		aiReadyText() {
+			return this.aiSignature === this.aiSignatureStored ? this.aiText : ''
+		},
 		formCityIndex() {
 			const index = CITIES.findIndex(item => item.name === this.form.city)
 			return index < 0 ? CITIES.length : index
@@ -474,23 +892,32 @@ export default {
 			return this.form.city === CUSTOM_CITY
 		},
 		sheetTitle() {
-			if (this.sheet === 'params') return '本命盘参数'
+			if (this.sheet === 'params') return (this.variant && this.variant.title ? this.variant.title.replace('[单盘]', '') + ' · 参数' : '星盘参数')
 			if (this.sheet === 'readings') return '本命解读'
 			if (this.sheet === 'profiles') return '星盘档案'
 			if (this.sheet === 'form') return this.formEditingId ? '编辑星盘档案' : '新建星盘档案'
+			if (this.sheet === 'settings') return this.settingsTitle
+			if (this.sheet === 'chartTypes') return '盘式一览'
 			return ''
 		},
 		sheetKicker() {
 			if (this.sheet === 'params') return 'NATAL POSITIONS'
 			if (this.sheet === 'readings') return 'NATAL INTERPRETATION'
 			if (this.sheet === 'profiles' || this.sheet === 'form') return 'BIRTH RECORD'
+			if (this.sheet === 'settings') return 'CHART SETTINGS'
+			if (this.sheet === 'chartTypes') return 'CHART MODES'
 			return ''
 		}
 	},
 	onLoad(options) {
 		this.pendingView = (options && options.view) || ''
+		if (options && options.kind && (options.kind === 'synastry' || CHART_TYPE_BY_KEY[options.kind])) {
+			this.kind = options.kind
+		}
+		this.loadSettings()
 		this.loadProfiles()
 		this.ready = true
+		this.tabScrollIntoView = this.tabAnchorFor(this.kind)
 		if (this.pendingView === 'reading' && this.profiles.length) {
 			this.$nextTick(() => { this.openSheet('readings') })
 		}
@@ -503,6 +930,19 @@ export default {
 		return false
 	},
 	methods: {
+		loadSettings() {
+			let saved = null
+			try {
+				saved = uni.getStorageSync(SETTINGS_KEY)
+			} catch (e) {}
+			this.settings = normalizeSettings(saved || createSettings('modern'))
+			this.settingsExpanded = freshSettingsExpanded()
+		},
+		persistSettings() {
+			try {
+				uni.setStorageSync(SETTINGS_KEY, copyObject(normalizeSettings(this.settings)))
+			} catch (e) {}
+		},
 		loadProfiles() {
 			let stored = []
 			let active = ''
@@ -522,6 +962,16 @@ export default {
 			}).slice(0, 12)
 			this.profiles = valid.map(item => copyObject(item))
 			this.activeId = valid.some(item => item.id === active) ? active : (valid[0] ? valid[0].id : '')
+			const chosen = this.profiles.find(item => item.id === this.activeId)
+			if (chosen && this.cityNames.indexOf(chosen.city) !== -1) {
+				this.relocationCityName = chosen.city
+			} else if (!this.relocationCityName) {
+				this.relocationCityName = this.cityNames.indexOf(DEMO_PROFILE.city) !== -1 ? DEMO_PROFILE.city : CITIES[0].name
+			}
+			if (!this.profiles.some(item => item.id === this.partnerId && item.id !== this.activeId)) {
+				const firstOther = this.profiles.find(item => item.id !== this.activeId)
+				this.partnerId = firstOther ? firstOther.id : ''
+			}
 		},
 		persistProfiles() {
 			try {
@@ -543,8 +993,140 @@ export default {
 				uni.reLaunch({ url: '/pages/community/community' })
 			}
 		},
-		setMode(mode) {
-			if (this.mode !== mode) this.mode = mode
+		selectKind(key) {
+			if (key !== 'synastry' && !CHART_TYPE_BY_KEY[key]) return
+			this.kind = key
+			this.readingMode = 'basic'
+			this.aiError = ''
+			this.sheet = ''
+			this.tabScrollIntoView = ''
+			if (key !== 'synastry') {
+				this.$nextTick(() => { this.tabScrollIntoView = this.tabAnchorFor(key) })
+			}
+		},
+		tabAnchorFor(key) {
+			if (key === 'synastry') return ''
+			const index = this.chartTypes.findIndex(item => item.key === key)
+			if (index < 0) return ''
+			return 'tab-' + this.chartTypes[Math.max(0, index - 2)].key
+		},
+		showChartDescription() {
+			if (!this.variant) return
+			uni.showModal({
+				title: this.variant.title || '星盘',
+				content: this.variant.description || '',
+				showCancel: false,
+				confirmText: '知道了'
+			})
+		},
+		chooseMode() {
+			uni.showActionSheet({
+				itemList: ['现代模式', '古典模式'],
+				success: res => {
+					const mode = res.tapIndex === 0 ? 'modern' : 'classical'
+					if (mode !== this.settings.mode) this.applyMode(mode)
+				}
+			})
+		},
+		applyMode(mode) {
+			this.settings = applyModePreset(this.settings, mode)
+			this.settingsExpanded = freshSettingsExpanded()
+			this.persistSettings()
+			uni.showToast({ title: '已切换到' + (mode === 'classical' ? '古典' : '现代') + '模式', icon: 'none' })
+		},
+		openSettings() {
+			this.sheet = 'settings'
+		},
+		resetSettings() {
+			this.settings = createSettings(this.settings.mode)
+			this.settingsExpanded = freshSettingsExpanded()
+			this.persistSettings()
+			uni.showToast({ title: '已重置模式设置', icon: 'none' })
+		},
+		toggleVisible(key) {
+			if (!this.settings.visible) return
+			this.settings.visible[key] = !this.settings.visible[key]
+			this.persistSettings()
+		},
+		toggleAspect(key) {
+			const item = this.settings.aspects[key]
+			if (!item) return
+			item.enabled = !item.enabled
+			this.persistSettings()
+		},
+		toggleSettingsGroup(group) {
+			this.settingsExpanded[group] = !this.settingsExpanded[group]
+		},
+		normalizeOrbInput(key) {
+			const item = this.settings.aspects[key]
+			if (!item) return
+			let value = Number(item.orb)
+			if (!Number.isFinite(value)) value = 0
+			item.orb = Math.max(0, Math.min(12, Math.round(value * 10) / 10))
+			this.persistSettings()
+		},
+		onHouseSystemChange(event) {
+			const item = HOUSE_SYSTEMS[Number(event.detail.value)]
+			if (!item) return
+			this.settings.houseSystem = item.key
+			this.persistSettings()
+		},
+		onTargetDateChange(event) {
+			this.targetDate = event.detail.value
+		},
+		onTargetTimeChange(event) {
+			this.targetTime = event.detail.value
+		},
+		stepTarget(direction) {
+			if (!this.dateUnit) return
+			const next = shiftTarget(this.targetDate, this.targetTime, this.dateUnit, direction)
+			this.targetDate = next.date
+			this.targetTime = next.time
+		},
+		resetTarget() {
+			const now = todayParts()
+			this.targetDate = now.date
+			this.targetTime = now.time
+		},
+		onRelocationCityChange(event) {
+			const city = CITIES[Number(event.detail.value)]
+			if (city) this.relocationCityName = city.name
+		},
+		onPartnerChange(event) {
+			const profile = this.synastryPartners[Number(event.detail.value)]
+			if (profile) this.partnerId = profile.id
+		},
+		setReadingMode(mode) {
+			this.readingMode = mode
+			this.aiError = ''
+		},
+		async generateAiReading() {
+			const variant = this.variant
+			if (!variant || !variant.chart || variant.error || this.aiLoading) return
+			const signature = this.aiSignature
+			const requestId = ++this.aiRequestSeq
+			this.aiLoading = true
+			this.aiError = ''
+			try {
+				const result = await interpretAstrology({
+					kind: this.kind,
+					title: variant.title,
+					summary: buildAiSummary(variant)
+				})
+				const text = typeof result === 'string' ? result : ((result && (result.text || result.content)) || '')
+				if (!text) throw new Error('AI 没有返回解读内容，请稍后再试')
+				if (this.aiRequestSeq === requestId && this.aiSignature === signature) {
+					this.aiText = text
+					this.aiSignatureStored = signature
+				}
+			} catch (e) {
+				if (this.aiRequestSeq === requestId && this.aiSignature === signature) {
+					const message = (e && (e.message || e.msg)) || 'AI 解读暂时不可用，请稍后再试'
+					this.aiError = String(message).slice(0, 160)
+				}
+			} finally {
+				if (this.aiRequestSeq === requestId) this.aiLoading = false
+			}
 		},
 		openSheet(name) {
 			this.sheet = name
@@ -557,11 +1139,8 @@ export default {
 			this.sheet = ''
 		},
 		onProfileSwitch() {
-			if (this.isDemo) {
-				this.openForm(null)
-			} else {
-				this.openProfiles()
-			}
+			if (this.isDemo) this.openForm(null)
+			else this.openProfiles()
 		},
 		openProfiles() {
 			if (!this.profiles.length) {
@@ -579,6 +1158,7 @@ export default {
 		},
 		openForm(profile) {
 			this.formBackTo = this.sheet === 'profiles' ? 'profiles' : ''
+			this.partnerRescueId = (!profile && this.kind === 'synastry' && this.activeProfile) ? this.activeProfile.id : ''
 			if (profile) {
 				this.formEditingId = profile.id
 				this.form = Object.assign(newProfileForm(), copyObject(profile))
@@ -642,7 +1222,13 @@ export default {
 				this.profiles = this.profiles.concat([saved])
 			}
 			this.activeId = saved.id
-			this.mode = 'modern'
+			if (this.partnerRescueId) {
+				this.partnerId = this.partnerRescueId
+				this.partnerRescueId = ''
+			}
+			if (this.cityNames.indexOf(saved.city) !== -1) {
+				this.relocationCityName = saved.city
+			}
 			this.persistProfiles()
 			this.sheet = ''
 			this.formBackTo = ''
@@ -653,7 +1239,8 @@ export default {
 		switchProfile(id) {
 			if (!this.profiles.some(item => item.id === id)) return
 			this.activeId = id
-			this.mode = 'modern'
+			const chosen = this.profiles.find(item => item.id === id)
+			if (chosen && this.cityNames.indexOf(chosen.city) !== -1) this.relocationCityName = chosen.city
 			this.persistProfiles()
 			this.sheet = ''
 		},
@@ -669,6 +1256,10 @@ export default {
 					if (this.activeId === profile.id) {
 						this.activeId = this.profiles[0] ? this.profiles[0].id : ''
 					}
+					if (this.partnerId === profile.id) {
+						const other = this.profiles.find(item => item.id !== this.activeId)
+						this.partnerId = other ? other.id : ''
+					}
 					this.persistProfiles()
 					if (!this.profiles.length) this.sheet = ''
 				}
@@ -681,10 +1272,20 @@ export default {
 <style scoped>
 @font-face {
 	font-family: 'Rikalm Astro Glyphs';
+	src: url('/static/fonts/astro-symbols-main.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	unicode-range: U+20, U+260A-260B, U+263D, U+263F-2640, U+2642-2653, U+26B7-26B8;
+}
+
+@font-face {
+	font-family: 'Rikalm Astro Glyphs';
 	src: url('/static/fonts/astro-symbols.woff2') format('woff2');
 	font-weight: 400;
 	font-style: normal;
 	font-display: swap;
+	unicode-range: U+2609;
 }
 
 .astro-page {
@@ -2119,4 +2720,956 @@ export default {
 .form-bottom-space {
 	height: 30rpx;
 }
+
+/* ---------------- 多盘式：盘式标签、日期与设置 ---------------- */
+
+.chart-tabs-shell {
+	display: flex;
+	align-items: center;
+	height: 74rpx;
+	margin-top: 22rpx;
+}
+
+.chart-tab-pin {
+	flex-shrink: 0;
+	padding-left: 4rpx;
+	padding-right: 4rpx;
+}
+
+.chart-tab-pin-line {
+	flex-shrink: 0;
+	width: 1rpx;
+	height: 25rpx;
+	margin: 0 4rpx 0 17rpx;
+	background: rgba(222, 198, 158, 0.26);
+}
+
+.chart-tabs-scroll {
+	flex: 1;
+	width: 0;
+	height: 74rpx;
+	white-space: nowrap;
+}
+
+.chart-tabs-row {
+	display: inline-flex;
+	align-items: center;
+	height: 74rpx;
+	padding-right: 8rpx;
+}
+
+.chart-tab {
+	position: relative;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	height: 74rpx;
+	padding: 0 21rpx;
+	font-size: 26rpx;
+	line-height: 1.4;
+	color: #998db5;
+	white-space: nowrap;
+}
+
+.chart-tab.active {
+	color: #f0d9ad;
+	font-weight: 600;
+}
+
+.chart-tab.active::after {
+	content: '';
+	position: absolute;
+	left: 50%;
+	bottom: 2rpx;
+	width: 32rpx;
+	height: 5rpx;
+	border-radius: 999rpx;
+	background: #44d3e1;
+	box-shadow: 0 0 12rpx rgba(62, 210, 227, 0.55);
+	transform: translateX(-50%);
+}
+
+.chart-tabs-more {
+	flex-shrink: 0;
+	width: 56rpx;
+	height: 66rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 31rpx;
+	color: #b6a2c7;
+	line-height: 1;
+}
+
+.chart-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	padding: 15rpx 3rpx 0;
+}
+
+.chart-head-left {
+	flex: 1;
+	min-width: 0;
+}
+
+.chart-title-line {
+	display: flex;
+	align-items: center;
+}
+
+.chart-title {
+	font-size: 28rpx;
+	letter-spacing: 1rpx;
+	line-height: 1.5;
+	color: #ead5ae;
+}
+
+.help-dot {
+	width: 34rpx;
+	height: 34rpx;
+	margin-left: 10rpx;
+	border-radius: 50%;
+	border: 1rpx solid rgba(73, 207, 222, 0.72);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 22rpx;
+	line-height: 1;
+	color: #5bd7e2;
+	box-sizing: border-box;
+}
+
+.chart-subtitle {
+	display: block;
+	margin-top: 7rpx;
+	font-size: 25rpx;
+	line-height: 1.45;
+	letter-spacing: 1rpx;
+	color: #9a8eb9;
+}
+
+.chart-head-right {
+	flex-shrink: 0;
+	margin-left: 16rpx;
+}
+
+.mode-pill {
+	display: flex;
+	align-items: center;
+	height: 62rpx;
+	padding: 0 8rpx 0 21rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(226, 202, 159, 0.17);
+	background: rgba(255, 255, 255, 0.045);
+	box-sizing: border-box;
+}
+
+.mode-name {
+	padding: 12rpx 3rpx;
+	font-size: 24rpx;
+	line-height: 1.3;
+	color: #ddc79f;
+}
+
+.mode-pill-rule {
+	width: 1rpx;
+	height: 24rpx;
+	margin: 0 11rpx;
+	background: rgba(226, 204, 166, 0.2);
+}
+
+.settings-trigger {
+	width: 52rpx;
+	height: 52rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.sliders-icon {
+	width: 34rpx;
+	height: 27rpx;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.sliders-icon view {
+	height: 4rpx;
+	width: 34rpx;
+	border-radius: 999rpx;
+	background: #dac5a0;
+}
+
+.sliders-icon view:nth-child(2) {
+	width: 24rpx;
+	align-self: flex-end;
+}
+
+.sliders-icon view:nth-child(3) {
+	width: 28rpx;
+}
+
+.chart-error {
+	margin-top: 28rpx;
+	padding: 48rpx 34rpx 44rpx;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.chart-error-icon {
+	font-size: 52rpx;
+	line-height: 1;
+	color: #d9bd87;
+}
+
+.chart-error-title {
+	margin-top: 18rpx;
+	font-size: 28rpx;
+	line-height: 1.6;
+	color: #f0dcb5;
+}
+
+.chart-error-desc {
+	margin-top: 12rpx;
+	font-size: 23rpx;
+	line-height: 1.8;
+	color: #a99bc3;
+}
+
+.chart-error-btn {
+	margin-top: 24rpx;
+	padding: 15rpx 30rpx;
+	border-radius: 999rpx;
+	background: linear-gradient(135deg, #ead1a0, #c4a36b);
+	font-size: 24rpx;
+	font-weight: 600;
+	color: #261b2e;
+	line-height: 1.4;
+}
+
+.date-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 84rpx;
+	margin-top: 18rpx;
+	padding: 0 4rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(229, 204, 162, 0.16);
+	background: rgba(255, 255, 255, 0.052);
+	box-sizing: border-box;
+}
+
+.date-arrow {
+	width: 64rpx;
+	height: 64rpx;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 45rpx;
+	font-weight: 300;
+	color: #c9bbdb;
+	line-height: 1;
+}
+
+.date-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 16rpx;
+}
+
+.date-main > picker {
+	display: block;
+}
+
+.date-part {
+	display: block;
+	padding: 15rpx 0;
+	font-size: 27rpx;
+	letter-spacing: 1rpx;
+	line-height: 1.4;
+	color: #eee0c9;
+}
+
+.date-unit {
+	width: 48rpx;
+	height: 48rpx;
+	flex-shrink: 0;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 23rpx;
+	font-weight: 600;
+	line-height: 1;
+	color: #0c2230;
+	background: #39cfdd;
+}
+
+.relocation-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 82rpx;
+	margin-top: 18rpx;
+	padding: 0 24rpx;
+	border-radius: 24rpx;
+	border: 1rpx solid rgba(226, 202, 159, 0.16);
+	background: rgba(255, 255, 255, 0.045);
+	box-sizing: border-box;
+}
+
+.relocation-caption {
+	font-size: 22rpx;
+	letter-spacing: 1rpx;
+	color: #9f92bb;
+}
+
+.relocation-picker {
+	display: flex;
+	align-items: center;
+	padding: 15rpx 0;
+}
+
+.relocation-city {
+	font-size: 26rpx;
+	color: #ecdab9;
+}
+
+.relocation-arrow {
+	margin-left: 10rpx;
+	font-size: 25rpx;
+	line-height: 1;
+	color: #ae9bc8;
+}
+
+.partner-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 82rpx;
+	margin-top: 18rpx;
+	padding: 0 20rpx 0 24rpx;
+	border-radius: 24rpx;
+	border: 1rpx solid rgba(226, 202, 159, 0.16);
+	background: rgba(255, 255, 255, 0.045);
+	box-sizing: border-box;
+}
+
+.partner-info {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.partner-caption {
+	margin-right: 16rpx;
+	font-size: 22rpx;
+	color: #9f92bb;
+	letter-spacing: 1rpx;
+}
+
+.partner-picker {
+	display: flex;
+	align-items: center;
+	padding: 15rpx 0;
+}
+
+.partner-name {
+	font-size: 25rpx;
+	color: #ecdab9;
+}
+
+.partner-arrow {
+	margin-left: 8rpx;
+	font-size: 24rpx;
+	color: #ae9bc8;
+}
+
+.partner-add {
+	flex-shrink: 0;
+	margin-left: 12rpx;
+	padding: 10rpx 16rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(228, 202, 158, 0.22);
+	font-size: 21rpx;
+	line-height: 1.4;
+	color: #d9c399;
+}
+
+.wheel-actions-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 70rpx;
+	margin-top: 2rpx;
+	padding: 0 3rpx;
+}
+
+.reading-quick-link {
+	padding: 12rpx 22rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(226, 202, 159, 0.18);
+	background: rgba(255, 255, 255, 0.037);
+	font-size: 22rpx;
+	line-height: 1.4;
+	color: #d7c29d;
+}
+
+.variant-date-caption {
+	flex: 1;
+	min-width: 0;
+	padding-right: 14rpx;
+	font-size: 20rpx;
+	line-height: 1.5;
+	color: #8a7fa6;
+}
+
+.param-btn {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	padding: 11rpx 18rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(226, 202, 159, 0.2);
+	background: rgba(255, 255, 255, 0.042);
+	font-size: 24rpx;
+	line-height: 1.4;
+	color: #dcc7a0;
+}
+
+.param-grid-icon {
+	width: 31rpx;
+	height: 31rpx;
+	margin-left: 12rpx;
+	display: flex;
+	flex-wrap: wrap;
+	align-content: space-between;
+	justify-content: space-between;
+}
+
+.param-grid-icon view {
+	width: 8rpx;
+	height: 8rpx;
+	border-radius: 2rpx;
+	background: #d2b98c;
+	opacity: 0.8;
+}
+
+.synastry-people {
+	display: flex;
+	margin-top: 14rpx;
+}
+
+.synastry-person {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 18rpx 20rpx;
+	margin-right: 12rpx;
+}
+
+.synastry-person:last-child {
+	margin-right: 0;
+}
+
+.synastry-person-name {
+	font-size: 24rpx;
+	font-weight: 600;
+	color: #ecd9b8;
+	line-height: 1.4;
+}
+
+.synastry-person-line {
+	margin-top: 7rpx;
+	font-size: 20rpx;
+	line-height: 1.5;
+	color: #a99bc4;
+	white-space: nowrap;
+}
+
+.reading-mode-tabs {
+	display: flex;
+	align-items: center;
+	margin-top: 20rpx;
+	border-bottom: 1rpx solid rgba(226, 204, 160, 0.1);
+}
+
+.reading-mode-tab {
+	position: relative;
+	display: flex;
+	align-items: center;
+	margin-right: 38rpx;
+	padding: 17rpx 4rpx 22rpx;
+	font-size: 27rpx;
+	line-height: 1.35;
+	color: #9387ac;
+}
+
+.reading-mode-tab.active {
+	color: #f0dbb7;
+	font-weight: 600;
+}
+
+.reading-mode-tab.active::after {
+	content: '';
+	position: absolute;
+	left: 50%;
+	bottom: -2rpx;
+	width: 32rpx;
+	height: 5rpx;
+	border-radius: 999rpx;
+	background: #44d3e1;
+	box-shadow: 0 0 12rpx rgba(62, 210, 227, 0.5);
+	transform: translateX(-50%);
+}
+
+.reading-mode-spark {
+	margin-right: 7rpx;
+	font-size: 27rpx;
+	line-height: 1;
+	color: #5bd8e3;
+}
+
+.ai-reading-panel {
+	margin-top: 18rpx;
+	padding: 28rpx 25rpx 26rpx;
+}
+
+.ai-reading-head {
+	display: flex;
+	align-items: center;
+}
+
+.ai-reading-orb {
+	flex-shrink: 0;
+	width: 58rpx;
+	height: 58rpx;
+	margin-right: 14rpx;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 32rpx;
+	line-height: 1;
+	color: #5ddde8;
+	background: linear-gradient(135deg, rgba(56, 205, 222, 0.23), rgba(124, 94, 224, 0.3));
+}
+
+.ai-reading-title-wrap {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.ai-reading-title {
+	font-size: 28rpx;
+	font-weight: 600;
+	line-height: 1.4;
+	color: #eed9b3;
+}
+
+.ai-reading-sub {
+	margin-top: 5rpx;
+	font-size: 20rpx;
+	line-height: 1.5;
+	color: #9c8fba;
+}
+
+.ai-loading {
+	display: flex;
+	align-items: center;
+	padding: 32rpx 0 12rpx;
+	font-size: 24rpx;
+	line-height: 1.6;
+	color: #c8bcdb;
+}
+
+.ai-loading-dot {
+	width: 18rpx;
+	height: 18rpx;
+	margin-right: 14rpx;
+	border-radius: 50%;
+	background: #54d9e7;
+	box-shadow: 0 0 16rpx #54d9e7;
+}
+
+.ai-result-text {
+	display: block;
+	margin-top: 22rpx;
+	font-size: 24rpx;
+	line-height: 1.9;
+	color: #c6b9d7;
+	white-space: pre-wrap;
+}
+
+.ai-again-btn {
+	display: inline-flex;
+	margin-top: 20rpx;
+	padding: 12rpx 22rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(228, 202, 158, 0.25);
+	font-size: 22rpx;
+	color: #d3bd93;
+}
+
+.ai-error-text {
+	margin-top: 18rpx;
+	font-size: 23rpx;
+	line-height: 1.7;
+	color: #ffb19b;
+}
+
+.ai-reading-note {
+	display: block;
+	margin-top: 20rpx;
+	font-size: 21rpx;
+	line-height: 1.75;
+	color: #9488ad;
+}
+
+.ai-generate-btn {
+	height: 82rpx;
+	margin-top: 22rpx;
+	border-radius: 999rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 26rpx;
+	font-weight: 600;
+	letter-spacing: 1rpx;
+	color: #251a2f;
+	background: linear-gradient(135deg, #e8d3aa 0%, #bfa06a 100%);
+}
+
+.ai-generate-btn text + text {
+	margin-left: 12rpx;
+}
+
+.signals-block {
+	margin-top: 4rpx;
+}
+
+.signal-item {
+	display: flex;
+	margin-bottom: 12rpx;
+	padding: 22rpx 24rpx;
+}
+
+.signal-index {
+	flex-shrink: 0;
+	width: 49rpx;
+	padding-top: 2rpx;
+	font-size: 20rpx;
+	letter-spacing: 1rpx;
+	line-height: 1.6;
+	color: #58d5e3;
+}
+
+.signal-body {
+	flex: 1;
+	min-width: 0;
+}
+
+.signal-title {
+	display: block;
+	font-size: 25rpx;
+	font-weight: 600;
+	line-height: 1.5;
+	color: #ecd8b5;
+}
+
+.signal-text {
+	display: block;
+	margin-top: 8rpx;
+	font-size: 23rpx;
+	line-height: 1.8;
+	color: #b9aed0;
+}
+
+.relocation-note {
+	margin-top: 28rpx;
+	padding: 28rpx 26rpx;
+}
+
+.relocation-note-kicker {
+	display: block;
+	font-size: 17rpx;
+	letter-spacing: 3rpx;
+	color: #9d8fc2;
+	line-height: 1.5;
+}
+
+.relocation-note-title {
+	display: block;
+	margin-top: 10rpx;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 29rpx;
+	line-height: 1.5;
+	color: #efdcb8;
+}
+
+.relocation-note-text {
+	display: block;
+	margin-top: 10rpx;
+	font-size: 23rpx;
+	line-height: 1.8;
+	color: #b6a9cb;
+}
+
+/* ---------------- 设置抽屉 ---------------- */
+
+.sheet-panel.sheet-settings {
+	height: 94vh;
+}
+
+.sheet-panel.sheet-chartTypes {
+	height: 78vh;
+}
+
+.settings-topline {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 2rpx 14rpx;
+}
+
+.settings-top-note {
+	font-size: 20rpx;
+	line-height: 1.5;
+	color: #8f84aa;
+}
+
+.settings-reset {
+	padding: 8rpx 2rpx 8rpx 20rpx;
+	font-size: 23rpx;
+	color: #dac39b;
+}
+
+.settings-block {
+	margin-bottom: 26rpx;
+}
+
+.settings-section-title {
+	display: block;
+	margin-bottom: 9rpx;
+	padding-left: 2rpx;
+	font-size: 22rpx;
+	font-weight: 600;
+	letter-spacing: 2rpx;
+	line-height: 1.5;
+	color: #b5a2c8;
+}
+
+.settings-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 81rpx;
+	padding: 0 4rpx;
+	box-sizing: border-box;
+	border-bottom: 1rpx solid rgba(255, 255, 255, 0.065);
+}
+
+.settings-row:last-child {
+	border-bottom: 0;
+}
+
+.settings-label {
+	font-size: 26rpx;
+	color: #e8dac4;
+	line-height: 1.5;
+}
+
+.settings-value {
+	font-size: 25rpx;
+	color: #e3d5e8;
+}
+
+.settings-value-row {
+	display: flex;
+	align-items: center;
+}
+
+.settings-arrow {
+	margin-left: 12rpx;
+	font-size: 32rpx;
+	line-height: 1;
+	color: #8e82a9;
+}
+
+.settings-name {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.settings-glyph {
+	display: inline-block;
+	width: 64rpx;
+	flex-shrink: 0;
+	font-family: 'Rikalm Astro Glyphs', 'Noto Sans Symbols', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
+	font-size: 30rpx;
+	line-height: 1.1;
+}
+
+.settings-control {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.settings-toggle {
+	width: 78rpx;
+	height: 44rpx;
+	border-radius: 999rpx;
+	background: rgba(255, 255, 255, 0.15);
+	position: relative;
+	box-sizing: border-box;
+}
+
+.settings-toggle.on {
+	background: #39cfdd;
+}
+
+.settings-toggle-knob {
+	position: absolute;
+	left: 5rpx;
+	top: 5rpx;
+	width: 34rpx;
+	height: 34rpx;
+	border-radius: 50%;
+	background: #f1ece8;
+	box-sizing: border-box;
+}
+
+.settings-toggle.on .settings-toggle-knob {
+	left: 39rpx;
+}
+
+.settings-number {
+	min-width: 56rpx;
+	margin-left: 17rpx;
+	text-align: right;
+	font-size: 22rpx;
+	color: #cbbddd;
+	line-height: 1.5;
+}
+
+.settings-all-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 80rpx;
+	padding: 0 4rpx;
+	font-size: 24rpx;
+	color: #a99bc2;
+	line-height: 1.5;
+}
+
+.settings-chevron {
+	display: inline-block;
+	font-size: 27rpx;
+	color: #9e90b8;
+	line-height: 1;
+}
+
+.settings-chevron.open {
+	transform: rotate(180deg);
+}
+
+.orb-input {
+	width: 90rpx;
+	height: 49rpx;
+	margin-left: 13rpx;
+	padding: 0 5rpx;
+	box-sizing: border-box;
+	border-radius: 12rpx;
+	border: 1rpx solid rgba(226, 201, 160, 0.18);
+	background: rgba(255, 255, 255, 0.045);
+	text-align: center;
+	font-size: 22rpx;
+	color: #ecdab4;
+}
+
+.settings-aspect-row .settings-number {
+	min-width: 34rpx;
+	margin-left: 6rpx;
+	text-align: left;
+}
+
+.chart-type-option {
+	display: flex;
+	align-items: center;
+	margin-bottom: 12rpx;
+	padding: 23rpx 21rpx;
+	border-radius: 24rpx;
+	border: 1rpx solid rgba(226, 202, 159, 0.11);
+	background: rgba(255, 255, 255, 0.037);
+}
+
+.chart-type-option.active {
+	border-color: rgba(232, 202, 148, 0.4);
+	background: linear-gradient(120deg, rgba(214, 179, 110, 0.15), rgba(118, 92, 196, 0.14));
+}
+
+.chart-type-option-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.chart-type-option-name {
+	font-size: 27rpx;
+	font-weight: 600;
+	color: #eddab9;
+	line-height: 1.4;
+}
+
+.chart-type-option-desc {
+	margin-top: 6rpx;
+	font-size: 21rpx;
+	line-height: 1.65;
+	color: #9f92b9;
+}
+
+.chart-type-option-check {
+	flex-shrink: 0;
+	margin-left: 16rpx;
+	font-size: 30rpx;
+	color: #4ad4e1;
+}
+
+@media (max-width: 360px) {
+	.chart-tab {
+		padding-left: 15rpx;
+		padding-right: 15rpx;
+		font-size: 24rpx;
+	}
+
+	.chart-tab-pin {
+		padding-left: 4rpx;
+		padding-right: 4rpx;
+	}
+
+	.chart-toolbar-title {
+		margin-right: 10rpx;
+	}
+
+	.date-part {
+		font-size: 25rpx;
+	}
+}
+
 </style>

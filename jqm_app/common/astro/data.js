@@ -136,12 +136,20 @@ export const ASTRO_OBJECTS = [
 		theme: '深度、蜕变、掌控与重生'
 	},
 	{
+		key: 'chiron', name: '凯龙星', glyph: '⚷', kind: 'asteroid', color: '#d6b8ff', group: '小行星',
+		theme: '疗愈、创伤、智慧与重新整合'
+	},
+	{
 		key: 'northnode', name: '北交点', glyph: '☊', kind: 'point', color: '#a8b9e8', group: '虚点',
 		theme: '今生要练习和走向的成长方向'
 	},
 	{
 		key: 'lilith', name: '莉莉丝', glyph: '⚸', kind: 'point', color: '#b89aff', group: '虚点',
 		theme: '不被驯服的本能、魅力与真实欲望'
+	},
+	{
+		key: 'southnode', name: '南交点', glyph: '☋', kind: 'point', color: '#8f9fce', group: '虚点',
+		theme: '已经熟悉、需要放下的旧有习惯'
 	},
 	{
 		key: 'ascendant', name: '上升', glyph: 'ASC', kind: 'angle', color: '#f1d39a', group: '轴点',
@@ -164,33 +172,62 @@ export const MODERN_BODY_KEYS = [
 export const CLASSICAL_BODY_KEYS = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn']
 export const MODERN_POINT_KEYS = ['northnode', 'lilith']
 export const ANGLE_KEYS = ['ascendant', 'midheaven']
+export const CORE_BODY_KEYS = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn']
+export const EXTRA_BODY_KEYS = ['uranus', 'neptune', 'pluto']
+export const PRIMARY_POINT_KEYS = ['ascendant', 'midheaven', 'northnode', 'lilith']
+export const EXTRA_POINT_KEYS = ['southnode']
+export const ASTEROID_KEYS = ['chiron']
 
 // 现代盘与古典盘共用的主要相位。orb 为最大容许度。
 export const ASPECTS = [
 	{
-		key: 'conjunction', name: '合相', short: '合', angle: 0, orb: 8, color: '#f2d98f',
+		key: 'conjunction', name: '合相', short: '合', angle: 0, orb: 6, color: '#f2d98f', defaultEnabled: true,
 		meaning: '两股能量几乎重叠，会互相放大，也容易分不清彼此。',
 		practice: '把两种天赋揉合成一种鲜明的个人风格'
 	},
 	{
-		key: 'sextile', name: '六合', short: '六合', angle: 60, orb: 5, color: '#77d7c8',
+		key: 'sextile', name: '六合', short: '六合', angle: 60, orb: 3, color: '#77d7c8', defaultEnabled: true,
 		meaning: '这是一条轻盈的合作通道，机会常在主动伸手时出现。',
 		practice: '主动伸出手，把天赋变成真实的机会'
 	},
 	{
-		key: 'square', name: '刑相', short: '刑', angle: 90, orb: 7, color: '#ff7b88',
+		key: 'square', name: '刑相', short: '刑', angle: 90, orb: 5, color: '#ff7b88', defaultEnabled: true,
 		meaning: '它带来摩擦与拉扯，却也是推动你成长最有力的张力。',
 		practice: '把摩擦化成向前的动力，而不是内耗'
 	},
 	{
-		key: 'trine', name: '拱相', short: '拱', angle: 120, orb: 7, color: '#7cd8ff',
+		key: 'trine', name: '拱相', short: '拱', angle: 120, orb: 5, color: '#7cd8ff', defaultEnabled: true,
 		meaning: '能量顺畅流动，是你容易不费力就表现出来的天赋。',
 		practice: '信任自己的天赋，并把它持续分享出去'
 	},
 	{
-		key: 'opposition', name: '冲相', short: '冲', angle: 180, orb: 8, color: '#d291ff',
+		key: 'opposition', name: '冲相', short: '冲', angle: 180, orb: 5, color: '#d291ff', defaultEnabled: true,
 		meaning: '你把一部分自己交给关系里的另一端，在对照中寻找平衡。',
 		practice: '在两端之间，找到真正属于自己的平衡点'
+	},
+	{
+		key: 'semisextile', name: '半六合', short: '半合', angle: 30, orb: 1.5, color: '#a6c4da',
+		defaultEnabled: false,
+		meaning: '相邻能量之间的一种柔和过渡，让你在两个领域之间搭起小桥。',
+		practice: '在看似不相关的两件事之间，找到可以互相借力的连接'
+	},
+	{
+		key: 'semisquare', name: '半刑', short: '半刑', angle: 45, orb: 1.5, color: '#e7a17d',
+		defaultEnabled: false,
+		meaning: '它是不易察觉的微小摩擦，提醒你在细节处调整方向。',
+		practice: '及时察觉细小的不舒服，并把它们调整成行动'
+	},
+	{
+		key: 'sesquiquadrate', name: '补刑', short: '补刑', angle: 135, orb: 1.5, color: '#e7ad9d',
+		defaultEnabled: false,
+		meaning: '这是一种需要反复调整的张力，常通过外界事件提醒你改变节奏。',
+		practice: '不要急着对抗阻力，先看看它要你改变哪种旧习惯'
+	},
+	{
+		key: 'quincunx', name: '梅花相', short: '梅花', angle: 150, orb: 1.5, color: '#b6c6e9',
+		defaultEnabled: false,
+		meaning: '两种能量难以直接对话，需要更成熟的整合与调整。',
+		practice: '把「不一样」看作补全，而不是必须纠正的错误'
 	}
 ]
 

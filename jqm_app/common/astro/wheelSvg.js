@@ -1,7 +1,7 @@
-// 生成可离线显示的本命盘 SVG。图形采用测测式布局：
-// 外圈十二星座、行星落点、宫位数字、中心相位线。
+// 生成可离线显示的星盘 SVG。
+// 支持单盘、双盘叠加（行运/太阳弧/合盘），以及法达、小限的外环。
 import { SIGNS } from './data.js'
-import { ASTRO_GLYPH_FONT_DATA_URI } from './glyphFont.js'
+import { ASTRO_GLYPH_FONT_STYLES } from './glyphFont.js'
 
 const SIZE = 900
 const CX = SIZE / 2
@@ -12,8 +12,13 @@ const R_PLANET = 270
 const R_ASPECT = 230
 const R_HOUSE_NUMBER = 194
 const R_LABEL = 421
-const GLYPH_FONT = "'Rikalm Astro Glyphs','Noto Sans Symbols 2','Segoe UI Symbol','Apple Symbols','DejaVu Sans',sans-serif"
+const GLYPH_FONT = "'Rikalm Astro Glyphs','Noto Sans Symbols','Noto Sans Symbols 2','Segoe UI Symbol','Apple Symbols','DejaVu Sans',sans-serif"
 const TEXT_FONT = "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif"
+
+const SPECIAL_SIZE = 1180
+const SPECIAL_CX = SPECIAL_SIZE / 2
+const SPECIAL_CY = SPECIAL_SIZE / 2
+const SPECIAL_OFFSET = SPECIAL_CX - CX
 
 function pointAt(longitude, ascLongitude, radius) {
 	const rad = (180 + longitude - ascLongitude) * Math.PI / 180
@@ -27,14 +32,13 @@ function n(value) {
 	return Number(value.toFixed(2))
 }
 
-function displayLongitudes(placements) {
-	const list = placements
-		.filter(item => item.kind !== 'angle')
-		.map(item => ({ key: item.key, longitude: item.longitude }))
+function displayLongitudes(plots) {
+	const list = plots
+		.map(item => ({ plotKey: item.plotKey, longitude: item.longitude }))
 		.sort((a, b) => a.longitude - b.longitude)
 	if (list.length < 2) return list
-	// 行星可能相邻在同一星座内；像专业盘面一样把太近的符号轻微错开，避免重叠。
-	const gap = list.length > 16 ? 7.5 : (list.length > 11 ? 9 : 10)
+	// 行星可能相邻在同一星座内；把太近的符号轻微错开，避免重叠。
+	const gap = list.length > 25 ? 6.2 : (list.length > 16 ? 7.5 : (list.length > 11 ? 9 : 10))
 	for (let round = 0; round < 80; round++) {
 		let moved = false
 		for (let i = 0; i < list.length; i++) {
@@ -64,21 +68,27 @@ function renderTicks(ascLongitude) {
 	return out
 }
 
-export function buildWheelSvg(chart) {
+function overlayGlyph(placement) {
+	if (placement.kind !== 'angle') return placement.glyph
+	if (placement.key === 'ascendant') return '升'
+	if (placement.key === 'midheaven') return '顶'
+	return placement.glyph
+}
+
+function isCjkGlyph(value) {
+	return /[\u3400-\u9fff]/.test(value || '')
+}
+
+export function buildWheelSvg(chart, options = {}) {
 	if (!chart) return ''
 	const ascLongitude = chart.ascendant.longitude
 	const mcLongitude = chart.midheaven.longitude
+	const overlayPlacements = options.overlayPlacements || []
+	const wheelAspects = options.aspects || chart.aspects || []
 	const parts = []
 	parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" width="${SIZE}" height="${SIZE}">`)
 	parts.push(`<defs>
-		<style type="text/css"><![CDATA[
-			@font-face {
-				font-family: 'Rikalm Astro Glyphs';
-				src: url('${ASTRO_GLYPH_FONT_DATA_URI}') format('woff2');
-				font-weight: 400;
-				font-style: normal;
-			}
-		]]></style>
+		<style type="text/css"><![CDATA[${ASTRO_GLYPH_FONT_STYLES}]]></style>
 		<radialGradient id="ast-wheel-bg" cx="50%" cy="46%" r="58%">
 			<stop offset="0%" stop-color="#29245c"/>
 			<stop offset="42%" stop-color="#18143d"/>
@@ -108,55 +118,67 @@ export function buildWheelSvg(chart) {
 		const lon = index * 30 + 15
 		const p = pointAt(lon, ascLongitude, (R_OUTER + R_SIGN_IN) / 2)
 		parts.push(`<text x="${n(p.x)}" y="${n(p.y)}" text-anchor="middle" dominant-baseline="central" font-family="${GLYPH_FONT}" font-size="37" fill="${sign.color}" fill-opacity="0.95" stroke="#100d2b" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill">${sign.glyph}</text>`)
-		// 星座分界细线
 		const a = pointAt(index * 30, ascLongitude, R_SIGN_IN)
 		const b = pointAt(index * 30, ascLongitude, R_OUTER - 14)
 		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="#d8c193" stroke-opacity="0.24" stroke-width="1"/>`)
 	})
 
 	// 宫位线：从相位圈边缘延伸到星座环内侧
-	chart.houses.forEach((house, index) => {
+	chart.houses.forEach(house => {
 		const cusp = house.cuspLongitude
 		const a = pointAt(cusp, ascLongitude, R_ASPECT)
 		const b = pointAt(cusp, ascLongitude, R_SIGN_IN)
 		const isAngle = house.id === 1 || house.id === 4 || house.id === 7 || house.id === 10
 		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="${isAngle ? '#e8cc94' : '#cbb78e'}" stroke-opacity="${isAngle ? '0.6' : '0.24'}" stroke-width="${isAngle ? '1.35' : '0.85'}"/>`)
-		// 宫头所在的星座度数：在星座环内侧画一个短刻度
 		const c1 = pointAt(cusp, ascLongitude, R_SIGN_IN)
 		const c2 = pointAt(cusp, ascLongitude, R_SIGN_IN + 11)
 		parts.push(`<line x1="${n(c1.x)}" y1="${n(c1.y)}" x2="${n(c2.x)}" y2="${n(c2.y)}" stroke="#f1d695" stroke-opacity="0.55" stroke-width="1.2"/>`)
 	})
 
-	// 错开过近的行星后，在星体环上画符号。
-	const displayed = displayLongitudes(chart.placements)
+	// 主盘行星与叠加盘行星共用一条星体环；叠加盘的轴点使用升/顶单字。
+	const basePlots = chart.placements
+		.filter(item => item.kind !== 'angle')
+		.map(item => Object.assign({}, item, { plotKey: 'b:' + item.key, displayGlyph: item.glyph, isOverlay: false }))
+	const overlayPlots = overlayPlacements.map(item => Object.assign({}, item, {
+		plotKey: 'o:' + item.key,
+		displayGlyph: overlayGlyph(item),
+		isOverlay: true
+	}))
+	const plots = basePlots.concat(overlayPlots)
+	const displayed = displayLongitudes(plots)
 	const displayMap = {}
-	displayed.forEach(item => { displayMap[item.key] = item.longitude })
-	chart.placements.forEach(placement => {
-		if (placement.kind === 'angle') return
-		const lon = displayMap[placement.key] !== undefined ? displayMap[placement.key] : placement.longitude
+	displayed.forEach(item => { displayMap[item.plotKey] = item.longitude })
+	const glyphSize = plots.length > 26 ? 24 : (plots.length > 18 ? 26 : 29)
+	plots.forEach(placement => {
+		const lon = displayMap[placement.plotKey] !== undefined ? displayMap[placement.plotKey] : placement.longitude
 		const p = pointAt(lon, ascLongitude, R_PLANET)
-		// 从宫位环到行星符号的细引线；实际度数到错位符号之间加一个很小的弧度指针。
 		const inner = pointAt(lon, ascLongitude, R_ASPECT + 5)
-		parts.push(`<line x1="${n(inner.x)}" y1="${n(inner.y)}" x2="${n(pointAt(lon, ascLongitude, R_PLANET - 19).x)}" y2="${n(pointAt(lon, ascLongitude, R_PLANET - 19).y)}" stroke="${placement.color}" stroke-opacity="0.3" stroke-width="1"/>`)
+		const leader = pointAt(lon, ascLongitude, R_PLANET - 18)
+		parts.push(`<line x1="${n(inner.x)}" y1="${n(inner.y)}" x2="${n(leader.x)}" y2="${n(leader.y)}" stroke="${placement.color}" stroke-opacity="${placement.isOverlay ? '0.22' : '0.3'}" stroke-width="1"/>`)
 		const actual = pointAt(placement.longitude, ascLongitude, R_ASPECT)
 		const tick = pointAt(placement.longitude, ascLongitude, R_ASPECT - 5)
 		parts.push(`<line x1="${n(actual.x)}" y1="${n(actual.y)}" x2="${n(tick.x)}" y2="${n(tick.y)}" stroke="${placement.color}" stroke-opacity="0.55" stroke-width="1.25"/>`)
-		parts.push(`<text x="${n(p.x)}" y="${n(p.y)}" text-anchor="middle" dominant-baseline="central" font-family="${GLYPH_FONT}" font-size="29" font-weight="600" fill="${placement.color}" stroke="#100d2b" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">${placement.glyph}</text>`)
+		const font = isCjkGlyph(placement.displayGlyph) ? TEXT_FONT : GLYPH_FONT
+		const weight = isCjkGlyph(placement.displayGlyph) ? '600' : '600'
+		const size = isCjkGlyph(placement.displayGlyph) ? glyphSize - 5 : glyphSize
+		parts.push(`<text x="${n(p.x)}" y="${n(p.y)}" text-anchor="middle" dominant-baseline="central" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${placement.color}" fill-opacity="${placement.isOverlay ? '0.96' : '1'}" stroke="#100d2b" stroke-width="${placement.isOverlay ? 4.5 : 5}" stroke-linejoin="round" paint-order="stroke fill">${placement.displayGlyph}</text>`)
 		if (placement.retrograde) {
-			const rp = pointAt(lon, ascLongitude, R_PLANET + 18)
-			parts.push(`<text x="${n(rp.x)}" y="${n(rp.y)}" text-anchor="middle" dominant-baseline="central" font-family="${TEXT_FONT}" font-size="10" fill="#d9c39b" fill-opacity="0.72">R</text>`)
+			const rp = pointAt(lon, ascLongitude, R_PLANET + 17)
+			parts.push(`<text x="${n(rp.x)}" y="${n(rp.y)}" text-anchor="middle" dominant-baseline="central" font-family="${TEXT_FONT}" font-size="10" fill="${placement.isOverlay ? '#8eddea' : '#d9c39b'}" fill-opacity="0.78">R</text>`)
 		}
 	})
 
-	// 相位线：使用与行星符号一致的显示角度（不改变相位本身的容许度计算）。
-	chart.aspects.forEach(aspect => {
-		const lon1 = displayMap[aspect.p1Key] !== undefined ? displayMap[aspect.p1Key] : aspect.p1Longitude
-		const lon2 = displayMap[aspect.p2Key] !== undefined ? displayMap[aspect.p2Key] : aspect.p2Longitude
+	// 相位线：用显示角度连接，相位本身的容许度不受错位影响。
+	wheelAspects.forEach(aspect => {
+		const side1 = aspect.p1Side === 'overlay' ? 'o:' : 'b:'
+		const side2 = aspect.p2Side === 'overlay' ? 'o:' : 'b:'
+		const lon1 = displayMap[side1 + aspect.p1Key] !== undefined ? displayMap[side1 + aspect.p1Key] : aspect.p1Longitude
+		const lon2 = displayMap[side2 + aspect.p2Key] !== undefined ? displayMap[side2 + aspect.p2Key] : aspect.p2Longitude
 		const a = pointAt(lon1, ascLongitude, R_ASPECT)
 		const b = pointAt(lon2, ascLongitude, R_ASPECT)
-		const normalizedOrb = Math.max(0, Math.min(1, aspect.orb / 8))
-		const opacity = n(0.16 + (1 - normalizedOrb) * 0.33)
-		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="${aspect.color}" stroke-opacity="${opacity}" stroke-width="1.3" stroke-linecap="round"/>`)
+		const normalizedOrb = Math.max(0, Math.min(1, aspect.orb / 7))
+		const opacity = n(0.1 + (1 - normalizedOrb) * 0.27)
+		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="${aspect.color}" stroke-opacity="${opacity}" stroke-width="1.25" stroke-linecap="round"/>`)
 	})
 
 	// 宫位数字放置于每个宫位区间的中部。
@@ -181,7 +203,6 @@ export function buildWheelSvg(chart) {
 		const p = pointAt(item.lon, ascLongitude, R_LABEL)
 		parts.push(`<text x="${n(p.x)}" y="${n(p.y)}" text-anchor="middle" dominant-baseline="central" font-family="${TEXT_FONT}" font-size="17" font-weight="600" fill="#f0d9a8" fill-opacity="${item.primary ? '0.95' : '0.55'}">${item.name}</text>`)
 	})
-	// 轴点外圈的短刻度
 	const axes = [ascLongitude, ascLongitude + 180, mcLongitude, mcLongitude + 180]
 	axes.forEach(lon => {
 		const a = pointAt(lon, ascLongitude, R_OUTER)
@@ -202,4 +223,137 @@ export function svgToDataUri(svg) {
 
 export function getWheelDataUri(chart) {
 	return svgToDataUri(buildWheelSvg(chart))
+}
+
+// ---------------------------------------------------------------------------
+// 外环：法达盘、小限盘
+// ---------------------------------------------------------------------------
+
+function polar(radius, angle) {
+	const rad = angle * Math.PI / 180
+	return { x: SPECIAL_CX + radius * Math.cos(rad), y: SPECIAL_CY - radius * Math.sin(rad) }
+}
+
+function ringSector(rInner, rOuter, startAngle, endAngle) {
+	const p1 = polar(rOuter, startAngle)
+	const p2 = polar(rOuter, endAngle)
+	const p3 = polar(rInner, endAngle)
+	const p4 = polar(rInner, startAngle)
+	const large = Math.abs(startAngle - endAngle) > 180 ? 1 : 0
+	return `M ${n(p1.x)} ${n(p1.y)} A ${rOuter} ${rOuter} 0 ${large} 1 ${n(p2.x)} ${n(p2.y)} ` +
+		`L ${n(p3.x)} ${n(p3.y)} A ${rInner} ${rInner} 0 ${large} 0 ${n(p4.x)} ${n(p4.y)} Z`
+}
+
+function textAt(radius, angle, text, options = {}) {
+	const p = polar(radius, angle)
+	const font = options.glyph ? GLYPH_FONT : TEXT_FONT
+	return `<text x="${n(p.x)}" y="${n(p.y)}" text-anchor="middle" dominant-baseline="central" ` +
+		`font-family="${font}" font-size="${options.size || 18}" font-weight="${options.weight || 500}" ` +
+		`fill="${options.color || '#d9c8aa'}" fill-opacity="${options.opacity === undefined ? 1 : options.opacity}">${text}</text>`
+}
+
+function ringBase(chart) {
+	const innerSvg = buildWheelSvg(chart)
+	const innerBody = innerSvg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SPECIAL_SIZE} ${SPECIAL_SIZE}" width="${SPECIAL_SIZE}" height="${SPECIAL_SIZE}">` +
+		`<g transform="translate(${SPECIAL_OFFSET},${SPECIAL_OFFSET})">${innerBody}</g>`
+}
+
+function finishRing(parts) {
+	return parts.join('') + '</svg>'
+}
+
+function buildFirdariaSvg(chart, data) {
+	const parts = [ringBase(chart)]
+	const total = data.totalYears
+	const subInner = 446
+	const subOuter = 490
+	const majorInner = 490
+	const majorOuter = 548
+	// 环形底纹
+	parts.push(`<circle cx="${SPECIAL_CX}" cy="${SPECIAL_CY}" r="${majorOuter}" fill="none" stroke="#ead1a2" stroke-opacity="0.25" stroke-width="1.3"/>`)
+	parts.push(`<circle cx="${SPECIAL_CX}" cy="${SPECIAL_CY}" r="${majorInner}" fill="none" stroke="#ead1a2" stroke-opacity="0.3" stroke-width="1.1"/>`)
+	parts.push(`<circle cx="${SPECIAL_CX}" cy="${SPECIAL_CY}" r="${subInner}" fill="none" stroke="#ead1a2" stroke-opacity="0.22" stroke-width="1"/>`)
+	data.periods.forEach(period => {
+		const majorStart = 90 - period.startAge / total * 360
+		const majorEnd = 90 - period.endAge / total * 360
+		const majorActive = period.key === data.currentMajorKey
+		const majorFill = majorActive ? '#4bd8e5' : period.color
+		parts.push(`<path d="${ringSector(majorInner, majorOuter, majorStart, majorEnd)}" fill="${majorFill}" fill-opacity="${majorActive ? '0.3' : '0.1'}" stroke="#ead1a2" stroke-opacity="0.36" stroke-width="1"/>`)
+		parts.push(textAt((majorInner + majorOuter) / 2, (majorStart + majorEnd) / 2, period.glyph, { glyph: true, size: 22, color: majorActive ? '#fff1c9' : period.color }))
+		// 每个大运起始年龄
+		const agePoint = polar(majorOuter + 15, majorStart)
+		parts.push(`<text x="${n(agePoint.x)}" y="${n(agePoint.y)}" text-anchor="middle" dominant-baseline="central" font-family="${TEXT_FONT}" font-size="11" fill="#a99bc6" fill-opacity="0.9">${Math.round(period.startAge)}岁</text>`)
+		if (period.subPeriods.length) {
+			period.subPeriods.forEach(sub => {
+				const subStart = 90 - sub.startAge / total * 360
+				const subEnd = 90 - sub.endAge / total * 360
+				const subActive = sub.key === data.currentSubKey && majorActive
+				parts.push(`<path d="${ringSector(subInner, subOuter, subStart, subEnd)}" fill="${subActive ? '#52d8e3' : '#171334'}" fill-opacity="${subActive ? '0.42' : '0.62'}" stroke="#e3cc9d" stroke-opacity="0.22" stroke-width="0.8"/>`)
+				parts.push(textAt((subInner + subOuter) / 2, (subStart + subEnd) / 2, sub.glyph, { glyph: true, size: 15, color: subActive ? '#fff2d0' : sub.color, opacity: subActive ? 1 : 0.72 }))
+			})
+		}
+	})
+	// 当前年龄指针（小三角 + 年龄）
+	const currentAngle = 90 - data.cycleAge / total * 360
+	const marker = polar(majorOuter + 2, currentAngle)
+	parts.push(`<circle cx="${n(marker.x)}" cy="${n(marker.y)}" r="4" fill="#52d8e3"/>`)
+	parts.push(textAt(majorOuter + 30, currentAngle, Math.floor(data.ageYears) + '岁', { size: 12, color: '#71e2ea', weight: 600 }))
+	parts.push(`<text x="${SPECIAL_CX}" y="${SPECIAL_CY + 44}" text-anchor="middle" font-family="${TEXT_FONT}" font-size="15" fill="#ceb88f" fill-opacity="0.86">${data.sectLabel}法达 · ${data.info}</text>`)
+	return finishRing(parts)
+}
+
+function buildProfectionsSvg(chart, data) {
+	const parts = [ringBase(chart)]
+	const inner = 448
+	const outer = 520
+	const monthInner = 520
+	const monthOuter = 548
+	const yearRulers = data.yearRulers || []
+	// 年度小限：十二宫依次轮值
+	yearRulers.forEach((ruler, index) => {
+		const center = 90 - index * 30
+		const start = center + 15
+		const end = center - 15
+		const active = index + 1 === data.annualHouse
+		parts.push(`<path d="${ringSector(inner, outer, start, end)}" fill="${active ? '#4bd8e5' : '#8d7be0'}" fill-opacity="${active ? '0.32' : '0.13'}" stroke="#ead1a2" stroke-opacity="0.28" stroke-width="1"/>`)
+		parts.push(textAt((inner + outer) / 2 + 7, center, ruler.rulerGlyph, { glyph: true, size: 25, color: active ? '#fff1c9' : ruler.rulerColor }))
+		parts.push(textAt(inner + 16, center, String(index + 1) + '宫', { size: 11, color: '#a99bc6', opacity: 0.86 }))
+	})
+	parts.push(`<circle cx="${SPECIAL_CX}" cy="${SPECIAL_CY}" r="${outer}" fill="none" stroke="#ead1a2" stroke-opacity="0.26" stroke-width="1.1"/>`)
+	parts.push(`<circle cx="${SPECIAL_CX}" cy="${SPECIAL_CY}" r="${inner}" fill="none" stroke="#ead1a2" stroke-opacity="0.3" stroke-width="1.1"/>`)
+	// 月小限：从年度宫位起，每月推进一宫
+	for (let i = 0; i < 12; i++) {
+		const center = 90 - i * 30
+		const start = center + 15
+		const end = center - 15
+		const houseId = ((data.annualHouse - 1 + i) % 12) + 1
+		const ruler = yearRulers[houseId - 1] || {}
+		const active = i + 1 === data.monthIndex
+		parts.push(`<path d="${ringSector(monthInner, monthOuter, start, end)}" fill="${active ? '#4bd8e5' : '#9b86e4'}" fill-opacity="${active ? '0.38' : '0.08'}" stroke="#ead1a2" stroke-opacity="0.2" stroke-width="0.8"/>`)
+		parts.push(textAt((monthInner + monthOuter) / 2, center, ruler.rulerGlyph || '', { glyph: true, size: 15, color: active ? '#fff1c9' : (ruler.rulerColor || '#aa9ccb'), opacity: active ? 1 : 0.78 }))
+	}
+	parts.push(`<circle cx="${SPECIAL_CX}" cy="${SPECIAL_CY}" r="${monthOuter}" fill="none" stroke="#ead1a2" stroke-opacity="0.22" stroke-width="1"/>`)
+	parts.push(`<text x="${SPECIAL_CX}" y="${SPECIAL_CY + 44}" text-anchor="middle" font-family="${TEXT_FONT}" font-size="15" fill="#ceb88f" fill-opacity="0.86">年主 ${data.annualRulerName} · 第${data.annualHouse}宫　月主 ${data.monthRulerName} · 第${data.monthHouse}宫</text>`)
+	return finishRing(parts)
+}
+
+export function buildRingWheelSvg(chart, ring) {
+	if (!chart || !ring) return ''
+	if (ring.type === 'firdaria') return buildFirdariaSvg(chart, ring)
+	if (ring.type === 'profections') return buildProfectionsSvg(chart, ring)
+	return buildWheelSvg(chart)
+}
+
+export function buildVariantWheelSvg(variant) {
+	if (!variant || !variant.chart) return ''
+	if (variant.ring) return buildRingWheelSvg(variant.chart, variant.ring)
+	return buildWheelSvg(variant.chart, {
+		overlayPlacements: variant.overlayChart ? variant.overlayChart.placements : [],
+		aspects: variant.wheelAspects || variant.chart.aspects
+	})
+}
+
+export function getVariantWheelDataUri(variant) {
+	return svgToDataUri(buildVariantWheelSvg(variant))
 }

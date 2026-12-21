@@ -87,9 +87,9 @@ export function buildReadings(chart) {
 		})
 	}
 
-	add('core', byKey.sun, { title: '太阳 · 你如何发光', text: coreText(byKey.sun, chart) })
-	add('core', byKey.moon, { title: '月亮 · 你如何获得安全感', text: coreText(byKey.moon, chart) })
-	add('core', byKey.ascendant, { title: '上升 · 世界如何看见你', text: coreText(byKey.ascendant, chart) })
+	if (byKey.sun) add('core', byKey.sun, { title: '太阳 · 你如何发光', text: coreText(byKey.sun, chart) })
+	if (byKey.moon) add('core', byKey.moon, { title: '月亮 · 你如何获得安全感', text: coreText(byKey.moon, chart) })
+	if (byKey.ascendant) add('core', byKey.ascendant, { title: '上升 · 世界如何看见你', text: coreText(byKey.ascendant, chart) })
 
 	chart.placements.forEach(placement => {
 		if (placement.kind === 'angle' || (placement.kind === 'planet' && ['sun', 'moon'].indexOf(placement.key) !== -1)) return

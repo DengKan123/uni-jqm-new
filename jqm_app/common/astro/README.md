@@ -1,4 +1,4 @@
-# 星盘（本命盘）
+# 星盘（多盘式）
 
 社区「星盘」入口对应的离线占星工具，页面为 `pages/community/astrology-chart.vue`。
 
@@ -6,10 +6,15 @@
 
 - 行星、宫位（Placidus，极区回退整宫制）、星座与轴点的天文计算来自 `circular-natal-horoscope-js@1.1.0`（Unlicense，许可见 `vendor/circular-natal-horoscope.LICENSE`）。当前版本已用 esbuild 打包成 ESM，便于 uni-app / H5 直接引用。
 - `data.js` 中的星座、星体、宫位、相位与中文文案是为本页面编写的数据；主要城市坐标取市中心附近，找不到城市时可在表单里手动填写经纬度。
-- 现代盘：十大行星 + 北交点 + 莉莉丝 + 上升/天顶；古典盘：日月水金火木土 + 上升/天顶。相位只计算主要相位（合、六合、刑、拱、冲），容许度见 `data.js`。
+- 现代盘默认为十大行星 + 北交点 + 莉莉丝 + 上升/天顶；古典盘默认日月水金火木土 + 北交点 + 上升/天顶。可在设置中显示天王/海王/冥王、南交点与凯龙星。主要相位默认开启（合 6°、六合 3°、刑 5°、拱 5°、冲 5°），次要相位可在「全部相位」里单独开启并调整容许度（0–12°）。
 - `interpretations.js` 的「本命解读」是根据落点生成的本地参考文案，不调用网络模型。
 - 档案保存在设备本地存储 `rikalm_astro_profiles_v1`，不涉及后端接口。
+- `variants.js` 实现测测式盘式：天象、行运、三限（一日折一月）、次限（一日折一年）、月亮返照、太阳返照、太阳弧、法达、小限、重置盘与合盘。返照时间使用星体黄经回返的数值搜索求得。
+- `settings.js` 保存黄道制、宫位制、星体/虚点/小行星可见性、主要/次要相位开关与各自容许度；设置保存在 `rikalm_astro_chart_settings_v1`。
+- 行运、太阳弧、合盘使用双盘叠加：主盘提供宫位框架，叠加盘提供第二组落点与跨盘相位。
+- `wheelSvg.js` 同时负责法达外环、小限外环与叠盘圆盘；符号使用内置字体子集，不依赖系统是否安装占星符号字体。
+- 「AI 深度解读」（测测截图中名为 DeepSeek解读）通过 `/community/astrology/interpret` 提交盘面摘要到后端，由后端当前配置的百炼模型生成；失败时保留明确错误提示，不伪造 AI 文本。
 
 ## 字体
 
-`static/fonts/astro-symbols.woff2` 是 Noto Sans Symbols 2 的子集（仅星座、行星符号），SIL Open Font License 1.1，许可见同目录 `astro-symbols.LICENSE.txt`。页面 CSS 直接加载它；盘面 SVG 以内嵌 base64 的方式带上字体，避免 Android 系统字体缺少占星符号。
+`static/fonts/astro-symbols-main.woff2` 是 Noto Sans Symbols（wght 500）的子集，覆盖星座、行星、凯龙、南北交点、莉莉丝等符号；`astro-symbols.woff2` 是 Noto Sans Symbols 2 的太阳符号子集。两者以相同 family 名、不同 `unicode-range` 注册，SIL Open Font License 1.1，许可见 `static/fonts/astro-symbols.LICENSE.txt`。页面 CSS 直接加载它们；盘面 SVG 以内嵌 base64 的方式带上同一组 `@font-face`，避免 Android 系统字体缺少占星符号。

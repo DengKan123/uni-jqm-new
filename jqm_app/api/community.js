@@ -50,6 +50,10 @@ function request(options = {}) {
 				if (res.statusCode !== 200) {
 					// 登录过期：清除登录信息并跳登录页，提示固定文案
 					if (res.statusCode === 401) {
+						if (options.skipAuthHandling) {
+							reject(new Error((res.data && res.data.message) || '接口暂不可用，请确认后端已更新'))
+							return
+						}
 						handleUnauthorized()
 						reject(new Error(LOGIN_EXPIRED_MESSAGE))
 						return
@@ -748,5 +752,20 @@ export function rephraseWisdomQuestion(params = {}) {
 		method: 'POST',
 		data: { question: params.question || '' },
 		timeout: 60000
+	})
+}
+
+/** 星盘 AI 深度解读：POST /community/astrology/interpret */
+export function interpretAstrology(params = {}) {
+	return request({
+		url: '/community/astrology/interpret',
+		method: 'POST',
+		data: {
+			kind: params.kind || 'natal',
+			title: params.title || '',
+			summary: params.summary || ''
+		},
+		skipAuthHandling: true,
+		timeout: 120000
 	})
 }

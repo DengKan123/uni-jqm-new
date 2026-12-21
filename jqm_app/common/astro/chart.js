@@ -1,10 +1,11 @@
-// 本命星盘计算：对原生天文计算结果做中文命名、宫位/相位整理。
+// 占星盘计算：把天文计算结果整理为中文星座、宫位、相位与被选中显示的落点。
 import natalHoroscope from './vendor/circular-natal-horoscope.esm.js'
 import {
 	SIGNS, SIGN_BY_KEY, OBJECT_BY_KEY, HOUSE_BY_ID,
-	MODERN_BODY_KEYS, CLASSICAL_BODY_KEYS, MODERN_POINT_KEYS, ASPECTS,
-	ELEMENT_TONE
+	CORE_BODY_KEYS, EXTRA_BODY_KEYS, ASTEROID_KEYS, MODERN_POINT_KEYS, EXTRA_POINT_KEYS,
+	ASPECTS, ELEMENT_TONE
 } from './data.js'
+import { normalizeSettings, houseSystemLabel, zodiacLabel as getZodiacLabel } from './settings.js'
 
 const { Origin, Horoscope } = natalHoroscope
 
@@ -80,37 +81,65 @@ function makePlacement(raw, info, houseIdOverride) {
 	}
 }
 
-function calculateAspects(placements) {
+function findAspect(angle, settings) {
+	let matched = null
+	let orb = null
+	ASPECTS.forEach(aspect => {
+		const config = settings.aspects[aspect.key]
+		if (!config || config.enabled === false) return
+		const limit = Number(config.orb)
+		const gap = Math.abs(angle - aspect.angle)
+		if (gap <= limit && (orb === null || gap < orb)) {
+			matched = aspect
+			orb = gap
+		}
+	})
+	if (!matched) return null
+	return { aspect: matched, orb }
+}
+
+function makeAspect(first, second, matched, gap) {
+	return {
+		id: first.key + '-' + second.key + '-' + matched.aspect.key,
+		p1Key: first.key, p1Name: first.name, p1Glyph: first.glyph, p1Color: first.color,
+		p2Key: second.key, p2Name: second.name, p2Glyph: second.glyph, p2Color: second.color,
+		p1Longitude: first.longitude, p2Longitude: second.longitude,
+		p1Kind: first.kind, p2Kind: second.kind,
+		aspectKey: matched.aspect.key, name: matched.aspect.name, short: matched.aspect.short,
+		color: matched.aspect.color, angle: matched.aspect.angle, orb: gap, orbText: formatOrb(gap),
+		meaning: matched.aspect.meaning, practice: matched.aspect.practice
+	}
+}
+
+function aspectsWithin(placements, settings) {
 	const out = []
 	for (let i = 0; i < placements.length; i++) {
 		const first = placements[i]
 		for (let j = i + 1; j < placements.length; j++) {
 			const second = placements[j]
 			if (first.kind === 'angle' && second.kind === 'angle') continue
-			let diff = Math.abs(first.longitude - second.longitude) % 360
+			const diff = Math.abs(first.longitude - second.longitude) % 360
 			const angle = diff > 180 ? 360 - diff : diff
-			let matched = null
-			let orb = null
-			ASPECTS.forEach(aspect => {
-				const gap = Math.abs(angle - aspect.angle)
-				if (gap <= aspect.orb && (orb === null || gap < orb)) {
-					matched = aspect
-					orb = gap
-				}
-			})
-			if (!matched) continue
-			out.push({
-				id: first.key + '-' + second.key + '-' + matched.key,
-				p1Key: first.key, p1Name: first.name, p1Glyph: first.glyph, p1Color: first.color,
-				p2Key: second.key, p2Name: second.name, p2Glyph: second.glyph, p2Color: second.color,
-				p1Longitude: first.longitude, p2Longitude: second.longitude,
-				p1Kind: first.kind, p2Kind: second.kind,
-				aspectKey: matched.key, name: matched.name, short: matched.short,
-				color: matched.color, angle: matched.angle, orb, orbText: formatOrb(orb),
-				meaning: matched.meaning, practice: matched.practice
-			})
+			const matched = findAspect(angle, settings)
+			if (matched) out.push(makeAspect(first, second, matched, matched.orb))
 		}
 	}
+	out.sort((a, b) => a.orb - b.orb)
+	return out
+}
+
+/** 两个不同盘（行运/太阳弧/合盘）之间的跨盘相位。 */
+export function crossAspects(firstList, secondList, inputSettings) {
+	const settings = normalizeSettings(inputSettings)
+	const out = []
+	firstList.forEach(first => {
+		secondList.forEach(second => {
+			const diff = Math.abs(first.longitude - second.longitude) % 360
+			const angle = diff > 180 ? 360 - diff : diff
+			const matched = findAspect(angle, settings)
+			if (matched) out.push(makeAspect(first, second, matched, matched.orb))
+		})
+	})
 	out.sort((a, b) => a.orb - b.orb)
 	return out
 }
@@ -140,7 +169,8 @@ function pickElementTone(element, start, used) {
 	return words[start % words.length]
 }
 
-export function computeChart(profile, mode = 'modern') {
+export function computeChart(profile, modeOrSettings = 'modern') {
+	const settings = normalizeSettings(modeOrSettings)
 	const safe = safeProfile(profile)
 	const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(safe.birthDate)
 	const timeMatch = /^(\d{2}):(\d{2})$/.exec(safe.birthTime)
@@ -167,51 +197,52 @@ export function computeChart(profile, mode = 'modern') {
 		year, month: month - 1, date, hour, minute,
 		latitude: safe.lat, longitude: safe.lng
 	})
-	let houseSystem = 'placidus'
+	let houseSystem = settings.houseSystem || 'placidus'
+	const zodiac = settings.zodiac || 'tropical'
 	let horoscope
 	try {
 		horoscope = new Horoscope({
-			origin, houseSystem, zodiac: 'tropical',
+			origin, houseSystem, zodiac,
 			aspectPoints: ['bodies', 'points', 'angles'],
 			aspectWithPoints: ['bodies', 'points', 'angles'],
 			aspectTypes: ['major'], language: 'en'
 		})
 	} catch (e) {
-		// 极区（|纬度| > 约 66°）的 Placidus 宫位可能无解，回退整宫制。
+		// 极区（|纬度| > 约 66°）的 Placidus 等分宫法可能无解，回退整宫制。
 		houseSystem = 'whole-sign'
 		horoscope = new Horoscope({
-			origin, houseSystem, zodiac: 'tropical',
+			origin, houseSystem, zodiac,
 			aspectPoints: ['bodies', 'points', 'angles'],
 			aspectWithPoints: ['bodies', 'points', 'angles'],
 			aspectTypes: ['major'], language: 'en'
 		})
 	}
-	const modern = mode !== 'classical'
+	const modern = settings.mode !== 'classical'
 	const bodyMap = {}
 	;(horoscope.CelestialBodies.all || []).forEach(item => { bodyMap[item.key] = item })
 	const pointMap = {}
 	;(horoscope.CelestialPoints.all || []).forEach(item => { pointMap[item.key] = item })
 
-	const placements = []
-	const bodyKeys = modern ? MODERN_BODY_KEYS : CLASSICAL_BODY_KEYS
+	const allPlacements = []
+	const bodyKeys = CORE_BODY_KEYS.concat(EXTRA_BODY_KEYS, ASTEROID_KEYS)
 	bodyKeys.forEach(key => {
 		const raw = bodyMap[key]
 		const info = OBJECT_BY_KEY[key]
-		if (raw && info) placements.push(makePlacement(raw, info))
+		if (raw && info) allPlacements.push(makePlacement(raw, info))
 	})
-	if (modern) {
-		MODERN_POINT_KEYS.forEach(key => {
-			const raw = pointMap[key]
-			const info = OBJECT_BY_KEY[key]
-			if (raw && info) placements.push(makePlacement(raw, info))
-		})
-	}
+	const pointKeys = MODERN_POINT_KEYS.concat(EXTRA_POINT_KEYS)
+	pointKeys.forEach(key => {
+		const raw = pointMap[key]
+		const info = OBJECT_BY_KEY[key]
+		if (raw && info) allPlacements.push(makePlacement(raw, info))
+	})
 	const ascInfo = OBJECT_BY_KEY.ascendant
 	const mcInfo = OBJECT_BY_KEY.midheaven
 	const ascendant = makePlacement(horoscope.Ascendant, ascInfo, 1)
 	const midheaven = makePlacement(horoscope.Midheaven, mcInfo, 10)
-	// 轴点也纳入落点列表，参数表与解读都使用同一份数据。
-	placements.push(ascendant, midheaven)
+	allPlacements.push(ascendant, midheaven)
+
+	const placements = allPlacements.filter(item => settings.visible[item.key] !== false)
 
 	const houses = (horoscope.Houses || []).map(rawHouse => {
 		const cusp = rawHouse.ChartPosition.StartPosition.Ecliptic.DecimalDegrees
@@ -239,9 +270,9 @@ export function computeChart(profile, mode = 'modern') {
 		}
 	})
 
-	const sun = placements.find(item => item.key === 'sun')
-	const moon = placements.find(item => item.key === 'moon')
-	const aspects = calculateAspects(placements)
+	const sun = allPlacements.find(item => item.key === 'sun')
+	const moon = allPlacements.find(item => item.key === 'moon')
+	const aspects = aspectsWithin(placements, settings)
 	const elementCounts = { 火: 0, 土: 0, 风: 0, 水: 0 }
 	placements.filter(item => item.kind === 'planet').forEach(item => {
 		if (elementCounts[item.element] !== undefined) elementCounts[item.element]++
@@ -264,8 +295,8 @@ export function computeChart(profile, mode = 'modern') {
 		mode: modern ? 'modern' : 'classical',
 		modeLabel: modern ? '现代' : '古典',
 		houseSystem,
-		houseSystemLabel: houseSystem === 'placidus' ? 'Placidus 分宫' : '整宫制',
-		zodiacLabel: '回归黄道',
+		houseSystemLabel: houseSystemLabel(houseSystem),
+		zodiacLabel: getZodiacLabel(zodiac),
 		utcOffsetMinutes: offset,
 		utcOffsetText: utcOffsetText(offset),
 		timezoneName: (origin.timezone && origin.timezone.name) || '',
@@ -274,13 +305,15 @@ export function computeChart(profile, mode = 'modern') {
 		sun,
 		moon,
 		placements,
+		allPlacements,
 		houses,
 		aspects,
 		elementCounts,
 		signatureText,
 		chartRulerName: chartRuler ? chartRuler.name : '',
 		chartRulerGlyph: chartRuler ? chartRuler.glyph : '',
-		sunSign, moonSign, ascSign
+		sunSign, moonSign, ascSign,
+		settings
 	}
 }
 
