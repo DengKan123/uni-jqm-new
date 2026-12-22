@@ -775,3 +775,41 @@ export function interpretAstrology(params = {}) {
 		timeout: 120000
 	})
 }
+
+/** 同步当前档案的本命性格/元素人格，作为同类评论区的发言资格：POST /community/astrology/personality/member */
+export function syncAstrologyPersonality(params = {}) {
+	return request({
+		url: '/community/astrology/personality/member',
+		method: 'POST',
+		data: {
+			polarityType: params.polarityType || '',
+			elementType: params.elementType || ''
+		}
+	})
+}
+
+/** 读取某个性格/人格房间的评论：GET /community/astrology/personality/comments */
+export function getAstrologyPersonalityComments(params = {}) {
+	return request({
+		url: '/community/astrology/personality/comments',
+		data: {
+			dimension: params.dimension || '',
+			typeKey: params.typeKey || '',
+			page: params.page || 1,
+			size: params.size || 20
+		}
+	})
+}
+
+/** 在当前用户自己的性格/人格房间发言：POST /community/astrology/personality/comments */
+export function addAstrologyPersonalityComment(params = {}) {
+	return request({
+		url: '/community/astrology/personality/comments',
+		method: 'POST',
+		data: {
+			dimension: params.dimension || '',
+			typeKey: params.typeKey || '',
+			content: params.content || ''
+		}
+	})
+}

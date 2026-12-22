@@ -32,6 +32,11 @@ const ELEMENT_META = {
 	风: { type: '社交型', color: '#8edcae' },
 	水: { type: '情感型', color: '#7cc7ee' }
 }
+const ELEMENT_KEYS = { 火: 'fire', 土: 'earth', 风: 'air', 水: 'water' }
+const POLARITY_META = {
+	active: { typeLabel: '主动型', signLabel: '阳性星座', color: '#ff9b9f' },
+	passive: { typeLabel: '被动型', signLabel: '阴性星座', color: '#7cc7ee' }
+}
 
 const WEIGHT = {
 	sun: 14, moon: 14, mercury: 8, venus: 9, mars: 9, jupiter: 8, saturn: 8,
@@ -95,6 +100,7 @@ export function buildNatalElementProfile(chart) {
 	return {
 		total,
 		dominant,
+		elementKey: ELEMENT_KEYS[dominant],
 		typeLabel: meta.type,
 		headline: '[' + (chart.profile.name || '你') + '] 是' + meta.type +
 			'（' + dominant + '象星座占比大）',
@@ -102,9 +108,41 @@ export function buildNatalElementProfile(chart) {
 			element,
 			percent: percent[index],
 			count: counts[element],
+			key: ELEMENT_KEYS[element],
 			type: ELEMENT_META[element].type,
 			color: ELEMENT_META[element].color
 		}))
+	}
+}
+
+/** 本命性格维度：按元素占比归并阳性（火/风）与阴性（土/水）星座。 */
+export function buildNatalPolarityProfile(chart) {
+	const elements = buildNatalElementProfile(chart)
+	const percentOf = keys => keys.reduce((sum, element) => {
+		const item = elements.stats.find(row => row.element === element)
+		return sum + (item ? item.percent : 0)
+	}, 0)
+	const activePercent = percentOf(['火', '风'])
+	const passivePercent = percentOf(['土', '水'])
+	const dominant = activePercent >= passivePercent ? 'active' : 'passive'
+	const meta = POLARITY_META[dominant]
+	return {
+		dominant,
+		typeLabel: meta.typeLabel,
+		signLabel: meta.signLabel,
+		color: meta.color,
+		activePercent,
+		passivePercent,
+		headline: '[' + (chart.profile.name || '你') + '] 是' + meta.typeLabel +
+			'（' + meta.signLabel + '占比大）',
+		stats: [
+			Object.assign({ key: 'active', percent: activePercent }, POLARITY_META.active, {
+				signLabel: '阳性星座', typeLabel: '主动型'
+			}),
+			Object.assign({ key: 'passive', percent: passivePercent }, POLARITY_META.passive, {
+				signLabel: '阴性星座', typeLabel: '被动型'
+			})
+		]
 	}
 }
 
@@ -121,6 +159,7 @@ function compactAspect(item) {
 function buildNatalInput(variant) {
 	const chart = variant.chart
 	const elementProfile = buildNatalElementProfile(chart)
+	const polarityProfile = buildNatalPolarityProfile(chart)
 	const coreKeys = ['sun', 'moon', 'ascendant', 'midheaven']
 	const core = coreKeys.map(key => chart[key]).filter(Boolean).map(compactPlacement)
 	const placements = chart.placements.filter(item => item.kind !== 'angle').map(compactPlacement)
@@ -132,6 +171,7 @@ function buildNatalInput(variant) {
 		name: chart.profile.name,
 		headline: elementProfile.headline,
 		elementProfile,
+		polarityProfile,
 		core,
 		placements,
 		aspects
@@ -595,7 +635,8 @@ export function mergeBasicReadingResponse(original, rawText) {
 			headline: original.headline,
 			name: original.name,
 			summary,
-			elementProfile: original.elementProfile
+			elementProfile: original.elementProfile,
+			polarityProfile: original.polarityProfile
 		}
 	}
 	const sourceCards = Array.isArray(parsed.cards) ? parsed.cards : []

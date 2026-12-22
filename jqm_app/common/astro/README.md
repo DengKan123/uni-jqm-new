@@ -18,6 +18,7 @@
 - 合盘入口改为双人档案选择界面：点「合盘」先打开档案列表，没有档案时必须先添加；已有档案可任意选择，且必须选正好两位不同档案（先选的为主盘，后选的为合盘对象）后，点「选择完成」才进入合盘。再次点合盘可重选并修改主盘/对象顺序。
 - `wheelSvg.js` 同时负责法达外环、小限外环与叠盘圆盘；符号使用内置字体子集，不依赖系统是否安装占星符号字体。
 - `basicReadings.js` 做测测式「基础解读」的命中计算：本命用十大行星元素占比生成「物质型 / 动力型 / 社交型 / 情感型」元素分布；行运找行运过本命宫位与跨盘相位；次限/三限找推运盘内部相位并估算起止时间窗；日返/月返找返照盘当令落点。单次最多送 4 个命中，行运默认 3 张、次限 2 张、三限 3 张、日月返各 1 张首屏卡片，其余由「更多解读」展开。
+- 本命基础解读还会按阳性（火/风）与阴性（土/水）星座占比生成「主动型 / 被动型」性格卡；性格卡与元素人格卡下方各有一个「同类评论区」。当前档案的基础解读出结果后会把 `polarityType`（active/passive）与 `elementType`（fire/earth/air/water）同步到后端；评论按 `(dimension, typeKey)` 分房，读取公开，写入时后端校验用户当前已同步身份必须匹配房间，评论内容最长 300 字。接口为 `POST /community/astrology/personality/member`、`GET/POST /community/astrology/personality/comments`，相关表见后端 `sql/community_astrology_personality_ddl.sql`。
 - 「基础解读」通过 `/community/astrology/interpret` 的 `scene=basic-cards` / `scene=natal-elements` 生成结构化 JSON 卡片；「AI 深度解读」用 `scene=deep`。结构化请求优先使用百炼 `response_format=json_schema` 约束字段与卡片数，不支持时回退 `json_object`，并对返回做宽松 JSON 解析后规范化、最多重试 3 次。返回值含输入/输出/缓存 token 与估算费用，深度解读会在页面显示，基础解读界面保持测测式卡片。失败时保留明确错误提示，不伪造 AI 文本。
 - 解读写入 `community_astrology_reading`（见后端 `sql/community_astrology_reading_ddl.sql`），按 `user_id + scene + cache_date + chart_hash` 缓存：基础解读命中当天缓存直接返回、不重复调用模型；深度解读也会在首次生成后缓存，用户点击「重新生成」时带 `regenerate=true` 绕过缓存并更新同一条记录。`cache_date` 是日级 key：推运/行运/返照取所选日期，本命取生成当天；`chart_hash` 由不含时分的日级盘面指纹 `cacheKey` 计算，同一天内只改时间仍会读到同一份解读。
 - 当前最低价模型取 `ai_model` 表中的 `qwen3.7-flash`（标准价：输入 0.2 元/百万 tokens、缓存输入 0.04 元/百万、输出 0.8 元/百万，输入 <=32k 档）。结构化基础解读实测约 ¥0.00027–0.00067/次（本命元素摘要最便宜，行运/推运 4 张卡片更高）；实际以百炼账单为准。

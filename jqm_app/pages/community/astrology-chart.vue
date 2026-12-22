@@ -230,6 +230,28 @@
 
 							<template v-else-if="basicReadyData">
 								<template v-if="basicReadyData.layout === 'natal-elements'">
+									<view v-if="personalitySyncError" class="personality-sync-error">
+										<text>{{ personalitySyncError }}</text>
+										<text class="personality-sync-retry" @click="retryPersonalitySync">重试</text>
+									</view>
+									<view v-if="natalPolarityProfile" class="element-card glass">
+										<text class="element-card-title">{{ natalPolarityProfile.headline }}</text>
+										<view class="element-chart-row">
+											<view class="element-donut" :style="{ background: polarityDonutBackground }">
+												<view class="element-donut-hole"></view>
+											</view>
+											<view class="element-legend">
+												<view v-for="item in natalPolarityProfile.stats" :key="'pol-' + item.key" class="element-legend-item">
+													<view class="element-dot" :style="{ background: item.color }"></view>
+													<text class="element-legend-main">{{ item.percent }}%{{ item.signLabel }}</text>
+													<text class="element-legend-type">{{ item.typeLabel }}</text>
+												</view>
+											</view>
+										</view>
+										<astrology-personality-comments dimension="polarity" :type-key="natalPolarityProfile.dominant"
+											:type-label="natalPolarityProfile.typeLabel" :accent-color="natalPolarityProfile.color"
+											:reload-version="personalitySyncVersion"></astrology-personality-comments>
+									</view>
 									<view class="element-card glass">
 										<text class="element-card-title">{{ basicReadyData.headline }}</text>
 										<view class="element-chart-row">
@@ -247,6 +269,9 @@
 										<view class="element-divider"></view>
 										<text class="element-summary-text">{{ expandedTextFor('natal-elements', basicReadyData.summary) }}</text>
 										<text v-if="basicReadyData.summary.length > 96" class="basic-card-more" @click="toggleBasicCard('natal-elements')">{{ isBasicCardExpanded('natal-elements') ? '收起' : '全文' }}</text>
+										<astrology-personality-comments dimension="element" :type-key="basicReadyData.elementProfile.elementKey"
+											:type-label="basicReadyData.elementProfile.typeLabel" :accent-color="natalElementColor"
+											:reload-version="personalitySyncVersion"></astrology-personality-comments>
 									</view>
 								</template>
 								<template v-else>
@@ -741,13 +766,14 @@ import {
 import {
 	createSettings, normalizeSettings, applyModePreset, HOUSE_SYSTEMS, houseSystemLabel
 } from '@/common/astro/settings.js'
-import { interpretAstrology } from '@/api/community.js'
+import { interpretAstrology, syncAstrologyPersonality } from '@/api/community.js'
 import {
 	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
-	buildBasicReadingInput, mergeBasicReadingResponse
+	buildBasicReadingInput, mergeBasicReadingResponse, buildNatalPolarityProfile
 } from '@/common/astro/basicReadings.js'
 import { buildSkyDayEvents } from '@/common/astro/skyEvents.js'
 import { asteroidPositionAtUtc, ASTEROID_NAMES } from '@/common/astro/asteroidPositions.js'
+import AstrologyPersonalityComments from './components/astrology-personality-comments.vue'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
@@ -891,6 +917,7 @@ function freshBasicReadingState() {
 }
 
 export default {
+	components: { AstrologyPersonalityComments },
 	data() {
 		const now = todayParts()
 		return {
@@ -912,6 +939,10 @@ export default {
 			basicExpanded: false,
 			expandedBasicCards: [],
 			basicTimer: null,
+			personalitySyncKey: '',
+			personalitySyncVersion: 0,
+			personalitySyncSeq: 0,
+			personalitySyncError: '',
 			sheet: '',
 			synastryPickerVisible: false,
 			synastryDraftIds: [],
@@ -1278,6 +1309,39 @@ export default {
 			const state = this.basicReading
 			return state.metaSignature === this.aiSignature ? state.meta : null
 		},
+		natalPolarityProfile() {
+			const data = this.basicReadyData
+			if (!data || data.layout !== 'natal-elements') return null
+			if (data.polarityProfile) return data.polarityProfile
+			return this.displayChart && this.displayChart.profile
+				? buildNatalPolarityProfile(this.displayChart) : null
+		},
+		natalElementColor() {
+			const data = this.basicReadyData
+			if (!data || !data.elementProfile) return '#f5c178'
+			const item = data.elementProfile.stats.find(row => row.element === data.elementProfile.dominant)
+			return item ? item.color : '#f5c178'
+		},
+		polarityDonutBackground() {
+			const profile = this.natalPolarityProfile
+			if (!profile) return 'conic-gradient(#2b2445 0% 100%)'
+			let cursor = 0
+			const stops = profile.stats.map(item => {
+				const start = cursor
+				cursor += item.percent
+				return item.color + ' ' + start + '% ' + cursor + '%'
+			})
+			return 'conic-gradient(' + stops.join(',') + ')'
+		},
+		personalityIdentityKey() {
+			if (!this.showStructuredReader || this.kind !== 'natal') return ''
+			const data = this.basicReadyData
+			const polarity = this.natalPolarityProfile
+			if (!data || data.layout !== 'natal-elements' || !data.elementProfile || !polarity) return ''
+			const elementKey = data.elementProfile.elementKey || ''
+			const polarityKey = polarity.dominant || ''
+			return elementKey && polarityKey ? elementKey + '|' + polarityKey : ''
+		},
 		basicLoadingText() {
 			return this.kind === 'natal'
 				? '正在生成本命基础解读，请稍候…'
@@ -1386,6 +1450,9 @@ export default {
 	watch: {
 		aiSignature() {
 			this.scheduleBasicReading()
+		},
+		personalityIdentityKey() {
+			this.syncPersonalityIdentity()
 		}
 	},
 	onLoad(options) {
@@ -1676,6 +1743,37 @@ export default {
 		readingCacheDate() {
 			// 本命没有时间盘，按生成当天缓存；推运/行运/返照按用户所选日期缓存。
 			return this.kind === 'natal' ? todayParts().date : this.targetDate
+		},
+		async syncPersonalityIdentity() {
+			const key = this.personalityIdentityKey
+			const seq = ++this.personalitySyncSeq
+			if (!key) {
+				this.personalitySyncKey = ''
+				this.personalitySyncError = ''
+				return
+			}
+			if (key === this.personalitySyncKey) return
+			const data = this.basicReadyData
+			const polarity = this.natalPolarityProfile
+			if (!data || !data.elementProfile || !polarity) return
+			this.personalitySyncError = ''
+			try {
+				await syncAstrologyPersonality({
+					polarityType: polarity.dominant,
+					elementType: data.elementProfile.elementKey
+				})
+				if (seq !== this.personalitySyncSeq || this.personalityIdentityKey !== key) return
+				this.personalitySyncKey = key
+				this.personalitySyncVersion++
+			} catch (e) {
+				if (seq !== this.personalitySyncSeq || this.personalityIdentityKey !== key) return
+				const message = (e && (e.message || e.msg)) || '同步当前人格身份失败'
+				this.personalitySyncError = '交流区身份同步失败：' + String(message).slice(0, 100)
+			}
+		},
+		retryPersonalitySync() {
+			this.personalitySyncKey = ''
+			this.syncPersonalityIdentity()
 		},
 		async generateBasicReading(force = false) {
 			if (!this.showStructuredReader) return
@@ -5441,6 +5539,27 @@ export default {
 	line-height: 1.4;
 	color: #9d90b3;
 	white-space: nowrap;
+}
+
+.personality-sync-error {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 17rpx;
+	padding: 17rpx 22rpx;
+	border-radius: 20rpx;
+	border: 1rpx solid rgba(232, 139, 154, 0.22);
+	background: rgba(217, 109, 130, 0.1);
+	font-size: 21rpx;
+	line-height: 1.6;
+	color: #e2a3ad;
+}
+
+.personality-sync-retry {
+	flex-shrink: 0;
+	margin-left: 16rpx;
+	color: #f0d2a1;
+	text-decoration: underline;
 }
 
 </style>
