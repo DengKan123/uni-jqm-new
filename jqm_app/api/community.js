@@ -757,7 +757,7 @@ export function rephraseWisdomQuestion(params = {}) {
 
 /** 星盘 AI 基础/深度解读：POST /community/astrology/interpret { scene: basic|deep } */
 export function interpretAstrology(params = {}) {
-	const scene = params.scene === 'deep' || params.scene === 'basic-cards' || params.scene === 'natal-elements'
+	const scene = params.scene === 'deep' || params.scene === 'basic-cards' || params.scene === 'natal-elements' || params.scene === 'sky-events'
 		? params.scene : 'basic'
 	return request({
 		url: '/community/astrology/interpret',
@@ -826,6 +826,15 @@ export function syncAstrologyTransitCommentTypes(params = {}) {
 		url: '/community/astrology/comment-types/transit/sync',
 		method: 'POST',
 		data: { tags: params.tags || [] }
+	})
+}
+
+/** 把星象日历的事件标题加入 sky 类型字典（新标题加入，旧标题复用）：POST /community/astrology/comment-types/sky/sync */
+export function syncAstrologySkyCommentTypes(params = {}) {
+	return request({
+		url: '/community/astrology/comment-types/sky/sync',
+		method: 'POST',
+		data: { titles: params.titles || [] }
 	})
 }
 

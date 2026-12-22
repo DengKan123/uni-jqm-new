@@ -138,6 +138,16 @@
 			}
 		},
 		{
+			"path": "pages/community/astrology-sky-calendar",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#070512",
+				"disableScroll": true
+			}
+		},
+		{
 			"path": "pages/my/my",
 			"style": {
 				"navigationBarTitleText": "",

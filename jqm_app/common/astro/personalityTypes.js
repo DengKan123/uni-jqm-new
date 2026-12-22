@@ -50,6 +50,16 @@ export function personalityRoomMeta(dimension, typeKey) {
 			description: '正在经历「' + typeKey + '」行运主题的测友，在这里分享真实感受与经验。'
 		}
 	}
+	if (dimension === 'sky' && typeKey) {
+		return {
+			dimension: 'sky',
+			typeKey,
+			typeLabel: typeKey,
+			signLabel: '',
+			color: '#f5c178',
+			description: '同一个天象下，在这里分享你的感受、观察和此刻的状态。'
+		}
+	}
 	return {
 		dimension: dimension || '',
 		typeKey: typeKey || '',

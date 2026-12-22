@@ -187,6 +187,9 @@
 									<text class="sky-event-title">{{ event.title }}</text>
 								</view>
 							</view>
+							<view class="sky-events-more" hover-class="tap-dim" @click="openSkyCalendar">
+								<text>更多星象解读</text><text class="sky-events-more-arrow">›</text>
+							</view>
 							<text class="sky-events-foot">时间按档案所在地时区显示 · 月空亡以传统七曜的主要相位计。</text>
 						</view>
 
@@ -2237,6 +2240,12 @@ export default {
 		},
 		goCommunity() {
 			uni.navigateTo({ url: '/pages/community/community' })
+		},
+		openSkyCalendar() {
+			const date = this.targetDate || todayParts().date
+			uni.navigateTo({
+				url: '/pages/community/astrology-sky-calendar?date=' + encodeURIComponent(date)
+			})
 		},
 		async generateAiReading(scene, regenerate = false) {
 			const targetScene = scene === 'deep' ? 'deep' : 'basic'
@@ -5344,6 +5353,27 @@ export default {
 	font-size: 22rpx;
 	line-height: 1.7;
 	color: #9d91b5;
+}
+
+.sky-events-more {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 16rpx;
+	padding: 22rpx 26rpx;
+	border: 1rpx solid rgba(245, 193, 120, 0.28);
+	border-radius: 22rpx;
+	background: linear-gradient(120deg, rgba(245, 193, 120, 0.13), rgba(125, 91, 163, 0.12));
+	font-size: 26rpx;
+	line-height: 1.3;
+	color: #f4d8aa;
+	letter-spacing: 2rpx;
+}
+
+.sky-events-more-arrow {
+	font-size: 34rpx;
+	line-height: 1;
+	color: #d8b985;
 }
 
 .sky-events-foot {
