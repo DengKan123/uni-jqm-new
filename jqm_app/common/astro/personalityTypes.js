@@ -40,6 +40,16 @@ const ROOMS = {
 export function personalityRoomMeta(dimension, typeKey) {
 	const meta = ROOMS[typeKey]
 	if (meta && meta.dimension === dimension) return Object.assign({}, meta)
+	if (dimension === 'transit' && typeKey) {
+		return {
+			dimension: 'transit',
+			typeKey,
+			typeLabel: typeKey,
+			signLabel: '',
+			color: '#8edcae',
+			description: '正在经历「' + typeKey + '」行运主题的测友，在这里分享真实感受与经验。'
+		}
+	}
 	return {
 		dimension: dimension || '',
 		typeKey: typeKey || '',

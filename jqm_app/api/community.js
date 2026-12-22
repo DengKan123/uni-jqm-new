@@ -820,6 +820,15 @@ export function syncAstrologyPersonality(params = {}) {
 	})
 }
 
+/** 同步当前行运解读里的方向标签，作为行运类型评论区的准入：POST /community/astrology/comment-types/transit/sync */
+export function syncAstrologyTransitCommentTypes(params = {}) {
+	return request({
+		url: '/community/astrology/comment-types/transit/sync',
+		method: 'POST',
+		data: { tags: params.tags || [] }
+	})
+}
+
 /** 读取某个性格/人格房间的评论：GET /community/astrology/personality/comments */
 export function getAstrologyPersonalityComments(params = {}) {
 	return request({

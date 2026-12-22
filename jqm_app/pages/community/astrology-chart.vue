@@ -282,7 +282,8 @@
 										<view class="reading-card-top">
 											<text class="reading-card-title">{{ card.title }}</text>
 											<view v-if="card.tags && card.tags.length" class="reading-card-tags">
-												<text v-for="tag in card.tags" :key="card.id + '-' + tag" class="reading-card-tag">{{ tag }}</text>
+												<text v-for="tag in card.tags" :key="card.id + '-' + tag" class="reading-card-tag"
+													@click.stop="openTransitCommentRoom(tag, card)">{{ tag }}</text>
 											</view>
 										</view>
 										<view class="reading-card-progress"><view class="reading-card-progress-fill" :style="{ width: Math.round((card.progress || 0) * 100) + '%' }"></view></view>
@@ -294,8 +295,8 @@
 											<text class="reading-card-text">{{ expandedTextFor(card.id, card.text) }}</text>
 											<text v-if="card.text.length > 96" class="reading-card-more" @click="toggleBasicCard(card.id)">{{ isBasicCardExpanded(card.id) ? '收起' : '全文' }}</text>
 										</view>
-										<view class="reading-card-community" hover-class="tap-dim" @click="goCommunity">
-											<text>同类交流地 · 去社区聊聊</text><text class="reading-card-community-arrow">›</text>
+										<view class="reading-card-community" hover-class="tap-dim" @click="openBasicCardCommunity(card)">
+											<text>{{ basicCardCommunityLabel(card) }}</text><text class="reading-card-community-arrow">›</text>
 										</view>
 									</view>
 								</template>
@@ -795,7 +796,8 @@ import {
 	createSettings, normalizeSettings, applyModePreset, HOUSE_SYSTEMS, houseSystemLabel
 } from '@/common/astro/settings.js'
 import {
-	interpretAstrology, getAstrologyBasicReadingCache, saveAstrologyTransitParamSnapshot, syncAstrologyPersonality
+	interpretAstrology, getAstrologyBasicReadingCache, saveAstrologyTransitParamSnapshot,
+	syncAstrologyPersonality, syncAstrologyTransitCommentTypes
 } from '@/api/community.js'
 import {
 	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
@@ -803,6 +805,7 @@ import {
 } from '@/common/astro/basicReadings.js'
 import { buildSkyDayEvents } from '@/common/astro/skyEvents.js'
 import { asteroidPositionAtUtc, ASTEROID_NAMES } from '@/common/astro/asteroidPositions.js'
+import { savePersonalityCommentContext } from '@/common/astro/personalityTypes.js'
 import AstrologyPersonalityComments from './components/astrology-personality-comments.vue'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -977,6 +980,8 @@ export default {
 			personalitySyncVersion: 0,
 			personalitySyncSeq: 0,
 			personalitySyncError: '',
+			transitCommentTypeSyncSeq: 0,
+			transitCommentTypeSyncKey: '',
 			commentPreviewVersion: 0,
 			paramSnapshotSeq: 0,
 			paramSnapshotSaving: false,
@@ -1538,6 +1543,27 @@ export default {
 			const polarityKey = polarity.dominant || ''
 			return elementKey && polarityKey ? elementKey + '|' + polarityKey : ''
 		},
+		transitCommentTypes() {
+			if (this.kind !== 'transit') return []
+			const data = this.basicReadyData
+			if (!data || data.layout !== 'basic-cards') return []
+			const tags = []
+			;(data.cards || []).forEach(card => {
+				;(card.tags || []).forEach(tag => {
+					const label = String(tag || '').trim()
+					if (/^[\u4e00-\u9fff]{2,4}[↑↓]$/.test(label) && tags.indexOf(label) === -1) {
+						tags.push(label)
+					}
+				})
+			})
+			return tags
+		},
+		transitCommentTypeSignature() {
+			if (this.kind !== 'transit' || !this.showStructuredReader) return ''
+			const data = this.basicReadyData
+			if (!data || data.layout !== 'basic-cards') return ''
+			return this.transitCommentTypes.join('|') || '__none__'
+		},
 		basicLoadingText() {
 			if (this.basicReading.cacheChecking && this.basicReading.loadingSignature === this.aiSignature) {
 				return this.kind === 'natal'
@@ -1672,6 +1698,9 @@ export default {
 		},
 		personalityIdentityKey() {
 			this.syncPersonalityIdentity()
+		},
+		transitCommentTypeSignature() {
+			this.syncTransitCommentTypesFromReading()
 		},
 		sheet(name) {
 			if (name === 'params' && this.kind === 'transit') {
@@ -2004,6 +2033,66 @@ export default {
 		retryPersonalitySync() {
 			this.personalitySyncKey = ''
 			this.syncPersonalityIdentity()
+		},
+		async syncTransitCommentTypesFromReading() {
+			const signature = this.transitCommentTypeSignature
+			const seq = ++this.transitCommentTypeSyncSeq
+			if (!signature) {
+				this.transitCommentTypeSyncKey = ''
+				return false
+			}
+			if (signature === this.transitCommentTypeSyncKey) return true
+			try {
+				await syncAstrologyTransitCommentTypes({ tags: this.transitCommentTypes })
+				if (seq !== this.transitCommentTypeSyncSeq || this.transitCommentTypeSignature !== signature) return false
+				this.transitCommentTypeSyncKey = signature
+				return true
+			} catch (e) {
+				if (seq === this.transitCommentTypeSyncSeq && this.transitCommentTypeSignature === signature) {
+					const message = (e && (e.message || e.msg)) || '同步行运交流类型失败'
+					uni.showToast({ title: String(message).slice(0, 60), icon: 'none' })
+				}
+				return false
+			}
+		},
+		firstBasicCardTag(card) {
+			if (this.kind !== 'transit' || !card || !Array.isArray(card.tags)) return ''
+			for (let index = 0; index < card.tags.length; index++) {
+				const tag = String(card.tags[index] || '').trim()
+				if (/^[\u4e00-\u9fff]{2,4}[↑↓]$/.test(tag)) return tag
+			}
+			return ''
+		},
+		basicCardCommunityLabel(card) {
+			const tag = this.firstBasicCardTag(card)
+			return tag ? '同类交流地 · ' + tag + '交流区' : '同类交流地 · 去社区聊聊'
+		},
+		async openBasicCardCommunity(card) {
+			if (this.kind !== 'transit') {
+				this.goCommunity()
+				return
+			}
+			const tag = this.firstBasicCardTag(card)
+			if (!tag) {
+				this.goCommunity()
+				return
+			}
+			await this.openTransitCommentRoom(tag, card)
+		},
+		async openTransitCommentRoom(tag, card) {
+			const label = String(tag || '').trim()
+			if (!label) return
+			await this.syncTransitCommentTypesFromReading()
+			savePersonalityCommentContext({
+				dimension: 'transit',
+				typeKey: label,
+				typeLabel: label,
+				signLabel: '',
+				summary: (card && card.text) || ''
+			})
+			uni.navigateTo({
+				url: '/pages/community/astrology-personality-comments?dimension=transit&typeKey=' + encodeURIComponent(label)
+			})
 		},
 		async syncTransitParamSnapshot() {
 			if (this.kind !== 'transit' || this.sheet !== 'params') return
