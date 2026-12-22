@@ -135,17 +135,16 @@
 
 						<view v-if="kind === 'synastry'" class="partner-bar">
 							<view class="partner-info">
-								<text class="partner-caption">合盘对象</text>
-								<picker v-if="synastryPartners.length" mode="selector" :range="synastryPartnerNames"
-									:value="partnerIndex" @change="onPartnerChange">
-									<view class="partner-picker">
-										<text class="partner-name">{{ partnerDisplayName }}</text>
-										<text class="partner-arrow">⌄</text>
-									</view>
-								</picker>
-								<text v-else class="partner-name">尚未选择</text>
+								<text class="partner-caption">合盘两人</text>
+								<view class="partner-picked-names">
+									<text class="partner-name">{{ primaryProfile.name }}</text>
+									<text class="partner-role">主盘</text>
+									<text class="partner-x">×</text>
+									<text class="partner-name">{{ selectedPartner ? selectedPartner.name : '—' }}</text>
+									<text v-if="selectedPartner" class="partner-role">对象</text>
+								</view>
 							</view>
-							<view class="partner-add" hover-class="tap-dim" @click="openForm(null)"><text>＋ 新建档案</text></view>
+							<view class="partner-add" hover-class="tap-dim" @click="openSynastryPicker"><text>重选</text></view>
 						</view>
 
 						<view class="quick-placement-row">
@@ -167,6 +166,28 @@
 								<text>参数</text>
 								<view class="param-grid-icon"><view></view><view></view><view></view><view></view><view></view><view></view></view>
 							</view>
+						</view>
+
+						<view v-if="kind === 'sky'" class="sky-events-block">
+							<view class="sky-events-head">
+								<view class="sky-events-heading">
+									<view class="sky-events-icon"><text>✦</text></view>
+									<text class="sky-events-title">{{ skyEventsTitle }}</text>
+								</view>
+								<text class="sky-events-count">{{ skyDayEvents.length }} 条</text>
+							</view>
+							<text class="sky-events-sub">{{ skyEventsSubtitle }}</text>
+							<view class="sky-events-card glass">
+								<view v-if="!skyDayEvents.length" class="sky-events-empty">
+									<text>这一天没有需要特别留意的月亮相位或换座。</text>
+								</view>
+								<view v-for="event in skyDayEvents" :key="event.id" class="sky-event-row" :class="'sky-event-' + event.type">
+									<text class="sky-event-time">{{ event.time }}</text>
+									<view class="sky-event-dot"></view>
+									<text class="sky-event-title">{{ event.title }}</text>
+								</view>
+							</view>
+							<text class="sky-events-foot">时间按档案所在地时区显示 · 月空亡以传统七曜的主要相位计。</text>
 						</view>
 
 						<view v-if="kind === 'synastry' && synastryPeople.length" class="synastry-people">
@@ -316,6 +337,62 @@
 				<view class="bottom-space"></view>
 			</view>
 		</scroll-view>
+
+		<!-- 合盘入口：先选两位档案，再进入合盘 -->
+		<view v-if="synastryPickerVisible && !sheet" class="synastry-picker">
+			<view class="synastry-picker-head">
+				<view class="synastry-picker-back" hover-class="tap-dim" @click="cancelSynastryPicker"><text>‹</text></view>
+				<view class="synastry-picker-title-wrap">
+					<text class="synastry-picker-kicker">SYNASTRY · ARCHIVES</text>
+					<text class="synastry-picker-title">选择合盘档案</text>
+				</view>
+				<text class="synastry-picker-count">{{ synastryDraftIds.length }}/2</text>
+			</view>
+			<view class="synastry-picker-hint glass">
+				<text class="synastry-picker-hint-main">选择两位档案进入合盘：先选的为主盘，后选的为合盘对象。</text>
+				<text class="synastry-picker-hint-sub">必须选择两位不同的档案，也可以先添加新的档案。</text>
+			</view>
+			<view class="synastry-picker-search">
+				<text class="synastry-picker-search-icon">⌕</text>
+				<input class="synastry-picker-search-input" v-model="synastrySearch" type="text" placeholder="搜索档案"
+					placeholder-class="synastry-picker-search-placeholder" />
+				<text v-if="synastrySearch" class="synastry-picker-search-clear" @click="synastrySearch = ''">×</text>
+			</view>
+			<scroll-view scroll-y class="synastry-picker-scroll" :show-scrollbar="false">
+				<view v-if="!profiles.length" class="synastry-picker-empty">
+					<text class="synastry-picker-empty-star">✦</text>
+					<text class="synastry-picker-empty-title">还没有星盘档案</text>
+					<text class="synastry-picker-empty-text">合盘需要两个人的出生信息。先添加两位档案，再回来选择要合盘的两个人。</text>
+					<view class="synastry-picker-add" hover-class="tap-dim" @click="openForm(null)"><text>＋ 添加档案</text></view>
+				</view>
+				<template v-else>
+					<view v-if="!synastryFilteredProfiles.length" class="synastry-picker-noresult"><text>没有找到匹配的档案</text></view>
+					<view v-for="p in synastryFilteredProfiles" :key="'synpick-' + p.id" class="synastry-pick-row"
+						:class="{ picked: synastryDraftIds.indexOf(p.id) !== -1 }" @click="toggleSynastryProfile(p.id)">
+						<view class="synastry-pick-check"><text v-if="synastryDraftIds.indexOf(p.id) !== -1">{{ synastryDraftIds.indexOf(p.id) + 1 }}</text></view>
+						<view class="synastry-pick-avatar"><text>{{ avatarOf(p) }}</text></view>
+						<view class="synastry-pick-main">
+							<view class="synastry-pick-name-line">
+								<text class="synastry-pick-name">{{ p.name }}</text>
+								<text v-if="synastryDraftIds.indexOf(p.id) === 0" class="synastry-pick-role">主盘</text>
+								<text v-else-if="synastryDraftIds.indexOf(p.id) === 1" class="synastry-pick-role">合盘对象</text>
+							</view>
+							<text class="synastry-pick-meta">{{ summaryOf(p) }}</text>
+						</view>
+					</view>
+					<view class="synastry-picker-add" hover-class="tap-dim" @click="openForm(null)"><text>＋ 添加档案</text></view>
+				</template>
+				<view class="synastry-picker-bottom-space"></view>
+			</scroll-view>
+			<view class="synastry-picker-foot">
+				<view class="synastry-picker-selected">
+					<text class="synastry-picker-selected-main">已选择 {{ synastryDraftIds.length }}/2 人</text>
+					<text class="synastry-picker-selected-names">{{ synastryDraftNames || '请选择两位档案' }}</text>
+				</view>
+				<view class="synastry-picker-confirm" :class="{ disabled: !synastryCanConfirm }" hover-class="tap-dim"
+					@click="confirmSynastrySelection"><text>选择完成</text></view>
+			</view>
+		</view>
 
 		<!-- 参数 / 解读 / 档案 / 生辰表单 / 模式设置 / 盘式列表 -->
 		<view v-if="sheet" class="sheet-mask" @click="closeSheet">
@@ -628,6 +705,7 @@ import {
 	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
 	buildBasicReadingInput, mergeBasicReadingResponse
 } from '@/common/astro/basicReadings.js'
+import { buildSkyDayEvents } from '@/common/astro/skyEvents.js'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
@@ -714,6 +792,9 @@ export default {
 			expandedBasicCards: [],
 			basicTimer: null,
 			sheet: '',
+			synastryPickerVisible: false,
+			synastryDraftIds: [],
+			synastrySearch: '',
 			formBackTo: '',
 			formEditingId: '',
 			form: newProfileForm(),
@@ -758,15 +839,24 @@ export default {
 			const list = this.synastryPartners
 			return list.find(item => item.id === this.partnerId) || list[0] || null
 		},
-		synastryPartnerNames() {
-			return this.synastryPartners.map(item => item.name)
+		synastryFilteredProfiles() {
+			const query = String(this.synastrySearch || '').trim().toLowerCase()
+			if (!query) return this.profiles
+			return this.profiles.filter(profile => {
+				return [profile.name, profile.gender, profile.birthDate, profile.city]
+					.some(value => String(value || '').toLowerCase().indexOf(query) !== -1)
+			})
 		},
-		partnerIndex() {
-			const index = this.synastryPartners.findIndex(item => item.id === (this.selectedPartner && this.selectedPartner.id))
-			return index < 0 ? 0 : index
+		synastryDraftNames() {
+			return this.synastryDraftIds.map(id => {
+				const profile = this.profiles.find(item => item.id === id)
+				return profile ? profile.name : ''
+			}).filter(Boolean).join(' × ')
 		},
-		partnerDisplayName() {
-			return this.selectedPartner ? this.selectedPartner.name : '尚未选择'
+		synastryCanConfirm() {
+			if (this.synastryDraftIds.length !== 2) return false
+			const ids = this.synastryDraftIds
+			return ids[0] !== ids[1] && ids.every(id => this.profiles.some(profile => profile.id === id))
 		},
 		relocationCity() {
 			let city = CITIES.find(item => item.name === this.relocationCityName)
@@ -840,6 +930,21 @@ export default {
 		},
 		showDateBar() {
 			return !!this.dateUnit
+		},
+		skyDayEvents() {
+			if (this.kind !== 'sky') return []
+			return buildSkyDayEvents({
+				profile: this.primaryProfile,
+				targetDate: this.targetDate,
+				settings: this.settings
+			})
+		},
+		skyEventsTitle() {
+			return this.targetDate === todayParts().date ? '今日星象' : '当日星象'
+		},
+		skyEventsSubtitle() {
+			const city = (this.primaryProfile && this.primaryProfile.city) || '所在地'
+			return this.targetDate + ' · ' + city + '当地时间'
 		},
 		quickPlacements() {
 			const chart = this.displayChart
@@ -1046,6 +1151,7 @@ export default {
 		this.loadSettings()
 		this.loadProfiles()
 		this.ready = true
+		if (this.kind === 'synastry') this.openSynastryPicker()
 		this.tabScrollIntoView = this.tabAnchorFor(this.kind)
 		if (this.pendingView === 'reading') {
 			this.readingMode = 'basic'
@@ -1061,6 +1167,10 @@ export default {
 	onBackPress() {
 		if (this.sheet) {
 			this.closeSheet()
+			return true
+		}
+		if (this.synastryPickerVisible) {
+			this.cancelSynastryPicker()
 			return true
 		}
 		return false
@@ -1131,13 +1241,85 @@ export default {
 		},
 		selectKind(key) {
 			if (key !== 'synastry' && !CHART_TYPE_BY_KEY[key]) return
+			if (key === 'synastry') {
+				this.sheet = ''
+				this.openSynastryPicker()
+				return
+			}
 			this.kind = key
 			this.readingMode = 'basic'
 			this.sheet = ''
 			this.tabScrollIntoView = ''
-			if (key !== 'synastry') {
-				this.$nextTick(() => { this.tabScrollIntoView = this.tabAnchorFor(key) })
+			this.$nextTick(() => { this.tabScrollIntoView = this.tabAnchorFor(key) })
+		},
+		openSynastryPicker() {
+			const draft = []
+			if (this.kind === 'synastry') {
+				const has = id => this.profiles.some(profile => profile.id === id)
+				if (has(this.activeId)) draft.push(this.activeId)
+				if (has(this.partnerId) && this.partnerId !== this.activeId) draft.push(this.partnerId)
 			}
+			this.synastryDraftIds = draft.slice(0, 2)
+			this.synastrySearch = ''
+			this.synastryPickerVisible = true
+			this.sheet = ''
+			if (this.basicTimer) {
+				clearTimeout(this.basicTimer)
+				this.basicTimer = null
+			}
+		},
+		cancelSynastryPicker() {
+			this.synastryPickerVisible = false
+			this.synastryDraftIds = []
+			this.synastrySearch = ''
+			if (this.kind !== 'synastry') {
+				if (!this.activeProfile && this.profiles.length) {
+					const first = this.profiles[0]
+					this.activeId = first.id
+					if (this.cityNames.indexOf(first.city) !== -1) this.relocationCityName = first.city
+					this.persistProfiles()
+				}
+				this.scheduleBasicReading(120)
+			}
+		},
+		toggleSynastryProfile(id) {
+			if (!this.profiles.some(profile => profile.id === id)) return
+			const index = this.synastryDraftIds.indexOf(id)
+			if (index !== -1) {
+				this.synastryDraftIds.splice(index, 1)
+				return
+			}
+			if (this.synastryDraftIds.length >= 2) {
+				uni.showToast({ title: '最多选择两位档案', icon: 'none' })
+				return
+			}
+			this.synastryDraftIds.push(id)
+		},
+		confirmSynastrySelection() {
+			if (!this.synastryCanConfirm) {
+				uni.showToast({
+					title: this.profiles.length < 2 ? '请先添加至少两位档案' : '必须选择两位不同的档案',
+					icon: 'none'
+				})
+				return
+			}
+			const first = this.profiles.find(profile => profile.id === this.synastryDraftIds[0])
+			const second = this.profiles.find(profile => profile.id === this.synastryDraftIds[1])
+			if (!first || !second) return
+			this.activeId = first.id
+			this.partnerId = second.id
+			if (this.cityNames.indexOf(first.city) !== -1) this.relocationCityName = first.city
+			this.persistProfiles()
+			this.kind = 'synastry'
+			this.readingMode = 'basic'
+			this.basicExpanded = false
+			this.expandedBasicCards = []
+			this.synastryPickerVisible = false
+			this.synastrySearch = ''
+			this.tabScrollIntoView = ''
+			this.$nextTick(() => {
+				uni.showToast({ title: '已进入合盘', icon: 'none' })
+			})
 		},
 		tabAnchorFor(key) {
 			if (key === 'synastry') return ''
@@ -1227,10 +1409,6 @@ export default {
 			const city = CITIES[Number(event.detail.value)]
 			if (city) this.relocationCityName = city.name
 		},
-		onPartnerChange(event) {
-			const profile = this.synastryPartners[Number(event.detail.value)]
-			if (profile) this.partnerId = profile.id
-		},
 		setReadingMode(mode) {
 			this.readingMode = mode === 'deep' ? 'deep' : 'basic'
 			if (this.readingMode === 'basic') {
@@ -1243,6 +1421,7 @@ export default {
 		scheduleBasicReading(delay = 650) {
 			if (!this.showStructuredReader) return
 			if (!this.activeProfile) return
+			if (this.synastryPickerVisible) return
 			if (this.basicTimer) clearTimeout(this.basicTimer)
 			this.basicTimer = setTimeout(() => {
 				this.basicTimer = null
@@ -1255,6 +1434,7 @@ export default {
 		},
 		async generateBasicReading(force = false) {
 			if (!this.showStructuredReader) return
+			if (this.synastryPickerVisible) return
 			const variant = this.variant
 			if (!variant || !variant.chart || variant.error) return
 			const signature = this.aiSignature
@@ -1394,7 +1574,8 @@ export default {
 		},
 		openForm(profile) {
 			this.formBackTo = this.sheet === 'profiles' ? 'profiles' : ''
-			this.partnerRescueId = (!profile && this.kind === 'synastry' && this.activeProfile) ? this.activeProfile.id : ''
+			this.partnerRescueId = (!profile && !this.synastryPickerVisible &&
+				this.kind === 'synastry' && this.activeProfile) ? this.activeProfile.id : ''
 			if (profile) {
 				this.formEditingId = profile.id
 				this.form = Object.assign(newProfileForm(), copyObject(profile))
@@ -1425,6 +1606,7 @@ export default {
 			}
 		},
 		saveForm() {
+			const pickerOpen = this.synastryPickerVisible
 			const name = String(this.form.name || '').trim() || '我的星盘'
 			const lat = Number(this.form.lat)
 			const lng = Number(this.form.lng)
@@ -1457,13 +1639,19 @@ export default {
 				}
 				this.profiles = this.profiles.concat([saved])
 			}
-			this.activeId = saved.id
-			if (this.partnerRescueId) {
-				this.partnerId = this.partnerRescueId
-				this.partnerRescueId = ''
+			if (!pickerOpen) {
+				this.activeId = saved.id
+				if (this.partnerRescueId) {
+					this.partnerId = this.partnerRescueId
+					this.partnerRescueId = ''
+				}
+				if (this.cityNames.indexOf(saved.city) !== -1) {
+					this.relocationCityName = saved.city
+				}
 			}
-			if (this.cityNames.indexOf(saved.city) !== -1) {
-				this.relocationCityName = saved.city
+			if (!this.formEditingId && pickerOpen &&
+				this.synastryDraftIds.indexOf(saved.id) === -1 && this.synastryDraftIds.length < 2) {
+				this.synastryDraftIds.push(saved.id)
 			}
 			this.persistProfiles()
 			this.sheet = ''
@@ -1496,6 +1684,7 @@ export default {
 						const other = this.profiles.find(item => item.id !== this.activeId)
 						this.partnerId = other ? other.id : ''
 					}
+					this.synastryDraftIds = this.synastryDraftIds.filter(id => id !== profile.id)
 					this.persistProfiles()
 					if (!this.profiles.length) this.sheet = ''
 				}
@@ -4246,6 +4435,531 @@ export default {
 	line-height: 1.95;
 	color: #c3b7d5;
 	white-space: pre-wrap;
+}
+
+/* ---------------- 天象 · 今日星象 ---------------- */
+
+.sky-events-block {
+	margin-top: 6rpx;
+}
+
+.sky-events-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 28rpx 3rpx 10rpx;
+}
+
+.sky-events-heading {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.sky-events-icon {
+	flex-shrink: 0;
+	width: 48rpx;
+	height: 48rpx;
+	margin-right: 13rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 16rpx;
+	border: 1rpx solid rgba(109, 216, 239, 0.28);
+	background: rgba(93, 202, 230, 0.1);
+	font-size: 23rpx;
+	color: #7ddaed;
+	line-height: 1;
+}
+
+.sky-events-title {
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 35rpx;
+	font-weight: 600;
+	letter-spacing: 2rpx;
+	color: #f2e4c9;
+	line-height: 1.4;
+}
+
+.sky-events-count {
+	flex-shrink: 0;
+	padding: 7rpx 16rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(221, 191, 132, 0.23);
+	background: rgba(212, 178, 112, 0.08);
+	font-size: 20rpx;
+	color: #cdb78f;
+	line-height: 1.4;
+}
+
+.sky-events-sub {
+	display: block;
+	margin: 0 4rpx 16rpx;
+	font-size: 21rpx;
+	line-height: 1.55;
+	color: #978baf;
+}
+
+.sky-events-card {
+	padding: 5rpx 25rpx;
+}
+
+.sky-event-row {
+	display: flex;
+	align-items: center;
+	min-height: 80rpx;
+	padding: 14rpx 0;
+	border-bottom: 1rpx solid rgba(255, 255, 255, 0.055);
+	box-sizing: border-box;
+}
+
+.sky-event-row:last-child {
+	border-bottom: 0;
+}
+
+.sky-event-time {
+	flex-shrink: 0;
+	width: 82rpx;
+	font-size: 24rpx;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 1rpx;
+	line-height: 1.4;
+	color: #edddbe;
+}
+
+.sky-event-dot {
+	flex-shrink: 0;
+	width: 17rpx;
+	height: 17rpx;
+	margin-right: 20rpx;
+	border-radius: 50%;
+	background: #6bd9ef;
+	box-shadow: 0 0 14rpx rgba(95, 212, 239, 0.42);
+}
+
+.sky-event-ingress .sky-event-dot {
+	background: #f0c982;
+	box-shadow: 0 0 14rpx rgba(235, 191, 109, 0.34);
+}
+
+.sky-event-vocStart .sky-event-dot,
+.sky-event-vocEnd .sky-event-dot {
+	background: #b8a6d9;
+	box-shadow: 0 0 14rpx rgba(175, 157, 224, 0.34);
+}
+
+.sky-event-title {
+	flex: 1;
+	min-width: 0;
+	font-size: 25rpx;
+	line-height: 1.5;
+	color: #d8cbe8;
+}
+
+.sky-event-vocStart .sky-event-title,
+.sky-event-vocEnd .sky-event-title {
+	color: #b8a8d2;
+}
+
+.sky-events-empty {
+	padding: 38rpx 0;
+	text-align: center;
+	font-size: 22rpx;
+	line-height: 1.7;
+	color: #9d91b5;
+}
+
+.sky-events-foot {
+	display: block;
+	margin: 15rpx 4rpx 0;
+	font-size: 19rpx;
+	line-height: 1.65;
+	color: #7e7398;
+}
+
+/* ---------------- 合盘 · 双人档案选择 ---------------- */
+
+.partner-picked-names {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+.partner-role {
+	margin-left: 8rpx;
+	padding: 3rpx 9rpx;
+	border-radius: 8rpx;
+	background: rgba(200, 170, 112, 0.12);
+	font-size: 17rpx;
+	line-height: 1.4;
+	color: #c4ae85;
+}
+
+.partner-x {
+	margin: 0 9rpx;
+	font-size: 21rpx;
+	color: #8d80ab;
+}
+
+.synastry-picker {
+	position: fixed;
+	left: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 90;
+	display: flex;
+	flex-direction: column;
+	padding: calc(env(safe-area-inset-top) + 22rpx) 30rpx 0;
+	box-sizing: border-box;
+	background:
+		radial-gradient(circle at 15% 0%, rgba(103, 77, 192, 0.24), rgba(103, 77, 192, 0) 48%),
+		linear-gradient(180deg, #161135 0%, #0e0b24 52%, #080616 100%);
+	color: #f1e6d2;
+	font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.synastry-picker-head {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	padding: 6rpx 0 18rpx;
+}
+
+.synastry-picker-back {
+	flex-shrink: 0;
+	width: 66rpx;
+	height: 66rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	border: 1rpx solid rgba(228, 204, 162, 0.13);
+	background: rgba(255, 255, 255, 0.055);
+	font-size: 47rpx;
+	font-weight: 200;
+	line-height: 1;
+	color: #e2d0b2;
+}
+
+.synastry-picker-title-wrap {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	margin-left: 18rpx;
+}
+
+.synastry-picker-kicker {
+	font-size: 16rpx;
+	letter-spacing: 4rpx;
+	line-height: 1.4;
+	color: #8d80ad;
+}
+
+.synastry-picker-title {
+	margin-top: 3rpx;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 39rpx;
+	font-weight: 600;
+	letter-spacing: 1rpx;
+	line-height: 1.4;
+	color: #f3e4c8;
+}
+
+.synastry-picker-count {
+	flex-shrink: 0;
+	margin-left: 14rpx;
+	padding: 8rpx 17rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(110, 218, 239, 0.25);
+	background: rgba(92, 203, 230, 0.09);
+	font-size: 22rpx;
+	line-height: 1.4;
+	color: #8de1ef;
+}
+
+.synastry-picker-hint {
+	flex-shrink: 0;
+	padding: 18rpx 22rpx;
+	margin-bottom: 15rpx;
+	border-color: rgba(223, 195, 143, 0.17);
+	background: rgba(255, 255, 255, 0.042);
+}
+
+.synastry-picker-hint-main {
+	display: block;
+	font-size: 24rpx;
+	line-height: 1.65;
+	color: #e2cfaf;
+}
+
+.synastry-picker-hint-sub {
+	display: block;
+	margin-top: 2rpx;
+	font-size: 20rpx;
+	line-height: 1.6;
+	color: #9e90b6;
+}
+
+.synastry-picker-search {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	height: 76rpx;
+	margin-bottom: 15rpx;
+	padding: 0 22rpx;
+	border-radius: 23rpx;
+	border: 1rpx solid rgba(228, 204, 162, 0.09);
+	background: rgba(255, 255, 255, 0.047);
+	box-sizing: border-box;
+}
+
+.synastry-picker-search-icon {
+	margin-right: 12rpx;
+	font-size: 34rpx;
+	line-height: 1;
+	color: #a898c4;
+}
+
+.synastry-picker-search-input {
+	flex: 1;
+	height: 70rpx;
+	min-width: 0;
+	padding: 0;
+	font-size: 25rpx;
+	line-height: 70rpx;
+	color: #e7dac7;
+	background: transparent;
+}
+
+.synastry-picker-search-placeholder {
+	color: #8f82a9;
+}
+
+.synastry-picker-search-clear {
+	flex-shrink: 0;
+	padding: 10rpx 4rpx 10rpx 16rpx;
+	font-size: 31rpx;
+	line-height: 1;
+	color: #a99bbb;
+}
+
+.synastry-picker-scroll {
+	flex: 1;
+	height: 0;
+	min-height: 0;
+	width: 100%;
+}
+
+.synastry-picker-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 80rpx 24rpx 40rpx;
+	text-align: center;
+}
+
+.synastry-picker-empty-star {
+	font-size: 58rpx;
+	line-height: 1;
+	color: #d7b982;
+}
+
+.synastry-picker-empty-title {
+	margin-top: 24rpx;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 32rpx;
+	color: #f0dfc0;
+}
+
+.synastry-picker-empty-text {
+	display: block;
+	margin-top: 14rpx;
+	font-size: 23rpx;
+	line-height: 1.8;
+	color: #b2a5c7;
+}
+
+.synastry-picker-add {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 86rpx;
+	margin: 8rpx 0 12rpx;
+	border-radius: 24rpx;
+	border: 1rpx dashed rgba(228, 200, 151, 0.34);
+	background: rgba(212, 178, 112, 0.065);
+	font-size: 25rpx;
+	color: #dfc797;
+	box-sizing: border-box;
+}
+
+.synastry-picker-empty .synastry-picker-add {
+	align-self: stretch;
+	margin-top: 30rpx;
+}
+
+.synastry-picker-noresult {
+	padding: 52rpx 0 24rpx;
+	text-align: center;
+	font-size: 23rpx;
+	color: #9f92b5;
+}
+
+.synastry-pick-row {
+	display: flex;
+	align-items: center;
+	padding: 19rpx 18rpx;
+	margin-bottom: 12rpx;
+	border-radius: 24rpx;
+	border: 1rpx solid rgba(226, 202, 162, 0.11);
+	background: rgba(255, 255, 255, 0.038);
+	box-sizing: border-box;
+}
+
+.synastry-pick-row.picked {
+	border-color: rgba(103, 218, 239, 0.38);
+	background: linear-gradient(120deg, rgba(74, 187, 214, 0.14), rgba(118, 92, 196, 0.13));
+}
+
+.synastry-pick-check {
+	flex-shrink: 0;
+	width: 43rpx;
+	height: 43rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: 15rpx;
+	border-radius: 50%;
+	border: 2rpx solid rgba(209, 191, 169, 0.32);
+	box-sizing: border-box;
+	font-size: 23rpx;
+	font-weight: 700;
+	line-height: 1;
+	color: #182430;
+}
+
+.synastry-pick-row.picked .synastry-pick-check {
+	border-color: #64d8ed;
+	background: #64d8ed;
+}
+
+.synastry-pick-avatar {
+	flex-shrink: 0;
+	width: 70rpx;
+	height: 70rpx;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: linear-gradient(140deg, #e4cda1, #9e88d1);
+	color: #221934;
+	font-family: 'Songti SC', 'STSong', serif;
+	font-size: 30rpx;
+	font-weight: 700;
+}
+
+.synastry-pick-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	margin-left: 17rpx;
+}
+
+.synastry-pick-name-line {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.synastry-pick-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 27rpx;
+	font-weight: 600;
+	line-height: 1.4;
+	color: #eedcc0;
+}
+
+.synastry-pick-role {
+	margin-left: 10rpx;
+	padding: 3rpx 10rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(105, 216, 238, 0.24);
+	background: rgba(103, 214, 238, 0.1);
+	font-size: 18rpx;
+	line-height: 1.45;
+	color: #a9e7f1;
+}
+
+.synastry-pick-meta {
+	margin-top: 4rpx;
+	font-size: 20rpx;
+	line-height: 1.5;
+	color: #9b8eb8;
+}
+
+.synastry-picker-bottom-space {
+	height: 18rpx;
+}
+
+.synastry-picker-foot {
+	flex-shrink: 0;
+	padding: 14rpx 0 calc(env(safe-area-inset-bottom) + 18rpx);
+	border-top: 1rpx solid rgba(228, 204, 162, 0.1);
+}
+
+.synastry-picker-selected {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 11rpx;
+	padding: 0 4rpx;
+}
+
+.synastry-picker-selected-main {
+	flex-shrink: 0;
+	font-size: 22rpx;
+	line-height: 1.5;
+	color: #a699bd;
+}
+
+.synastry-picker-selected-names {
+	flex: 1;
+	min-width: 0;
+	margin-left: 16rpx;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: right;
+	font-size: 22rpx;
+	line-height: 1.5;
+	color: #e3c999;
+}
+
+.synastry-picker-confirm {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 94rpx;
+	border-radius: 999rpx;
+	background: linear-gradient(90deg, #f0d9a8, #d7b77e);
+	box-shadow: 0 16rpx 40rpx rgba(211, 174, 103, 0.19);
+	font-size: 30rpx;
+	font-weight: 600;
+	letter-spacing: 3rpx;
+	color: #221a12;
+}
+
+.synastry-picker-confirm.disabled {
+	background: rgba(255, 255, 255, 0.075);
+	box-shadow: none;
+	color: #837896;
 }
 
 </style>
