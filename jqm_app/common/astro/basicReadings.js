@@ -630,11 +630,14 @@ export function mergeBasicReadingResponse(original, rawText) {
 	if (original.layout === 'natal-elements') {
 		const summary = String(parsed.summary || parsed.text || '').trim()
 		if (!summary) throw new Error('AI 没有返回基础解读内容，请重新生成')
+		const polaritySummary = String(parsed.polaritySummary || '').trim()
+		if (!polaritySummary) throw new Error('AI 没有返回性格倾向解读内容，请重新生成')
 		return {
 			layout: 'natal-elements',
 			headline: original.headline,
 			name: original.name,
 			summary,
+			polaritySummary,
 			elementProfile: original.elementProfile,
 			polarityProfile: original.polarityProfile
 		}

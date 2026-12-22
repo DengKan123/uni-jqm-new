@@ -248,6 +248,9 @@
 												</view>
 											</view>
 										</view>
+										<view v-if="basicReadyData.polaritySummary" class="element-divider"></view>
+										<text v-if="basicReadyData.polaritySummary" class="element-summary-text">{{ expandedTextFor('natal-polarity', basicReadyData.polaritySummary) }}</text>
+										<text v-if="basicReadyData.polaritySummary && basicReadyData.polaritySummary.length > 96" class="basic-card-more" @click="toggleBasicCard('natal-polarity')">{{ isBasicCardExpanded('natal-polarity') ? '收起' : '全文' }}</text>
 										<astrology-personality-comments dimension="polarity" :type-key="natalPolarityProfile.dominant"
 											:type-label="natalPolarityProfile.typeLabel" :accent-color="natalPolarityProfile.color"
 											:summary="natalPolaritySummary" :reload-version="commentPreviewReloadVersion"></astrology-personality-comments>
@@ -1495,6 +1498,9 @@ export default {
 				? buildNatalPolarityProfile(this.displayChart) : null
 		},
 		natalPolaritySummary() {
+			if (this.basicReadyData && this.basicReadyData.polaritySummary) {
+				return this.basicReadyData.polaritySummary
+			}
 			const profile = this.natalPolarityProfile
 			if (!profile) return ''
 			const guidance = profile.dominant === 'active'
