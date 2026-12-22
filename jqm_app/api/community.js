@@ -792,6 +792,22 @@ export function getAstrologyBasicReadingCache(params = {}) {
 	})
 }
 
+/** 保存当前用户的完整行运盘参数快照：POST /community/astrology/transit-params/snapshot */
+export function saveAstrologyTransitParamSnapshot(params = {}) {
+	return request({
+		url: '/community/astrology/transit-params/snapshot',
+		method: 'POST',
+		data: {
+			kind: 'transit',
+			targetDate: params.targetDate || '',
+			targetTime: params.targetTime || '',
+			cacheKey: params.cacheKey || '',
+			payloadJson: params.payloadJson || ''
+		},
+		timeout: 20000
+	})
+}
+
 /** 同步当前档案的本命性格/元素人格，作为同类评论区的发言资格：POST /community/astrology/personality/member */
 export function syncAstrologyPersonality(params = {}) {
 	return request({

@@ -432,21 +432,21 @@
 				</view>
 
 				<scroll-view scroll-y class="sheet-scroll" :show-scrollbar="false">
-					<view v-if="sheet === 'params'" class="sheet-body">
+					<view v-if="sheet === 'params'" class="sheet-body" :class="{ 'param-transit-mode': kind === 'transit' }">
 						<view class="param-context">
 							<view class="param-context-chip"><text>{{ chartModeLabel }}盘参数</text></view>
-							<text class="param-context-text">{{ displayChart.houseSystemLabel }} · {{ displayChart.zodiacLabel }} · {{ displayChart.utcOffsetText }}</text>
+							<text class="param-context-text">{{ displayChart.houseSystemLabel }} · {{ displayChart.zodiacLabel }} · {{ paramSourceChart.utcOffsetText }}</text>
 						</view>
 
-						<view class="param-card glass">
+						<view class="param-card glass param-card-planets">
 							<view class="param-card-head">
-								<text class="param-card-title">行星与四轴</text>
+								<text class="param-card-title">{{ kind === 'transit' ? '行星信息' : '行星与四轴' }}</text>
 								<text class="param-card-count">{{ paramPlanetRows.length }} 项 · {{ paramPlanetRetroCount }} 项逆行</text>
 							</view>
 							<view class="param-grid-table">
 								<view class="param-grid-row param-grid-head param-grid-main">
 									<text>星体</text>
-									<text>星座与度数</text>
+									<text>{{ kind === 'transit' ? '星座度数' : '星座与度数' }}</text>
 									<text class="param-center">宫位</text>
 									<text class="param-center">逆行</text>
 								</view>
@@ -465,15 +465,15 @@
 							</view>
 						</view>
 
-						<view class="param-card glass">
+						<view class="param-card glass param-card-points">
 							<view class="param-card-head">
-								<text class="param-card-title">小行星与虚点</text>
+								<text class="param-card-title">{{ kind === 'transit' ? '小行星信息' : '小行星与虚点' }}</text>
 								<text class="param-card-count">{{ paramPointRows.length }} 项 · {{ paramPointRetroCount }} 项逆行</text>
 							</view>
 							<view class="param-grid-table">
 								<view class="param-grid-row param-grid-head param-grid-main">
-									<text>星体</text>
-									<text>星座与度数</text>
+									<text>{{ kind === 'transit' ? '小行星' : '星体' }}</text>
+									<text>{{ kind === 'transit' ? '星座度数' : '星座与度数' }}</text>
 									<text class="param-center">宫位</text>
 									<text class="param-center">逆行</text>
 								</view>
@@ -492,12 +492,25 @@
 							</view>
 						</view>
 
-						<view class="param-card glass">
+						<view class="param-card glass param-card-aspects">
 							<view class="param-card-head">
 								<text class="param-card-title">相位表</text>
 								<text class="param-card-count">{{ paramAspectCount }} 组相位</text>
 							</view>
-							<view class="param-aspect-matrix">
+							<view v-if="kind === 'transit'" class="param-transit-aspect-matrix">
+								<view v-for="row in paramTransitAspectRows" :key="'param-transit-aspect-row-' + row.key" class="param-transit-aspect-row">
+									<view class="param-transit-axis-label param-transit-row-label"><text>{{ row.label }}</text></view>
+									<view v-for="cell in row.cells" :key="'param-transit-aspect-cell-' + cell.key" class="param-aspect-cell"
+										:class="{ 'has-aspect': !!cell.text }" :style="cell.style">
+										<text v-if="cell.text" class="param-aspect-text">{{ cell.text }}</text>
+									</view>
+								</view>
+								<view class="param-transit-aspect-row param-transit-column-row">
+									<view class="param-transit-axis-label"></view>
+									<view v-for="col in paramTransitAspectColumns" :key="'param-transit-col-' + col.key" class="param-transit-axis-label"><text>{{ col.label }}</text></view>
+								</view>
+							</view>
+							<view v-else class="param-aspect-matrix">
 								<view v-for="row in paramAspectRows" :key="'param-aspect-row-' + row.key" class="param-aspect-row">
 									<view v-for="cell in row.cells" :key="'param-aspect-cell-' + row.key + '-' + cell.key" class="param-aspect-cell"
 										:class="{ 'is-self': cell.self, 'has-aspect': !!cell.text && !cell.self }" :style="cell.style">
@@ -513,7 +526,7 @@
 							</view>
 						</view>
 
-						<view class="param-card glass">
+						<view class="param-card glass param-card-houses">
 							<view class="param-card-head">
 								<text class="param-card-title">宫主星</text>
 								<text class="param-card-count">{{ paramRulerModeLabel }}</text>
@@ -543,6 +556,11 @@
 							</view>
 						</view>
 						<text class="sheet-footnote">宫主星按{{ paramRulerModeLabel }} · {{ displayChart.houseSystemLabel }} 宫制计算。相位容许度可在右上角设置中调整。</text>
+						<view v-if="kind === 'transit'" class="param-snapshot-status">
+							<text v-if="paramSnapshotSaving">正在保存行运参数快照…</text>
+							<text v-else-if="paramSnapshotError" class="param-snapshot-retry" @click="syncTransitParamSnapshot">快照保存失败：{{ paramSnapshotError }} · 点击重试</text>
+							<text v-else-if="paramSnapshotSavedAt" class="param-snapshot-ok">行运参数快照已保存 · {{ paramSnapshotTimeLabel }}</text>
+						</view>
 					</view>
 
 					<view v-else-if="sheet === 'profiles'" class="sheet-body">
@@ -753,7 +771,7 @@
 </template>
 
 <script>
-import { computeChart, zodiacPosition, houseIdForLongitude } from '@/common/astro/chart.js'
+import { computeChart, zodiacPosition, houseIdForLongitude, crossAspects } from '@/common/astro/chart.js'
 import { getVariantWheelDataUri } from '@/common/astro/wheelSvg.js'
 import {
 	buildChartVariant, buildAiSummary, buildBasicAiSummary, CHART_TYPES, CHART_TYPE_BY_KEY, CHART_DESCRIPTIONS,
@@ -766,7 +784,9 @@ import {
 import {
 	createSettings, normalizeSettings, applyModePreset, HOUSE_SYSTEMS, houseSystemLabel
 } from '@/common/astro/settings.js'
-import { interpretAstrology, getAstrologyBasicReadingCache, syncAstrologyPersonality } from '@/api/community.js'
+import {
+	interpretAstrology, getAstrologyBasicReadingCache, saveAstrologyTransitParamSnapshot, syncAstrologyPersonality
+} from '@/api/community.js'
 import {
 	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
 	buildBasicReadingInput, mergeBasicReadingResponse, buildNatalPolarityProfile
@@ -944,6 +964,10 @@ export default {
 			personalitySyncVersion: 0,
 			personalitySyncSeq: 0,
 			personalitySyncError: '',
+			paramSnapshotSeq: 0,
+			paramSnapshotSaving: false,
+			paramSnapshotSavedAt: 0,
+			paramSnapshotError: '',
 			sheet: '',
 			synastryPickerVisible: false,
 			synastryDraftIds: [],
@@ -1071,8 +1095,19 @@ export default {
 			const index = HOUSE_SYSTEMS.findIndex(item => item.key === this.settings.houseSystem)
 			return index < 0 ? 0 : index
 		},
+		paramSourceChart() {
+			// 行运参数里的星体、度数、逆行都取行运盘；宫位仍按本命宫头回填。
+			if (this.kind === 'transit' && this.variant && this.variant.overlayChart) {
+				return this.variant.overlayChart
+			}
+			return this.displayChart
+		},
+		isTransitParamView() {
+			return this.kind === 'transit' && this.sheet === 'params'
+		},
 		paramPlanetRows() {
-			const chart = this.displayChart
+			const chart = this.paramSourceChart
+			const houseChart = this.displayChart
 			if (!chart || !chart.allPlacements) return []
 			const byKey = {}
 			chart.allPlacements.forEach(item => { byKey[item.key] = item })
@@ -1092,13 +1127,17 @@ export default {
 				rows.push(imumCoeli)
 				rows.push(Object.assign({}, chart.midheaven, { name: '天顶' }))
 			}
-			return rows
+			if (this.kind !== 'transit' || !houseChart || !houseChart.houses) return rows
+			return rows.map(item => Object.assign({}, item, {
+				houseId: houseIdForLongitude(houseChart, item.longitude)
+			}))
 		},
 		paramPlanetRetroCount() {
 			return this.paramPlanetRows.filter(item => item.retrograde).length
 		},
 		paramPointRows() {
-			const chart = this.displayChart
+			const chart = this.paramSourceChart
+			const houseChart = this.displayChart
 			if (!chart || !chart.allPlacements) return []
 			const byKey = {}
 			chart.allPlacements.forEach(item => { byKey[item.key] = item })
@@ -1118,7 +1157,10 @@ export default {
 				rows.push(paramPointFromLongitude(chart, 'eastPoint', '东方点',
 					chart.eastPointLongitude, 'EP', '#dfc189'))
 			}
-			return rows
+			if (this.kind !== 'transit' || !houseChart || !houseChart.houses) return rows
+			return rows.map(item => Object.assign({}, item, {
+				houseId: houseIdForLongitude(houseChart, item.longitude)
+			}))
 		},
 		paramPointRetroCount() {
 			return this.paramPointRows.filter(item => item.retrograde).length
@@ -1158,7 +1200,58 @@ export default {
 				return { key: body.key, cells }
 			})
 		},
+		paramTransitAspectColumns() {
+			const chart = this.displayChart
+			if (!chart || !chart.allPlacements) return []
+			const byKey = {}
+			chart.allPlacements.forEach(item => { byKey[item.key] = item })
+			return PARAM_GRID_KEYS.map(key => byKey[key]).filter(Boolean).map(body => ({
+				key: body.key,
+				label: PARAM_GRID_SHORT[body.key] || body.name
+			}))
+		},
+		paramTransitAspectRows() {
+			// 行运参数表是「行运星体 × 本命星体」的完整 12×12 跨盘相位矩阵，
+			// 和本命盘的对称下三角不同，所以同一对同名星体也可能有相位。
+			const transitChart = this.paramSourceChart
+			const natalChart = this.displayChart
+			if (!transitChart || !transitChart.allPlacements ||
+				!natalChart || !natalChart.allPlacements) return []
+			const transitByKey = {}
+			transitChart.allPlacements.forEach(item => { transitByKey[item.key] = item })
+			const natalByKey = {}
+			natalChart.allPlacements.forEach(item => { natalByKey[item.key] = item })
+			const transitBodies = PARAM_GRID_KEYS.map(key => transitByKey[key]).filter(Boolean)
+			const natalBodies = PARAM_GRID_KEYS.map(key => natalByKey[key]).filter(Boolean)
+			const cross = crossAspects(transitBodies, natalBodies, this.settings)
+			const byPair = {}
+			cross.forEach(aspect => {
+				byPair[aspect.p1Key + '|' + aspect.p2Key] = aspect
+			})
+			return transitBodies.map(body => ({
+				key: body.key,
+				label: PARAM_GRID_SHORT[body.key] || body.name,
+				cells: natalBodies.map(other => {
+					const aspect = byPair[body.key + '|' + other.key]
+					return {
+						key: body.key + '-' + other.key,
+						colKey: other.key,
+						text: aspect ? aspect.short : '',
+						aspectKey: aspect ? aspect.aspectKey : '',
+						style: aspect ? {
+							color: aspect.color,
+							backgroundColor: PARAM_ASPECT_BG[aspect.aspectKey] || 'rgba(255, 255, 255, 0.055)'
+						} : null
+					}
+				})
+			}))
+		},
 		paramAspectCount() {
+			if (this.kind === 'transit') {
+				return this.paramTransitAspectRows.reduce((count, row) => {
+					return count + row.cells.filter(cell => cell.text).length
+				}, 0)
+			}
 			return this.paramAspectRows.reduce((count, row) => {
 				return count + row.cells.filter(cell => !cell.self && cell.text).length
 			}, 0)
@@ -1169,8 +1262,9 @@ export default {
 		paramHouseRows() {
 			const chart = this.displayChart
 			if (!chart || !chart.houses) return []
+			const rulerChart = this.paramSourceChart || chart
 			const byKey = {}
-			;(chart.allPlacements || []).forEach(item => { byKey[item.key] = item })
+			;(rulerChart.allPlacements || []).forEach(item => { byKey[item.key] = item })
 			return chart.houses.map(house => {
 				const ruler = byKey[house.rulerKey]
 				return {
@@ -1185,12 +1279,84 @@ export default {
 					rulerSignGlyph: ruler ? ruler.signGlyph : '',
 					rulerSignColor: ruler ? ruler.signColor : '#9c8fb5',
 					rulerSignName: ruler ? ruler.signName : '—',
-					rulerHouseId: ruler ? ruler.houseId : null
+					rulerHouseId: ruler
+						? (this.kind === 'transit' ? houseIdForLongitude(chart, ruler.longitude) : ruler.houseId)
+						: null
 				}
 			})
 		},
 		paramRulerModeLabel() {
 			return this.settings.mode === 'classical' ? '古典守护' : '现代守护'
+		},
+		paramSnapshotCacheKey() {
+			if (this.kind !== 'transit') return ''
+			const profile = this.primaryProfile || {}
+			return JSON.stringify({
+				kind: 'transit',
+				profile: [profile.id, profile.name, profile.birthDate, profile.birthTime, profile.city, profile.lat, profile.lng],
+				targetDate: this.targetDate,
+				targetTime: this.targetTime,
+				settings: normalizeSettings(this.settings)
+			})
+		},
+		paramSnapshotPayload() {
+			if (this.kind !== 'transit') return null
+			const planets = this.paramPlanetRows
+			const points = this.paramPointRows
+			if (!planets.length) return null
+			const pickPlacement = item => ({
+				key: item.key,
+				name: item.name,
+				glyph: item.glyph,
+				signName: item.signName,
+				signGlyph: item.signGlyph,
+				degreeText: item.degreeText,
+				houseId: item.houseId || null,
+				retrograde: !!item.retrograde
+			})
+			const aspects = []
+			this.paramTransitAspectRows.forEach(row => {
+				row.cells.forEach(cell => {
+					if (cell.text) {
+						aspects.push({
+							row: row.key,
+							col: cell.colKey,
+							aspect: cell.text,
+							aspectKey: cell.aspectKey
+						})
+					}
+				})
+			})
+			return {
+				version: 'transit-param-snapshot-v1',
+				kind: 'transit',
+				targetDate: this.targetDate,
+				targetTime: this.targetTime,
+				context: {
+					houseSystemLabel: this.displayChart.houseSystemLabel,
+					zodiacLabel: this.displayChart.zodiacLabel,
+					utcOffsetText: this.paramSourceChart.utcOffsetText,
+					rulerModeLabel: this.paramRulerModeLabel
+				},
+				planets: planets.map(pickPlacement),
+				points: points.map(pickPlacement),
+				aspectBodies: this.paramTransitAspectColumns,
+				aspects,
+				houses: this.paramHouseRows.map(house => ({
+					id: house.id,
+					cuspSignName: house.cuspSignName,
+					cuspDegreeText: house.cuspDegreeText,
+					rulerName: house.rulerName,
+					rulerSignName: house.rulerSignName,
+					rulerHouseId: house.rulerHouseId || null
+				}))
+			}
+		},
+		paramSnapshotTimeLabel() {
+			if (!this.paramSnapshotSavedAt) return ''
+			const date = new Date(this.paramSnapshotSavedAt)
+			const pad = value => (value < 10 ? '0' + value : String(value))
+			return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
 		},
 		settingsTitle() {
 			const baseName = this.kind === 'synastry' ? '合盘' : (this.currentTypeName + '盘')
@@ -1436,6 +1602,7 @@ export default {
 		},
 		sheetTitle() {
 			if (this.sheet === 'params') {
+				if (this.kind === 'transit') return '行运盘参数'
 				const base = this.variant && this.variant.title ? this.variant.title.replace('[单盘]', '') : '星盘'
 				return base + (this.kind === 'sky' ? '参数' : ' · 参数')
 			}
@@ -1446,7 +1613,11 @@ export default {
 			return ''
 		},
 		sheetKicker() {
-			if (this.sheet === 'params') return this.kind === 'sky' ? 'CURRENT SKY' : 'NATAL POSITIONS'
+			if (this.sheet === 'params') {
+				if (this.kind === 'sky') return 'CURRENT SKY'
+				if (this.kind === 'transit') return 'TRANSIT POSITIONS'
+				return 'NATAL POSITIONS'
+			}
 			if (this.sheet === 'profiles' || this.sheet === 'form') return 'BIRTH RECORD'
 			if (this.sheet === 'settings') return 'CHART SETTINGS'
 			if (this.sheet === 'chartTypes') return 'CHART MODES'
@@ -1459,6 +1630,11 @@ export default {
 		},
 		personalityIdentityKey() {
 			this.syncPersonalityIdentity()
+		},
+		sheet(name) {
+			if (name === 'params' && this.kind === 'transit') {
+				this.$nextTick(() => { this.syncTransitParamSnapshot() })
+			}
 		}
 	},
 	onLoad(options) {
@@ -1785,6 +1961,32 @@ export default {
 		retryPersonalitySync() {
 			this.personalitySyncKey = ''
 			this.syncPersonalityIdentity()
+		},
+		async syncTransitParamSnapshot() {
+			if (this.kind !== 'transit' || this.sheet !== 'params') return
+			const payload = this.paramSnapshotPayload
+			const cacheKey = this.paramSnapshotCacheKey
+			if (!payload || !cacheKey) return
+			const seq = ++this.paramSnapshotSeq
+			this.paramSnapshotSaving = true
+			this.paramSnapshotSavedAt = 0
+			this.paramSnapshotError = ''
+			try {
+				const saved = await saveAstrologyTransitParamSnapshot({
+					targetDate: this.targetDate,
+					targetTime: this.targetTime,
+					cacheKey,
+					payloadJson: JSON.stringify(payload)
+				})
+				if (seq !== this.paramSnapshotSeq) return
+				this.paramSnapshotSavedAt = (saved && saved.savedAt) || Date.now()
+			} catch (e) {
+				if (seq !== this.paramSnapshotSeq) return
+				const message = (e && (e.message || e.msg)) || '行运参数快照同步失败'
+				this.paramSnapshotError = String(message).slice(0, 100)
+			} finally {
+				if (seq === this.paramSnapshotSeq) this.paramSnapshotSaving = false
+			}
 		},
 		async generateBasicReading(force = false) {
 			if (!this.showStructuredReader) return
@@ -5433,6 +5635,7 @@ export default {
 
 .param-glyph-axis {
 	font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+	width: 46rpx;
 	font-size: 20rpx;
 	font-weight: 700;
 }
@@ -5498,6 +5701,96 @@ export default {
 	line-height: 1.45;
 	color: #cdbede;
 	white-space: nowrap;
+}
+
+.sheet-body.param-transit-mode {
+	display: flex;
+	flex-direction: column;
+}
+
+.param-transit-mode .param-context {
+	order: 0;
+}
+
+.param-transit-mode .param-card-aspects {
+	order: 1;
+}
+
+.param-transit-mode .param-card-planets {
+	order: 2;
+}
+
+.param-transit-mode .param-card-points {
+	order: 3;
+}
+
+.param-transit-mode .param-card-houses {
+	order: 4;
+}
+
+.param-transit-mode .sheet-footnote {
+	order: 5;
+}
+
+.param-transit-mode .param-snapshot-status {
+	order: 6;
+}
+
+.param-snapshot-status {
+	margin: 8rpx 6rpx 0;
+	font-size: 18rpx;
+	line-height: 1.6;
+	color: #8f82a8;
+}
+
+.param-snapshot-ok {
+	color: #8fbda6;
+}
+
+.param-snapshot-retry {
+	color: #e2a3ad;
+}
+
+.param-transit-aspect-matrix {
+	padding: 2rpx 0 10rpx;
+}
+
+.param-transit-aspect-row {
+	display: grid;
+	grid-template-columns: 39rpx repeat(12, minmax(0, 1fr));
+	column-gap: 3rpx;
+	align-items: center;
+	width: 100%;
+}
+
+.param-transit-axis-label {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 48rpx;
+	font-size: 18rpx;
+	line-height: 1;
+	color: #a99bbd;
+	white-space: nowrap;
+}
+
+.param-transit-row-label {
+	color: #c5b6d4;
+}
+
+.param-transit-column-row {
+	margin-top: 2rpx;
+}
+
+.param-transit-aspect-row .param-aspect-cell {
+	height: 48rpx;
+	margin-bottom: 3rpx;
+	border-radius: 7rpx;
+	font-size: 19rpx;
+}
+
+.param-transit-aspect-row .param-aspect-text {
+	font-size: 19rpx;
 }
 
 .param-aspect-matrix {
