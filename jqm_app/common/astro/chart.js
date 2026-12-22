@@ -53,6 +53,71 @@ function utcOffsetText(offsetMinutes) {
 	return text
 }
 
+function meanObliquity(julianDay) {
+	const t = (julianDay - 2451545) / 36525
+	const seconds = 21.448 - 46.8150 * t - 0.00059 * t * t + 0.001813 * t * t * t
+	return 23 + 26 / 60 + seconds / 3600
+}
+
+// Swiss Ephemeris 的 Asc1/Asc2 角度交会公式（只用于宿命点与东方点）。
+// 输入为 ARMC、地理纬度、黄赤交角，返回黄经度。
+function asc1(x1, f, sine, cose) {
+	const rad = Math.PI / 180
+	const sind = value => Math.sin(value * rad)
+	const cosd = value => Math.cos(value * rad)
+	const tand = value => Math.tan(value * rad)
+	const atand = value => Math.atan(value) / rad
+	const normalize = value => ((value % 360) + 360) % 360
+	const asc2 = (x, pole, sinE, cosE) => {
+		let ass = -tand(pole) * sinE + cosE * cosd(x)
+		const sinx = sind(x)
+		if (Math.abs(sinx) < 1e-12) return ass < 0 ? 180 : 0
+		if (Math.abs(ass) < 1e-12) return sinx < 0 ? 270 : 90
+		ass = atand(sinx / ass)
+		if (ass < 0) ass += 180
+		return ass
+	}
+	x1 = normalize(x1)
+	const quadrant = Math.floor(x1 / 90) + 1
+	if (Math.abs(90 - f) < 1e-7) return 180
+	if (Math.abs(90 + f) < 1e-7) return 0
+	let ass
+	if (quadrant === 1) ass = asc2(x1, f, sine, cose)
+	else if (quadrant === 2) ass = 180 - asc2(180 - x1, -f, sine, cose)
+	else if (quadrant === 3) ass = 180 + asc2(x1 - 180, -f, sine, cose)
+	else ass = 360 - asc2(360 - x1, f, sine, cose)
+	return normalize(ass)
+}
+
+function vertexLongitude(armc, latitude, obliquity) {
+	if (![armc, latitude, obliquity].every(Number.isFinite)) return null
+	const rad = Math.PI / 180
+	const sine = Math.sin(obliquity * rad)
+	const cose = Math.cos(obliquity * rad)
+	const pole = latitude >= 0 ? 90 - latitude : -90 - latitude
+	let vertex = asc1(armc - 90, pole, sine, cose)
+	const mc = ((Math.atan(Math.tan(armc * rad) / cose) / rad +
+		(armc > 90 && armc <= 270 ? 180 : 0)) % 360 + 360) % 360
+	const vemc = ((vertex - mc + 180) % 360 + 360) % 360 - 180
+	if (Math.abs(latitude) <= obliquity && vemc > 0) vertex = (vertex + 180) % 360
+	return Number.isFinite(vertex) ? vertex : null
+}
+
+function eastPointLongitude(armc, obliquity) {
+	if (![armc, obliquity].every(Number.isFinite)) return null
+	const rad = Math.PI / 180
+	const th2 = ((armc + 90) % 360 + 360) % 360
+	let equasc
+	if (Math.abs(th2 - 90) <= 1e-7) equasc = 90
+	else if (Math.abs(th2 - 270) <= 1e-7) equasc = 270
+	else {
+		equasc = Math.atan(Math.tan(th2 * rad) / Math.cos(obliquity * rad)) / rad
+		if (th2 > 90 && th2 <= 270) equasc += 180
+	}
+	equasc = ((equasc % 360) + 360) % 360
+	return Number.isFinite(equasc) ? equasc : null
+}
+
 function makePlacement(raw, info, houseIdOverride) {
 	const longitude = raw.ChartPosition.Ecliptic.DecimalDegrees
 	const z = zodiacPosition(longitude)
@@ -315,6 +380,8 @@ export function computeChart(profile, modeOrSettings = 'modern') {
 			'为心，以' + pickElementTone(ascSign.element, 0, usedTones) + '与世界照面。'
 	}
 	const offset = readUtcOffset(origin)
+	const rightAscensionMC = origin.localSiderealTime
+	const obliquity = meanObliquity(origin.julianDate)
 	const rulerSign = modern ? ascSign.rulerModern : ascSign.rulerClassical
 	const chartRuler = OBJECT_BY_KEY[rulerSign]
 	return {
@@ -327,6 +394,10 @@ export function computeChart(profile, modeOrSettings = 'modern') {
 		utcOffsetMinutes: offset,
 		utcOffsetText: utcOffsetText(offset),
 		timezoneName: (origin.timezone && origin.timezone.name) || '',
+		rightAscensionMC,
+		obliquity,
+		vertexLongitude: vertexLongitude(rightAscensionMC, safe.lat, obliquity),
+		eastPointLongitude: eastPointLongitude(rightAscensionMC, obliquity),
 		ascendant,
 		midheaven,
 		sun,

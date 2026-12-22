@@ -747,6 +747,7 @@ import {
 	buildBasicReadingInput, mergeBasicReadingResponse
 } from '@/common/astro/basicReadings.js'
 import { buildSkyDayEvents } from '@/common/astro/skyEvents.js'
+import { asteroidPositionAtUtc, ASTEROID_NAMES } from '@/common/astro/asteroidPositions.js'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
@@ -777,7 +778,6 @@ function formatProfileSummary(profile) {
 const PARAM_PLANET_KEYS = [
 	'sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'
 ]
-const PARAM_POINT_KEYS = ['chiron', 'northnode', 'southnode', 'lilith']
 const PARAM_GRID_KEYS = PARAM_PLANET_KEYS.concat(['northnode', 'ascendant'])
 const PARAM_GRID_SHORT = {
 	sun: '日', moon: '月', mercury: '水', venus: '金', mars: '火', jupiter: '木',
@@ -790,6 +790,12 @@ const PARAM_ASPECT_BG = {
 	square: 'rgba(229, 104, 126, 0.17)',
 	trine: 'rgba(112, 194, 158, 0.18)',
 	opposition: 'rgba(164, 130, 224, 0.18)'
+}
+const PARAM_ASTEROID_INFO = {
+	ceres: { name: '谷神星', glyph: '谷', color: '#e2b67c' },
+	pallas: { name: '智神星', glyph: '智', color: '#8fc7e1' },
+	juno: { name: '婚神星', glyph: '婚', color: '#d8a5ca' },
+	vesta: { name: '灶神星', glyph: '灶', color: '#d6a480' }
 }
 
 function paramPointFromLongitude(chart, key, name, longitude, glyph, color, retrograde = false) {
@@ -827,6 +833,25 @@ function paramPartOfFortune(chart) {
 	const point = paramPointFromLongitude(chart, 'fortune', '福点', longitude, '⊗', '#d9b879')
 	point.kind = 'point'
 	return point
+}
+
+function paramAsteroidRows(chart) {
+	if (!chart || !chart.profile) return []
+	const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(chart.profile.birthDate || ''))
+	const timeMatch = /^(\d{2}):(\d{2})$/.exec(String(chart.profile.birthTime || ''))
+	if (!dateMatch || !timeMatch) return []
+	const offsetMinutes = Number(chart.utcOffsetMinutes) || 0
+	const utcMs = Date.UTC(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]),
+		Number(timeMatch[1]), Number(timeMatch[2])) - offsetMinutes * 60000
+	const rows = []
+	ASTEROID_NAMES.forEach(key => {
+		const info = PARAM_ASTEROID_INFO[key]
+		const position = info ? asteroidPositionAtUtc(key, utcMs) : null
+		if (!position) return
+		rows.push(paramPointFromLongitude(chart, key, info.name, position.longitude,
+			info.glyph, info.color, position.retrograde))
+	})
+	return rows
 }
 
 function freshSettingsExpanded() {
@@ -1045,10 +1070,22 @@ export default {
 			if (!chart || !chart.allPlacements) return []
 			const byKey = {}
 			chart.allPlacements.forEach(item => { byKey[item.key] = item })
-			const rows = PARAM_POINT_KEYS.map(key => byKey[key]).filter(Boolean)
-				.map(item => Object.assign({}, item))
+			const rows = []
+			if (byKey.chiron) rows.push(Object.assign({}, byKey.chiron))
+			rows.push(...paramAsteroidRows(chart))
+			;['northnode', 'southnode', 'lilith'].forEach(key => {
+				if (byKey[key]) rows.push(Object.assign({}, byKey[key]))
+			})
 			const fortune = paramPartOfFortune(chart)
 			if (fortune) rows.push(fortune)
+			if (Number.isFinite(chart.vertexLongitude)) {
+				rows.push(paramPointFromLongitude(chart, 'vertex', '宿命点',
+					chart.vertexLongitude, 'Vx', '#c4a9e3'))
+			}
+			if (Number.isFinite(chart.eastPointLongitude)) {
+				rows.push(paramPointFromLongitude(chart, 'eastPoint', '东方点',
+					chart.eastPointLongitude, 'EP', '#dfc189'))
+			}
 			return rows
 		},
 		paramPointRetroCount() {
