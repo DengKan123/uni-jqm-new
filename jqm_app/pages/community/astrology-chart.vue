@@ -5385,16 +5385,17 @@ export default {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: 47rpx;
+	height: 51rpx;
 	margin-bottom: 3rpx;
 	border-radius: 8rpx;
+	background: rgba(255, 255, 255, 0.048);
 	box-sizing: border-box;
 	font-size: 21rpx;
 	line-height: 1;
 }
 
 .param-aspect-cell.is-self {
-	background: rgba(255, 255, 255, 0.072);
+	background: rgba(255, 255, 255, 0.095);
 	color: #dbcce3;
 	font-size: 21rpx;
 	font-weight: 500;
