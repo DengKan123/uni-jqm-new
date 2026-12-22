@@ -771,7 +771,6 @@ export function interpretAstrology(params = {}) {
 			cacheKey: params.cacheKey || '',
 			regenerate: !!params.regenerate
 		},
-		skipAuthHandling: true,
 		timeout: 120000
 	})
 }
@@ -789,7 +788,6 @@ export function getAstrologyBasicReadingCache(params = {}) {
 			cacheDate: params.cacheDate || '',
 			cacheKey: params.cacheKey || ''
 		},
-		skipAuthHandling: true,
 		timeout: 20000
 	})
 }
