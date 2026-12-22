@@ -279,7 +279,7 @@
 									<text class="ai-meta-main">{{ aiMetaLine }}</text>
 									<text class="ai-meta-cost">{{ aiMetaCost }}</text>
 								</view>
-								<view class="ai-again-btn" hover-class="tap-dim" @click="generateAiReading(readingMode)"><text>重新生成 ↻</text></view>
+								<view class="ai-again-btn" hover-class="tap-dim" @click="generateAiReading('deep', true)"><text>重新生成 ↻</text></view>
 							</template>
 							<template v-else>
 								<view v-if="aiError" class="ai-error-text"><text>{{ aiError }}</text></view>
@@ -883,13 +883,29 @@ export default {
 			}))
 		},
 		aiSignature() {
+			const profile = this.primaryProfile || {}
+			const partner = this.selectedPartner
 			return JSON.stringify({
 				kind: this.kind,
 				activeId: this.activeId,
 				targetDate: this.targetDate,
 				targetTime: this.targetTime,
 				partnerId: this.partnerId,
+				profile: [profile.name, profile.birthDate, profile.birthTime, profile.city, profile.lat, profile.lng],
+				partner: partner ? [partner.name, partner.birthDate, partner.birthTime, partner.city, partner.lat, partner.lng] : null,
 				relocationCity: this.relocationCity.name,
+				settings: normalizeSettings(this.settings)
+			})
+		},
+		dailyReadingCacheKey() {
+			const profile = this.primaryProfile || {}
+			const partner = this.selectedPartner
+			return JSON.stringify({
+				kind: this.kind,
+				profile: [profile.id, profile.name, profile.birthDate, profile.birthTime, profile.city, profile.lat, profile.lng],
+				targetDate: this.kind === 'natal' ? '' : this.targetDate,
+				partner: partner ? [partner.id, partner.name, partner.birthDate, partner.birthTime, partner.city, partner.lat, partner.lng] : null,
+				relocation: this.kind === 'relocation' ? this.relocationCity.name : '',
 				settings: normalizeSettings(this.settings)
 			})
 		},
@@ -965,6 +981,7 @@ export default {
 		aiMetaLine() {
 			const meta = this.aiMeta
 			if (!meta) return ''
+			if (meta.cached) return '已读取当天缓存' + (meta.model ? ' · ' + meta.model : '')
 			const parts = []
 			if (meta.promptTokens !== null && meta.promptTokens !== undefined) parts.push('输入 ' + meta.promptTokens + ' tokens')
 			if (meta.completionTokens !== null && meta.completionTokens !== undefined) parts.push('输出 ' + meta.completionTokens + ' tokens')
@@ -974,7 +991,7 @@ export default {
 		},
 		aiMetaCost() {
 			const meta = this.aiMeta
-			if (!meta || meta.estimatedCostYuan === null || meta.estimatedCostYuan === undefined) return ''
+			if (!meta || meta.cached || meta.estimatedCostYuan === null || meta.estimatedCostYuan === undefined) return ''
 			const value = Number(meta.estimatedCostYuan)
 			if (!Number.isFinite(value)) return ''
 			return '本次约 ¥' + value.toFixed(value >= 0.01 ? 4 : 6)
@@ -1232,6 +1249,10 @@ export default {
 				this.generateBasicReading()
 			}, delay)
 		},
+		readingCacheDate() {
+			// 本命没有时间盘，按生成当天缓存；推运/行运/返照按用户所选日期缓存。
+			return this.kind === 'natal' ? todayParts().date : this.targetDate
+		},
 		async generateBasicReading(force = false) {
 			if (!this.showStructuredReader) return
 			const variant = this.variant
@@ -1255,9 +1276,14 @@ export default {
 					kind: this.kind,
 					title: variant.title,
 					scene: request.scene,
-					summary: JSON.stringify(request.input)
+					summary: JSON.stringify(request.input),
+					cacheDate: this.readingCacheDate(),
+					cacheKey: this.dailyReadingCacheKey
 				})
 				if (state.requestSeq !== requestId) return
+				if (result && result.scene && result.scene !== request.scene) {
+					throw new Error('基础解读接口还是旧版本，请重启后端服务后再试')
+				}
 				const raw = typeof result === 'string' ? result : ((result && result.text) || '')
 				const parsed = mergeBasicReadingResponse(request.input, raw)
 				state.data = parsed
@@ -1295,7 +1321,7 @@ export default {
 		goCommunity() {
 			uni.navigateTo({ url: '/pages/community/community' })
 		},
-		async generateAiReading(scene) {
+		async generateAiReading(scene, regenerate = false) {
 			const targetScene = scene === 'deep' ? 'deep' : 'basic'
 			const variant = this.variant
 			if (!variant || !variant.chart || variant.error) return
@@ -1313,7 +1339,10 @@ export default {
 					kind: this.kind,
 					title: variant.title,
 					summary: targetScene === 'basic' ? buildBasicAiSummary(variant) : buildAiSummary(variant),
-					scene: targetScene
+					scene: targetScene,
+					cacheDate: this.readingCacheDate(),
+					cacheKey: this.dailyReadingCacheKey,
+					regenerate: !!regenerate
 				})
 				if (state.requestSeq !== requestId) return
 				const text = typeof result === 'string' ? result : ((result && (result.text || result.content)) || '')
@@ -1322,6 +1351,9 @@ export default {
 				state.textSignature = signature
 				state.meta = result && typeof result === 'object' ? result : null
 				state.metaSignature = signature
+				if (regenerate) {
+					uni.showToast({ title: '已重新生成深度解读', icon: 'none' })
+				}
 			} catch (e) {
 				if (state.requestSeq === requestId) {
 					const message = (e && (e.message || e.msg)) || 'AI 解读暂时不可用，请稍后再试'

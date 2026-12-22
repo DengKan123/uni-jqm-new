@@ -766,7 +766,10 @@ export function interpretAstrology(params = {}) {
 			kind: params.kind || 'natal',
 			title: params.title || '',
 			summary: params.summary || '',
-			scene
+			scene,
+			cacheDate: params.cacheDate || '',
+			cacheKey: params.cacheKey || '',
+			regenerate: !!params.regenerate
 		},
 		skipAuthHandling: true,
 		timeout: 120000

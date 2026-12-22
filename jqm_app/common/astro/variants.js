@@ -541,7 +541,9 @@ export function buildAiSummary(variant) {
 	const chart = variant.chart
 	const lines = []
 	lines.push('盘式：' + variant.title)
-	if (variant.targetDate) lines.push('目标时间：' + variant.targetDate + ' ' + (variant.targetTime || ''))
+	if (variant.targetDate && variant.kind !== 'natal') {
+		lines.push('目标时间：' + variant.targetDate + ' ' + (variant.targetTime || ''))
+	}
 	if (variant.exactDate) lines.push('返照时间：' + variant.exactDate + ' ' + variant.exactTime)
 	if (variant.dateTimeLine) lines.push(variant.dateTimeLine)
 	lines.push('姓名：' + (chart.profile && chart.profile.name))
