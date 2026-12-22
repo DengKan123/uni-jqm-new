@@ -797,7 +797,7 @@ import {
 } from '@/common/astro/settings.js'
 import {
 	interpretAstrology, getAstrologyBasicReadingCache, saveAstrologyTransitParamSnapshot,
-	syncAstrologyPersonality, syncAstrologyTransitCommentTypes
+	syncAstrologyPersonality, syncAstrologyTransitCommentTypes, getAstrologyCommentParticipantCounts
 } from '@/api/community.js'
 import {
 	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
@@ -982,6 +982,8 @@ export default {
 			personalitySyncError: '',
 			transitCommentTypeSyncSeq: 0,
 			transitCommentTypeSyncKey: '',
+			transitDiscussionCounts: {},
+			transitDiscussionCountSeq: 0,
 			commentPreviewVersion: 0,
 			paramSnapshotSeq: 0,
 			paramSnapshotSaving: false,
@@ -1727,6 +1729,7 @@ export default {
 		// 每次重新进入页面（包含从后台/其他页面返回）都先查今天的库内缓存；
 		// 不能因为页面里还留着上一次的数据就直接跳过数据库。
 		this.commentPreviewVersion++
+		if (this.kind === 'transit' && this.transitCommentTypes.length) this.refreshTransitDiscussionCounts()
 		this.$nextTick(() => { this.scheduleBasicReading(250, true) })
 	},
 	onUnload() {
@@ -2039,6 +2042,7 @@ export default {
 			const seq = ++this.transitCommentTypeSyncSeq
 			if (!signature) {
 				this.transitCommentTypeSyncKey = ''
+				this.transitDiscussionCounts = {}
 				return false
 			}
 			if (signature === this.transitCommentTypeSyncKey) return true
@@ -2046,6 +2050,7 @@ export default {
 				await syncAstrologyTransitCommentTypes({ tags: this.transitCommentTypes })
 				if (seq !== this.transitCommentTypeSyncSeq || this.transitCommentTypeSignature !== signature) return false
 				this.transitCommentTypeSyncKey = signature
+				this.refreshTransitDiscussionCounts()
 				return true
 			} catch (e) {
 				if (seq === this.transitCommentTypeSyncSeq && this.transitCommentTypeSignature === signature) {
@@ -2053,6 +2058,29 @@ export default {
 					uni.showToast({ title: String(message).slice(0, 60), icon: 'none' })
 				}
 				return false
+			}
+		},
+		async refreshTransitDiscussionCounts() {
+			if (this.kind !== 'transit') return
+			const types = this.transitCommentTypes
+			const seq = ++this.transitDiscussionCountSeq
+			if (!types.length) {
+				this.transitDiscussionCounts = {}
+				return
+			}
+			try {
+				const result = await getAstrologyCommentParticipantCounts({
+					dimension: 'transit',
+					typeKeys: types
+				})
+				if (seq !== this.transitDiscussionCountSeq || this.transitCommentTypeSignature !== this.transitCommentTypeSyncKey) return
+				const counts = {}
+				types.forEach(tag => {
+					counts[tag] = Number(result && result[tag]) || 0
+				})
+				this.transitDiscussionCounts = counts
+			} catch (e) {
+				// 人数加载失败时保留上次数值/0，不阻断卡片阅读与进入评论区的链接。
 			}
 		},
 		firstBasicCardTag(card) {
@@ -2065,7 +2093,7 @@ export default {
 		},
 		basicCardCommunityLabel(card) {
 			const tag = this.firstBasicCardTag(card)
-			return tag ? '同类交流地 · ' + tag + '交流区' : '同类交流地 · 去社区聊聊'
+			return tag ? '同类交流地 · ' + (this.transitDiscussionCounts[tag] || 0) + '人在讨论' : '同类交流地 · 去社区聊聊'
 		},
 		async openBasicCardCommunity(card) {
 			if (this.kind !== 'transit') {

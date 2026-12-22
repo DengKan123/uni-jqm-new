@@ -37,8 +37,8 @@
 				</view>
 			</view>
 			<view class="pc-community-link" hover-class="tap-dim" @click="openAll">
-				<text class="pc-community-main">同类交流地 · {{ typeLabel }}交流区</text>
-				<text class="pc-community-more">{{ total ? total + ' 条讨论' : '去发出第一条' }} ›</text>
+				<text class="pc-community-main">同类交流地</text>
+				<text class="pc-community-more">{{ participantCount || 0 }}人在讨论 ›</text>
 			</view>
 		</template>
 	</view>
@@ -65,6 +65,7 @@
 				loading: true,
 				list: [],
 				total: 0,
+				participantCount: 0,
 				error: '',
 				requestSeq: 0
 			}
@@ -101,6 +102,7 @@
 					if (seq !== this.requestSeq) return
 					this.list = (result && result.list) || []
 					this.total = (result && result.total) || 0
+					this.participantCount = (result && result.participantCount) || 0
 					this.error = ''
 				} catch (e) {
 					if (seq === this.requestSeq) {

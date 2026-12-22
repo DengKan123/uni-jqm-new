@@ -829,6 +829,18 @@ export function syncAstrologyTransitCommentTypes(params = {}) {
 	})
 }
 
+/** 批量读取评论区正在参与讨论的人数：POST /community/astrology/personality/comments/participant-counts */
+export function getAstrologyCommentParticipantCounts(params = {}) {
+	return request({
+		url: '/community/astrology/personality/comments/participant-counts',
+		method: 'POST',
+		data: {
+			dimension: params.dimension || '',
+			typeKeys: params.typeKeys || []
+		}
+	})
+}
+
 /** 读取某个性格/人格房间的评论：GET /community/astrology/personality/comments */
 export function getAstrologyPersonalityComments(params = {}) {
 	return request({
