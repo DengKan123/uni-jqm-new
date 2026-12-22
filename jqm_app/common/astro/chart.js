@@ -144,6 +144,20 @@ export function crossAspects(firstList, secondList, inputSettings) {
 	return out
 }
 
+/** 把任意黄经放到星盘的宫位区间里；用于把行运落点叠到本命宫位上。 */
+export function houseIdForLongitude(chart, longitude) {
+	if (!chart || !chart.houses || !chart.houses.length) return null
+	const houses = chart.houses
+	for (let i = 0; i < houses.length; i++) {
+		const start = houses[i].cuspLongitude
+		const end = houses[(i + 1) % houses.length].cuspLongitude
+		const span = ((end - start) % 360 + 360) % 360
+		const offset = ((longitude - start) % 360 + 360) % 360
+		if (offset < span - 1e-9) return houses[i].id
+	}
+	return houses[0].id
+}
+
 function safeProfile(profile) {
 	return {
 		id: profile.id || '',

@@ -154,16 +154,23 @@ function moonLongitude(profile, stamp, settings) {
 function findSolarReturn(profile, targetStamp, settings, birthStamp) {
 	const birth = partsFromStamp(birthStamp)
 	const target = partsFromStamp(targetStamp)
-	const targetYear = target.year
 	const natalSun = computeChart(profile, settings).sun.longitude
-	let guess = Date.UTC(targetYear, birth.month - 1, birth.day, birth.hour, birth.minute)
-	for (let i = 0; i < 6; i++) {
-		const lon = sunLongitude(profile, guess, settings)
-		const delta = signedAngle(lon - natalSun)
-		guess -= delta / SOLAR_SPEED * DAY_MS
-		if (Math.abs(delta) < 0.00005) break
+	const solve = year => {
+		let guess = Date.UTC(year, birth.month - 1, birth.day, birth.hour, birth.minute)
+		for (let i = 0; i < 6; i++) {
+			const lon = sunLongitude(profile, guess, settings)
+			const delta = signedAngle(lon - natalSun)
+			guess -= delta / SOLAR_SPEED * DAY_MS
+			if (Math.abs(delta) < 0.00005) break
+		}
+		return Math.round(guess / 60000) * 60000
 	}
-	return Math.round(guess / 60000) * 60000
+	let stamp = solve(target.year)
+	// 目标日期在当年日返之前时，应使用上一年度的日返盘（它才覆盖这一刻）。
+	if (stamp > targetStamp && target.year > 1900) {
+		stamp = solve(target.year - 1)
+	}
+	return stamp
 }
 
 function findLunarReturn(profile, targetStamp, settings) {
@@ -390,6 +397,7 @@ export function buildChartVariant(options) {
 		kind,
 		title: titleFor(kind, targetDate, targetTime),
 		description: CHART_DESCRIPTIONS[kind] || '',
+		sourceProfile: profile,
 		chart: base,
 		overlayChart: null,
 		wheelAspects: null,

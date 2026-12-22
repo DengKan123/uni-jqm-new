@@ -180,43 +180,115 @@
 							<view class="reading-mode-tabs">
 								<view class="reading-mode-tab" :class="{ active: readingMode === 'basic' }" @click="setReadingMode('basic')">
 									<text>基础解读</text>
-									<text class="reading-mode-badge">AI</text>
 								</view>
 								<view class="reading-mode-tab ai" :class="{ active: readingMode === 'deep' }" @click="setReadingMode('deep')">
 									<text class="reading-mode-spark">✧</text>
 									<text>AI 深度解读</text>
 								</view>
 							</view>
+						</view>
 
-							<view class="ai-reading-panel glass">
-								<view class="ai-reading-head">
-									<view class="ai-reading-orb"><text>✧</text></view>
-									<view class="ai-reading-title-wrap">
-										<text class="ai-reading-title">{{ readingPanelTitle }}</text>
-										<text class="ai-reading-sub">{{ readingPanelSubtitle }}</text>
-									</view>
+						<view v-if="showStructuredReader" class="structured-reader">
+							<view v-if="kind !== 'natal'" class="structured-head">
+								<view class="structured-head-left">
+									<view class="structured-head-icon"><text>✦</text></view>
+									<text class="structured-head-title">{{ currentTypeName }}解读</text>
 								</view>
-								<view v-if="aiLoading" class="ai-loading">
+								<view v-if="hasMoreBasicCards" class="structured-more-btn" hover-class="tap-dim" @click="toggleBasicExpanded">
+									<text>{{ basicExpanded ? '收起解读' : '更多解读' }}</text>
+								</view>
+							</view>
+							<text class="structured-disclaimer">当前内容为免费内容，仅供娱乐与自我探索，不代表价值评判，也不构成现实指导。</text>
+
+							<view v-if="basicLoading" class="basic-loading-card glass">
+								<view class="ai-loading">
 									<view class="ai-loading-dot"></view>
-									<text>{{ readingLoadingText }}</text>
+									<text>{{ basicLoadingText }}</text>
 								</view>
-								<template v-else-if="aiReadyText">
-									<text class="ai-result-text">{{ aiReadyText }}</text>
-									<view v-if="aiMeta" class="ai-meta-row">
-										<text class="ai-meta-main">{{ aiMetaLine }}</text>
-										<text class="ai-meta-cost">{{ aiMetaCost }}</text>
+							</view>
+
+							<template v-else-if="basicReadyData">
+								<template v-if="basicReadyData.layout === 'natal-elements'">
+									<view class="element-card glass">
+										<text class="element-card-title">{{ basicReadyData.headline }}</text>
+										<view class="element-chart-row">
+											<view class="element-donut" :style="{ background: elementDonutBackground }">
+												<view class="element-donut-hole"></view>
+											</view>
+											<view class="element-legend">
+												<view v-for="item in basicReadyData.elementProfile.stats" :key="'el-' + item.element" class="element-legend-item">
+													<view class="element-dot" :style="{ background: item.color }"></view>
+													<text class="element-legend-main">{{ item.element }}象 {{ item.percent }}%</text>
+													<text class="element-legend-type">{{ item.type }}</text>
+												</view>
+											</view>
+										</view>
+										<view class="element-divider"></view>
+										<text class="element-summary-text">{{ expandedTextFor('natal-elements', basicReadyData.summary) }}</text>
+										<text v-if="basicReadyData.summary.length > 96" class="basic-card-more" @click="toggleBasicCard('natal-elements')">{{ isBasicCardExpanded('natal-elements') ? '收起' : '全文' }}</text>
 									</view>
-									<view class="ai-again-btn" hover-class="tap-dim" @click="generateAiReading(readingMode)"><text>重新生成 ↻</text></view>
 								</template>
 								<template v-else>
-									<view v-if="aiError" class="ai-error-text"><text>{{ aiError }}</text></view>
-									<text class="ai-reading-note">AI 解读会结合你当前选择的本命盘配置，仅作为自我探索的参考，不替代现实中的专业建议。</text>
-									<view class="ai-generate-btn" hover-class="tap-dim" @click="generateAiReading(readingMode)"><text>{{ readingGenerateLabel }}</text><text>→</text></view>
+									<view v-for="card in visibleBasicCards" :key="card.id" class="reading-card glass">
+										<view class="reading-card-top">
+											<text class="reading-card-title">{{ card.title }}</text>
+											<view v-if="card.tags && card.tags.length" class="reading-card-tags">
+												<text v-for="tag in card.tags" :key="card.id + '-' + tag" class="reading-card-tag">{{ tag }}</text>
+											</view>
+										</view>
+										<view class="reading-card-progress"><view class="reading-card-progress-fill" :style="{ width: Math.round((card.progress || 0) * 100) + '%' }"></view></view>
+										<view class="reading-card-meta">
+											<text class="reading-card-trigger">{{ card.trigger }}</text>
+											<text class="reading-card-time">{{ card.timeLabel }}</text>
+										</view>
+										<view class="reading-card-body">
+											<text class="reading-card-text">{{ expandedTextFor(card.id, card.text) }}</text>
+											<text v-if="card.text.length > 96" class="reading-card-more" @click="toggleBasicCard(card.id)">{{ isBasicCardExpanded(card.id) ? '收起' : '全文' }}</text>
+										</view>
+										<view class="reading-card-community" hover-class="tap-dim" @click="goCommunity">
+											<text>同类交流地 · 去社区聊聊</text><text class="reading-card-community-arrow">›</text>
+										</view>
+									</view>
 								</template>
+							</template>
+
+							<view v-else class="basic-empty-card glass">
+								<view v-if="basicError" class="ai-error-text"><text>{{ basicError }}</text></view>
+								<text v-else class="ai-reading-note">AI 会先找出当前盘面的关键宫位、相位与时间窗，再按测测式卡片生成基础解读。</text>
+								<view class="ai-generate-btn" hover-class="tap-dim" @click="generateBasicReading">
+									<text>{{ basicError ? '重新生成基础解读' : '生成 AI 基础解读' }}</text><text>→</text>
+								</view>
 							</view>
 						</view>
 
-						<view v-if="kind !== 'natal' && variant.signals && variant.signals.length" class="signals-block">
+						<view v-if="kind === 'natal' && readingMode === 'deep'" class="ai-reading-panel glass">
+							<view class="ai-reading-head">
+								<view class="ai-reading-orb"><text>✧</text></view>
+								<view class="ai-reading-title-wrap">
+									<text class="ai-reading-title">{{ readingPanelTitle }}</text>
+									<text class="ai-reading-sub">{{ readingPanelSubtitle }}</text>
+								</view>
+							</view>
+							<view v-if="aiLoading" class="ai-loading">
+								<view class="ai-loading-dot"></view>
+								<text>{{ readingLoadingText }}</text>
+							</view>
+							<template v-else-if="aiReadyText">
+								<text class="ai-result-text">{{ aiReadyText }}</text>
+								<view v-if="aiMeta" class="ai-meta-row">
+									<text class="ai-meta-main">{{ aiMetaLine }}</text>
+									<text class="ai-meta-cost">{{ aiMetaCost }}</text>
+								</view>
+								<view class="ai-again-btn" hover-class="tap-dim" @click="generateAiReading(readingMode)"><text>重新生成 ↻</text></view>
+							</template>
+							<template v-else>
+								<view v-if="aiError" class="ai-error-text"><text>{{ aiError }}</text></view>
+								<text class="ai-reading-note">AI 解读会结合你当前选择的本命盘配置，仅作为自我探索的参考，不替代现实中的专业建议。</text>
+								<view class="ai-generate-btn" hover-class="tap-dim" @click="generateAiReading(readingMode)"><text>{{ readingGenerateLabel }}</text><text>→</text></view>
+							</template>
+						</view>
+
+						<view v-if="kind !== 'natal' && !isStructuredBasicKind && variant.signals && variant.signals.length" class="signals-block">
 							<view class="section-head">
 								<text class="section-head-title">{{ signalsTitle }}</text>
 								<text class="section-head-link">共 {{ variant.signals.length }} 条</text>
@@ -552,6 +624,10 @@ import {
 	createSettings, normalizeSettings, applyModePreset, HOUSE_SYSTEMS, houseSystemLabel
 } from '@/common/astro/settings.js'
 import { interpretAstrology } from '@/api/community.js'
+import {
+	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
+	buildBasicReadingInput, mergeBasicReadingResponse
+} from '@/common/astro/basicReadings.js'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
@@ -601,6 +677,20 @@ function freshAiState() {
 	return { basic: freshAiSceneState(), deep: freshAiSceneState() }
 }
 
+function freshBasicReadingState() {
+	return {
+		loading: false,
+		loadingSignature: '',
+		data: null,
+		dataSignature: '',
+		error: '',
+		errorSignature: '',
+		requestSeq: 0,
+		meta: null,
+		metaSignature: ''
+	}
+}
+
 export default {
 	data() {
 		const now = todayParts()
@@ -618,6 +708,11 @@ export default {
 			readingMode: 'basic',
 			aiState: freshAiState(),
 			aiRequestSeq: 0,
+			basicReading: freshBasicReadingState(),
+			basicRequestSeq: 0,
+			basicExpanded: false,
+			expandedBasicCards: [],
+			basicTimer: null,
 			sheet: '',
 			formBackTo: '',
 			formEditingId: '',
@@ -798,6 +893,56 @@ export default {
 				settings: normalizeSettings(this.settings)
 			})
 		},
+		isStructuredBasicKind() {
+			return STRUCTURED_BASIC_KINDS.indexOf(this.kind) !== -1
+		},
+		showStructuredReader() {
+			return this.isStructuredBasicKind && (this.kind !== 'natal' || this.readingMode === 'basic')
+		},
+		basicReadyData() {
+			const state = this.basicReading
+			return state.dataSignature === this.aiSignature ? state.data : null
+		},
+		basicLoading() {
+			const state = this.basicReading
+			return state.loading && state.loadingSignature === this.aiSignature
+		},
+		basicError() {
+			const state = this.basicReading
+			return state.errorSignature === this.aiSignature ? state.error : ''
+		},
+		basicMeta() {
+			const state = this.basicReading
+			return state.metaSignature === this.aiSignature ? state.meta : null
+		},
+		basicLoadingText() {
+			return this.kind === 'natal'
+				? '正在生成本命基础解读，请稍候…'
+				: '正在生成' + this.currentTypeName + '基础解读，请稍候…'
+		},
+		basicInitialVisible() {
+			return BASIC_INITIAL_VISIBLE[this.kind] || 3
+		},
+		visibleBasicCards() {
+			const data = this.basicReadyData
+			if (!data || data.layout !== 'basic-cards') return []
+			return this.basicExpanded ? data.cards : data.cards.slice(0, this.basicInitialVisible)
+		},
+		hasMoreBasicCards() {
+			const data = this.basicReadyData
+			return !!data && data.layout === 'basic-cards' && data.cards.length > this.basicInitialVisible
+		},
+		elementDonutBackground() {
+			const data = this.basicReadyData
+			if (!data || !data.elementProfile) return 'conic-gradient(#2b2445 0% 100%)'
+			let cursor = 0
+			const stops = data.elementProfile.stats.map(item => {
+				const start = cursor
+				cursor += item.percent
+				return item.color + ' ' + start + '% ' + cursor + '%'
+			})
+			return 'conic-gradient(' + stops.join(',') + ')'
+		},
 		activeAiState() {
 			return this.aiState[this.readingMode] || this.aiState.basic
 		},
@@ -871,6 +1016,11 @@ export default {
 			return ''
 		}
 	},
+	watch: {
+		aiSignature() {
+			this.scheduleBasicReading()
+		}
+	},
 	onLoad(options) {
 		this.pendingView = (options && options.view) || ''
 		if (options && options.kind && (options.kind === 'synastry' || CHART_TYPE_BY_KEY[options.kind])) {
@@ -880,9 +1030,15 @@ export default {
 		this.loadProfiles()
 		this.ready = true
 		this.tabScrollIntoView = this.tabAnchorFor(this.kind)
-		if (this.pendingView === 'reading' && this.profiles.length) {
+		if (this.pendingView === 'reading') {
 			this.readingMode = 'basic'
-			this.$nextTick(() => { this.generateAiReading('basic') })
+		}
+		this.$nextTick(() => { this.scheduleBasicReading(250) })
+	},
+	onUnload() {
+		if (this.basicTimer) {
+			clearTimeout(this.basicTimer)
+			this.basicTimer = null
 		}
 	},
 	onBackPress() {
@@ -1060,6 +1216,84 @@ export default {
 		},
 		setReadingMode(mode) {
 			this.readingMode = mode === 'deep' ? 'deep' : 'basic'
+			if (this.readingMode === 'basic') {
+				this.scheduleBasicReading(120)
+			} else if (this.basicTimer) {
+				clearTimeout(this.basicTimer)
+				this.basicTimer = null
+			}
+		},
+		scheduleBasicReading(delay = 650) {
+			if (!this.showStructuredReader) return
+			if (!this.activeProfile) return
+			if (this.basicTimer) clearTimeout(this.basicTimer)
+			this.basicTimer = setTimeout(() => {
+				this.basicTimer = null
+				this.generateBasicReading()
+			}, delay)
+		},
+		async generateBasicReading(force = false) {
+			if (!this.showStructuredReader) return
+			const variant = this.variant
+			if (!variant || !variant.chart || variant.error) return
+			const signature = this.aiSignature
+			const state = this.basicReading
+			if (!force && state.dataSignature === signature) return
+			if (state.loading && state.loadingSignature === signature) return
+			const requestId = ++this.basicRequestSeq
+			state.requestSeq = requestId
+			state.loading = true
+			state.loadingSignature = signature
+			state.error = ''
+			state.errorSignature = ''
+			try {
+				// 先让 loading 状态渲染出来，再执行可能数百毫秒的命中时间窗搜索。
+				await this.$nextTick()
+				if (state.requestSeq !== requestId || this.aiSignature !== signature) return
+				const request = buildBasicReadingInput(variant)
+				const result = await interpretAstrology({
+					kind: this.kind,
+					title: variant.title,
+					scene: request.scene,
+					summary: JSON.stringify(request.input)
+				})
+				if (state.requestSeq !== requestId) return
+				const raw = typeof result === 'string' ? result : ((result && result.text) || '')
+				const parsed = mergeBasicReadingResponse(request.input, raw)
+				state.data = parsed
+				state.dataSignature = signature
+				state.meta = result && typeof result === 'object' ? result : null
+				state.metaSignature = signature
+				this.basicExpanded = false
+				this.expandedBasicCards = []
+			} catch (e) {
+				if (state.requestSeq === requestId) {
+					const message = (e && (e.message || e.msg)) || '基础解读暂时不可用，请稍后再试'
+					state.error = String(message).slice(0, 160)
+					state.errorSignature = signature
+				}
+			} finally {
+				if (state.requestSeq === requestId) state.loading = false
+			}
+		},
+		expandedTextFor(id, text) {
+			const value = String(text || '')
+			if (this.expandedBasicCards.indexOf(id) !== -1 || value.length <= 96) return value
+			return value.slice(0, 96) + '…'
+		},
+		isBasicCardExpanded(id) {
+			return this.expandedBasicCards.indexOf(id) !== -1
+		},
+		toggleBasicCard(id) {
+			const index = this.expandedBasicCards.indexOf(id)
+			if (index === -1) this.expandedBasicCards.push(id)
+			else this.expandedBasicCards.splice(index, 1)
+		},
+		toggleBasicExpanded() {
+			this.basicExpanded = !this.basicExpanded
+		},
+		goCommunity() {
+			uni.navigateTo({ url: '/pages/community/community' })
 		},
 		async generateAiReading(scene) {
 			const targetScene = scene === 'deep' ? 'deep' : 'basic'
@@ -3678,6 +3912,308 @@ export default {
 	font-size: 21rpx;
 	line-height: 1.5;
 	color: #ccbde3;
+}
+
+/* ---------------- 测测式基础解读：结构化卡片 ---------------- */
+
+.structured-reader {
+	margin-top: 17rpx;
+}
+
+.structured-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 2rpx 2rpx 0;
+}
+
+.structured-head-left {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.structured-head-icon {
+	flex-shrink: 0;
+	width: 52rpx;
+	height: 52rpx;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 26rpx;
+	line-height: 1;
+	color: #f2dbab;
+	background: linear-gradient(135deg, rgba(130, 103, 221, 0.6), rgba(32, 182, 194, 0.42));
+}
+
+.structured-head-title {
+	margin-left: 15rpx;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 34rpx;
+	font-weight: 700;
+	letter-spacing: 1rpx;
+	line-height: 1.45;
+	color: #f3e3c4;
+}
+
+.structured-more-btn {
+	flex-shrink: 0;
+	margin-left: 14rpx;
+	padding: 9rpx 22rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(92, 210, 224, 0.55);
+	font-size: 22rpx;
+	line-height: 1.4;
+	color: #68d6e1;
+}
+
+.structured-disclaimer {
+	display: block;
+	margin-top: 13rpx;
+	padding: 0 3rpx 4rpx;
+	font-size: 20rpx;
+	line-height: 1.8;
+	color: #8b7fa8;
+}
+
+.basic-loading-card {
+	margin-top: 17rpx;
+	padding: 15rpx 24rpx;
+}
+
+.basic-loading-card .ai-loading {
+	padding: 10rpx 0;
+}
+
+.basic-empty-card {
+	margin-top: 18rpx;
+	padding: 27rpx 25rpx 26rpx;
+}
+
+.reading-card {
+	margin-top: 18rpx;
+	padding: 27rpx 24rpx 0;
+	overflow: hidden;
+	box-sizing: border-box;
+}
+
+.reading-card-top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.reading-card-title {
+	flex: 1;
+	min-width: 0;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 35rpx;
+	font-weight: 700;
+	letter-spacing: 1rpx;
+	line-height: 1.4;
+	color: #f4e0b9;
+}
+
+.reading-card-tags {
+	flex-shrink: 0;
+	max-width: 55%;
+	margin-left: 12rpx;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+.reading-card-tag {
+	margin-left: 7rpx;
+	margin-bottom: 6rpx;
+	padding: 5rpx 14rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(100, 202, 189, 0.22);
+	background: rgba(89, 191, 180, 0.12);
+	font-size: 18rpx;
+	line-height: 1.35;
+	color: #87dcd1;
+}
+
+.reading-card-progress {
+	height: 12rpx;
+	margin-top: 16rpx;
+	border-radius: 999rpx;
+	background: rgba(255, 255, 255, 0.075);
+	overflow: hidden;
+}
+
+.reading-card-progress-fill {
+	height: 100%;
+	min-width: 6rpx;
+	border-radius: 999rpx;
+	background: linear-gradient(90deg, #67e2e8 0%, #3bc4d4 100%);
+}
+
+.reading-card-meta {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	margin-top: 14rpx;
+}
+
+.reading-card-trigger {
+	flex: 1;
+	min-width: 0;
+	font-size: 23rpx;
+	line-height: 1.55;
+	color: #cfc1db;
+}
+
+.reading-card-time {
+	flex-shrink: 0;
+	max-width: 56%;
+	margin-left: 16rpx;
+	text-align: right;
+	font-size: 20rpx;
+	line-height: 1.55;
+	color: #7ed5df;
+}
+
+.reading-card-body {
+	margin-top: 17rpx;
+	padding-top: 16rpx;
+	border-top: 1rpx solid rgba(255, 255, 255, 0.065);
+}
+
+.reading-card-text {
+	display: inline;
+	font-size: 24rpx;
+	line-height: 1.9;
+	color: #bfb3d4;
+	white-space: pre-wrap;
+}
+
+.reading-card-more,
+.basic-card-more {
+	display: inline;
+	margin-left: 7rpx;
+	font-size: 23rpx;
+	color: #6bd8e4;
+}
+
+.reading-card-community {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 17rpx;
+	padding: 17rpx 0 19rpx;
+	border-top: 1rpx solid rgba(255, 255, 255, 0.065);
+	font-size: 21rpx;
+	line-height: 1.5;
+	color: #a89cc0;
+}
+
+.reading-card-community-arrow {
+	margin-left: 12rpx;
+	font-size: 28rpx;
+	line-height: 1;
+	color: #79cfdb;
+}
+
+.element-card {
+	margin-top: 17rpx;
+	padding: 28rpx 25rpx 25rpx;
+	box-sizing: border-box;
+}
+
+.element-card-title {
+	display: block;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 33rpx;
+	font-weight: 700;
+	letter-spacing: 1rpx;
+	line-height: 1.55;
+	color: #f4e2bd;
+}
+
+.element-chart-row {
+	display: flex;
+	align-items: center;
+	margin-top: 22rpx;
+}
+
+.element-donut {
+	position: relative;
+	flex-shrink: 0;
+	width: 228rpx;
+	height: 228rpx;
+	border-radius: 50%;
+}
+
+.element-donut-hole {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 118rpx;
+	height: 118rpx;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+	background: #161231;
+	border: 1rpx solid rgba(255, 255, 255, 0.12);
+	box-shadow: inset 0 0 25rpx rgba(0, 0, 0, 0.25);
+}
+
+.element-legend {
+	flex: 1;
+	min-width: 0;
+	margin-left: 24rpx;
+	display: flex;
+	flex-direction: column;
+}
+
+.element-legend-item {
+	display: flex;
+	align-items: center;
+	margin-bottom: 15rpx;
+	font-size: 22rpx;
+	line-height: 1.4;
+	color: #d8cae3;
+}
+
+.element-legend-item:last-child {
+	margin-bottom: 0;
+}
+
+.element-dot {
+	flex-shrink: 0;
+	width: 16rpx;
+	height: 16rpx;
+	margin-right: 10rpx;
+	border-radius: 50%;
+}
+
+.element-legend-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.element-legend-type {
+	flex-shrink: 0;
+	margin-left: 12rpx;
+	font-size: 19rpx;
+	color: #9387ad;
+}
+
+.element-divider {
+	height: 1rpx;
+	margin-top: 23rpx;
+	margin-bottom: 17rpx;
+	background: rgba(255, 255, 255, 0.065);
+}
+
+.element-summary-text {
+	display: inline;
+	font-size: 24rpx;
+	line-height: 1.95;
+	color: #c3b7d5;
+	white-space: pre-wrap;
 }
 
 </style>
