@@ -409,74 +409,115 @@
 				<scroll-view scroll-y class="sheet-scroll" :show-scrollbar="false">
 					<view v-if="sheet === 'params'" class="sheet-body">
 						<view class="param-context">
-							<view class="param-context-chip"><text>{{ displayChart.modeLabel }}盘参数</text></view>
-							<text class="param-context-text">{{ displayChart.houseSystemLabel }} · {{ displayChart.zodiacLabel }}</text>
+							<view class="param-context-chip"><text>{{ chartModeLabel }}盘参数</text></view>
+							<text class="param-context-text">{{ displayChart.houseSystemLabel }} · {{ displayChart.zodiacLabel }} · {{ displayChart.utcOffsetText }}</text>
 						</view>
 
-						<view class="param-block">
-							<view class="block-title-row">
-								<text class="block-title">行星信息</text>
-								<text class="block-note">星体 · 星座度数 · 宫位 · 逆行</text>
+						<view class="param-card glass">
+							<view class="param-card-head">
+								<text class="param-card-title">行星与四轴</text>
+								<text class="param-card-count">{{ paramPlanetRows.length }} 项 · {{ paramPlanetRetroCount }} 项逆行</text>
 							</view>
-							<view class="param-table">
-								<view class="table-row table-head param-cols">
-									<text class="col param-object">星体</text>
-									<text class="col param-sign">星座度数</text>
-									<text class="col param-house">宫位</text>
-									<text class="col param-retro">逆行</text>
+							<view class="param-grid-table">
+								<view class="param-grid-row param-grid-head param-grid-main">
+									<text>星体</text>
+									<text>星座与度数</text>
+									<text class="param-center">宫位</text>
+									<text class="param-center">逆行</text>
 								</view>
-								<view v-for="p in displayChart.placements" :key="'param-' + p.key" class="table-row param-cols">
-									<view class="col param-object">
-										<text class="cell-glyph" :class="{ 'cell-glyph-axis': p.kind === 'angle' }" :style="{ color: p.color }">{{ p.glyph }}</text>
-										<text class="cell-name">{{ p.name }}</text>
+								<view v-for="p in paramPlanetRows" :key="'param-planet-' + p.key" class="param-grid-row param-grid-main">
+									<view class="param-cell param-main-name">
+										<text class="param-glyph" :class="{ 'param-glyph-axis': p.kind === 'angle' }" :style="{ color: p.color }">{{ p.glyph }}</text>
+										<text class="param-name-text">{{ p.name }}</text>
 									</view>
-									<text class="col param-sign">{{ p.signName }} {{ p.degreeText }}</text>
-									<text class="col param-house">{{ p.houseId ? p.houseId + '宫' : '—' }}</text>
-									<text class="col param-retro" :class="{ on: p.retrograde }">{{ p.retrograde ? 'R' : '—' }}</text>
-								</view>
-							</view>
-						</view>
-
-						<view class="param-block">
-							<view class="block-title-row">
-								<text class="block-title">宫位信息</text>
-								<text class="block-note">{{ displayChart.houseSystemLabel }}</text>
-							</view>
-							<view class="param-table">
-								<view class="table-row table-head param-cols">
-									<text class="col house-id">宫位</text>
-									<text class="col house-cusp">宫头星座度数</text>
-									<text class="col house-ruler">宫主星</text>
-								</view>
-								<view v-for="h in displayChart.houses" :key="'house-' + h.id" class="table-row param-cols">
-									<text class="col house-id">{{ h.id }}宫</text>
-									<text class="col house-cusp">{{ h.signName }} {{ h.degreeText }}</text>
-									<view class="col house-ruler">
-										<text class="house-ruler-glyph" :style="{ color: h.rulerColor }">{{ h.rulerGlyph }}</text>
-										<text>{{ h.rulerName }}</text>
+									<view class="param-cell">
+										<text class="param-sign-glyph" :style="{ color: p.signColor }">{{ p.signGlyph }}</text>
+										<text class="param-position-text">{{ p.signName }} {{ p.degreeText }}</text>
 									</view>
+									<text class="param-cell param-center">{{ p.houseId ? p.houseId + '宫' : '—' }}</text>
+									<text class="param-cell param-center param-retro" :class="{ on: p.retrograde }">{{ p.retrograde ? '逆行' : '—' }}</text>
 								</view>
 							</view>
 						</view>
 
-						<view class="param-block">
-							<view class="block-title-row">
-								<text class="block-title">相位信息</text>
-								<text class="block-note">共 {{ displayChart.aspects.length }} 组相位</text>
+						<view class="param-card glass">
+							<view class="param-card-head">
+								<text class="param-card-title">小行星与虚点</text>
+								<text class="param-card-count">{{ paramPointRows.length }} 项 · {{ paramPointRetroCount }} 项逆行</text>
 							</view>
-							<view class="aspect-table">
-								<view v-for="a in displayChart.aspects" :key="'aspect-' + a.id" class="aspect-row">
-									<view class="aspect-symbols">
-										<text :style="{ color: a.p1Color }">{{ a.p1Glyph }}</text>
-										<text class="aspect-short" :style="{ color: a.color }">{{ a.short }}</text>
-										<text :style="{ color: a.p2Color }">{{ a.p2Glyph }}</text>
+							<view class="param-grid-table">
+								<view class="param-grid-row param-grid-head param-grid-main">
+									<text>星体</text>
+									<text>星座与度数</text>
+									<text class="param-center">宫位</text>
+									<text class="param-center">逆行</text>
+								</view>
+								<view v-for="p in paramPointRows" :key="'param-point-' + p.key" class="param-grid-row param-grid-main">
+									<view class="param-cell param-main-name">
+										<text class="param-glyph param-glyph-point" :style="{ color: p.color }">{{ p.glyph }}</text>
+										<text class="param-name-text">{{ p.name }}</text>
 									</view>
-									<text class="aspect-pair">{{ a.p1Name }} · {{ a.p2Name }}</text>
-									<text class="aspect-orb">{{ a.orbText }}</text>
+									<view class="param-cell">
+										<text class="param-sign-glyph" :style="{ color: p.signColor }">{{ p.signGlyph }}</text>
+										<text class="param-position-text">{{ p.signName }} {{ p.degreeText }}</text>
+									</view>
+									<text class="param-cell param-center">{{ p.houseId ? p.houseId + '宫' : '—' }}</text>
+									<text class="param-cell param-center param-retro" :class="{ on: p.retrograde }">{{ p.retrograde ? '逆行' : '—' }}</text>
 								</view>
 							</view>
 						</view>
-						<text class="sheet-footnote">相位容许度可在右上角设置中调整。容许度越小，格局越集中。</text>
+
+						<view class="param-card glass">
+							<view class="param-card-head">
+								<text class="param-card-title">相位表</text>
+								<text class="param-card-count">{{ paramAspectCount }} 组相位</text>
+							</view>
+							<view class="param-aspect-matrix">
+								<view v-for="row in paramAspectRows" :key="'param-aspect-row-' + row.key" class="param-aspect-row">
+									<view v-for="cell in row.cells" :key="'param-aspect-cell-' + row.key + '-' + cell.key" class="param-aspect-cell"
+										:class="{ 'is-self': cell.self, 'has-aspect': !!cell.text && !cell.self }" :style="cell.style">
+										<text v-if="cell.text" class="param-aspect-text">{{ cell.text }}</text>
+									</view>
+								</view>
+							</view>
+							<view class="param-aspect-legend">
+								<view v-for="item in paramAspectLegend" :key="'param-legend-' + item.key" class="param-aspect-legend-item">
+									<view class="param-aspect-legend-dot" :style="{ backgroundColor: item.color }"></view>
+									<text class="param-aspect-legend-text">{{ item.short }}{{ item.angle }}°</text>
+								</view>
+							</view>
+						</view>
+
+						<view class="param-card glass">
+							<view class="param-card-head">
+								<text class="param-card-title">宫主星</text>
+								<text class="param-card-count">{{ paramRulerModeLabel }}</text>
+							</view>
+							<view class="param-grid-table">
+								<view class="param-grid-row param-grid-head param-grid-house">
+									<text>宫位</text>
+									<text>宫头位置</text>
+									<text>宫主星</text>
+									<text>飞入</text>
+								</view>
+								<view v-for="h in paramHouseRows" :key="'param-house-' + h.id" class="param-grid-row param-grid-house">
+									<text class="param-cell param-house-id">{{ h.id }}宫</text>
+									<view class="param-cell">
+										<text class="param-sign-glyph" :style="{ color: h.cuspSignColor }">{{ h.cuspSignGlyph }}</text>
+										<text class="param-position-text">{{ h.cuspSignName }} {{ h.cuspDegreeText }}</text>
+									</view>
+									<view class="param-cell">
+										<text class="param-ruler-glyph" :style="{ color: h.rulerColor }">{{ h.rulerGlyph }}</text>
+										<text class="param-ruler-text">{{ h.rulerName }}</text>
+									</view>
+									<view class="param-cell">
+										<text class="param-sign-glyph" :style="{ color: h.rulerSignColor }">{{ h.rulerSignGlyph }}</text>
+										<text class="param-ruler-text">{{ h.rulerSignName }} {{ h.rulerHouseId ? h.rulerHouseId + '宫' : '—' }}</text>
+									</view>
+								</view>
+							</view>
+						</view>
+						<text class="sheet-footnote">宫主星按{{ paramRulerModeLabel }} · {{ displayChart.houseSystemLabel }} 宫制计算。相位容许度可在右上角设置中调整。</text>
 					</view>
 
 					<view v-else-if="sheet === 'profiles'" class="sheet-body">
@@ -687,7 +728,7 @@
 </template>
 
 <script>
-import { computeChart } from '@/common/astro/chart.js'
+import { computeChart, zodiacPosition, houseIdForLongitude } from '@/common/astro/chart.js'
 import { getVariantWheelDataUri } from '@/common/astro/wheelSvg.js'
 import {
 	buildChartVariant, buildAiSummary, buildBasicAiSummary, CHART_TYPES, CHART_TYPE_BY_KEY, CHART_DESCRIPTIONS,
@@ -731,6 +772,61 @@ function formatProfileSummary(profile) {
 	if (!profile) return ''
 	return String(profile.birthDate || '').replace(/-/g, '.') + ' ' + (profile.birthTime || '') +
 		' · ' + (profile.city || '')
+}
+
+const PARAM_PLANET_KEYS = [
+	'sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'
+]
+const PARAM_POINT_KEYS = ['chiron', 'northnode', 'southnode', 'lilith']
+const PARAM_GRID_KEYS = PARAM_PLANET_KEYS.concat(['northnode', 'ascendant'])
+const PARAM_GRID_SHORT = {
+	sun: '日', moon: '月', mercury: '水', venus: '金', mars: '火', jupiter: '木',
+	saturn: '土', uranus: '天', neptune: '海', pluto: '冥', northnode: '北交', ascendant: '上升'
+}
+const PARAM_ASPECT_KEYS = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
+const PARAM_ASPECT_BG = {
+	conjunction: 'rgba(221, 184, 106, 0.18)',
+	sextile: 'rgba(105, 207, 193, 0.16)',
+	square: 'rgba(229, 104, 126, 0.17)',
+	trine: 'rgba(112, 194, 158, 0.18)',
+	opposition: 'rgba(164, 130, 224, 0.18)'
+}
+
+function paramPointFromLongitude(chart, key, name, longitude, glyph, color, retrograde = false) {
+	const normalized = ((Number(longitude) % 360) + 360) % 360
+	const position = zodiacPosition(normalized)
+	const sign = position.sign
+	return {
+		key,
+		name,
+		glyph,
+		kind: 'point',
+		color,
+		longitude: normalized,
+		signKey: sign.key,
+		signName: sign.name,
+		signGlyph: sign.glyph,
+		signColor: sign.color,
+		degreeText: position.degreeText,
+		houseId: houseIdForLongitude(chart, normalized),
+		retrograde
+	}
+}
+
+function paramPartOfFortune(chart) {
+	if (!chart || !chart.sun || !chart.moon || !chart.ascendant) return null
+	const sun = chart.sun
+	const moon = chart.moon
+	const ascendant = chart.ascendant
+	// 日生盘：上升 + 月亮 - 太阳；夜生盘：上升 + 太阳 - 月亮。
+	// 太阳落在 7–12 宫（地平线以上）按日生盘处理。
+	const sunAboveHorizon = sun.houseId && sun.houseId >= 7 && sun.houseId <= 12
+	const longitude = sunAboveHorizon
+		? ascendant.longitude + moon.longitude - sun.longitude
+		: ascendant.longitude + sun.longitude - moon.longitude
+	const point = paramPointFromLongitude(chart, 'fortune', '福点', longitude, '⊗', '#d9b879')
+	point.kind = 'point'
+	return point
 }
 
 function freshSettingsExpanded() {
@@ -917,6 +1013,115 @@ export default {
 		houseSystemIndex() {
 			const index = HOUSE_SYSTEMS.findIndex(item => item.key === this.settings.houseSystem)
 			return index < 0 ? 0 : index
+		},
+		paramPlanetRows() {
+			const chart = this.displayChart
+			if (!chart || !chart.allPlacements) return []
+			const byKey = {}
+			chart.allPlacements.forEach(item => { byKey[item.key] = item })
+			const rows = PARAM_PLANET_KEYS.map(key => byKey[key]).filter(Boolean)
+				.map(item => Object.assign({}, item))
+			if (chart.ascendant) rows.push(Object.assign({}, chart.ascendant, { name: '上升点' }))
+			if (chart.ascendant) {
+				const descendant = paramPointFromLongitude(chart, 'descendant', '下降点',
+					chart.ascendant.longitude + 180, '降', chart.ascendant.color)
+				descendant.kind = 'angle'
+				rows.push(descendant)
+			}
+			if (chart.midheaven) {
+				const imumCoeli = paramPointFromLongitude(chart, 'imumCoeli', '天底',
+					chart.midheaven.longitude + 180, '底', chart.midheaven.color)
+				imumCoeli.kind = 'angle'
+				rows.push(imumCoeli)
+				rows.push(Object.assign({}, chart.midheaven, { name: '天顶' }))
+			}
+			return rows
+		},
+		paramPlanetRetroCount() {
+			return this.paramPlanetRows.filter(item => item.retrograde).length
+		},
+		paramPointRows() {
+			const chart = this.displayChart
+			if (!chart || !chart.allPlacements) return []
+			const byKey = {}
+			chart.allPlacements.forEach(item => { byKey[item.key] = item })
+			const rows = PARAM_POINT_KEYS.map(key => byKey[key]).filter(Boolean)
+				.map(item => Object.assign({}, item))
+			const fortune = paramPartOfFortune(chart)
+			if (fortune) rows.push(fortune)
+			return rows
+		},
+		paramPointRetroCount() {
+			return this.paramPointRows.filter(item => item.retrograde).length
+		},
+		paramAspectRows() {
+			const chart = this.displayChart
+			if (!chart || !chart.allPlacements) return []
+			const byKey = {}
+			chart.allPlacements.forEach(item => { byKey[item.key] = item })
+			const bodies = PARAM_GRID_KEYS.map(key => byKey[key]).filter(Boolean)
+			const aspectsByPair = {}
+			;(chart.aspects || []).forEach(aspect => {
+				const pair = [aspect.p1Key, aspect.p2Key].sort().join('|')
+				aspectsByPair[pair] = aspect
+			})
+			return bodies.map((body, bodyIndex) => {
+				const cells = []
+				for (let index = 0; index < bodyIndex; index++) {
+					const other = bodies[index]
+					const aspect = aspectsByPair[[other.key, body.key].sort().join('|')]
+					cells.push({
+						key: other.key + '-' + body.key,
+						self: false,
+						text: aspect ? aspect.short : '',
+						style: aspect ? {
+							color: aspect.color,
+							backgroundColor: PARAM_ASPECT_BG[aspect.aspectKey] || 'rgba(255, 255, 255, 0.055)'
+						} : null
+					})
+				}
+				cells.push({
+					key: body.key,
+					self: true,
+					text: PARAM_GRID_SHORT[body.key] || body.name,
+					style: null
+				})
+				return { key: body.key, cells }
+			})
+		},
+		paramAspectCount() {
+			return this.paramAspectRows.reduce((count, row) => {
+				return count + row.cells.filter(cell => !cell.self && cell.text).length
+			}, 0)
+		},
+		paramAspectLegend() {
+			return PARAM_ASPECT_KEYS.map(key => ASPECTS.find(item => item.key === key)).filter(Boolean)
+		},
+		paramHouseRows() {
+			const chart = this.displayChart
+			if (!chart || !chart.houses) return []
+			const byKey = {}
+			;(chart.allPlacements || []).forEach(item => { byKey[item.key] = item })
+			return chart.houses.map(house => {
+				const ruler = byKey[house.rulerKey]
+				return {
+					id: house.id,
+					cuspSignGlyph: house.signGlyph,
+					cuspSignColor: house.signColor,
+					cuspSignName: house.signName,
+					cuspDegreeText: house.degreeText,
+					rulerGlyph: house.rulerGlyph,
+					rulerColor: house.rulerColor,
+					rulerName: house.rulerName,
+					rulerSignGlyph: ruler ? ruler.signGlyph : '',
+					rulerSignColor: ruler ? ruler.signColor : '#9c8fb5',
+					rulerSignName: ruler ? ruler.signName : '—',
+					rulerHouseId: ruler ? ruler.houseId : null
+				}
+			})
+		},
+		paramRulerModeLabel() {
+			return this.settings.mode === 'classical' ? '古典守护' : '现代守护'
 		},
 		settingsTitle() {
 			const baseName = this.kind === 'synastry' ? '合盘' : (this.currentTypeName + '盘')
@@ -1123,7 +1328,10 @@ export default {
 			return this.form.city === CUSTOM_CITY
 		},
 		sheetTitle() {
-			if (this.sheet === 'params') return (this.variant && this.variant.title ? this.variant.title.replace('[单盘]', '') + ' · 参数' : '星盘参数')
+			if (this.sheet === 'params') {
+				const base = this.variant && this.variant.title ? this.variant.title.replace('[单盘]', '') : '星盘'
+				return base + (this.kind === 'sky' ? '参数' : ' · 参数')
+			}
 			if (this.sheet === 'profiles') return '星盘档案'
 			if (this.sheet === 'form') return this.formEditingId ? '编辑星盘档案' : '新建星盘档案'
 			if (this.sheet === 'settings') return this.settingsTitle
@@ -1131,7 +1339,7 @@ export default {
 			return ''
 		},
 		sheetKicker() {
-			if (this.sheet === 'params') return 'NATAL POSITIONS'
+			if (this.sheet === 'params') return this.kind === 'sky' ? 'CURRENT SKY' : 'NATAL POSITIONS'
 			if (this.sheet === 'profiles' || this.sheet === 'form') return 'BIRTH RECORD'
 			if (this.sheet === 'settings') return 'CHART SETTINGS'
 			if (this.sheet === 'chartTypes') return 'CHART MODES'
@@ -4960,6 +5168,241 @@ export default {
 	background: rgba(255, 255, 255, 0.075);
 	box-shadow: none;
 	color: #837896;
+}
+
+/* ---------------- 测测式星盘参数页 ---------------- */
+
+.sheet-panel.sheet-params {
+	height: 94vh;
+}
+
+.param-card {
+	margin-bottom: 22rpx;
+	padding: 27rpx 22rpx 6rpx;
+}
+
+.param-card-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 0 3rpx 15rpx;
+}
+
+.param-card-title {
+	font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+	font-size: 34rpx;
+	font-weight: 600;
+	letter-spacing: 1rpx;
+	line-height: 1.4;
+	color: #f2e0c1;
+}
+
+.param-card-count {
+	flex-shrink: 0;
+	margin-left: 16rpx;
+	font-size: 20rpx;
+	line-height: 1.4;
+	color: #9b8db5;
+}
+
+.param-grid-row {
+	display: grid;
+	align-items: center;
+	column-gap: 6rpx;
+	min-height: 68rpx;
+	padding: 10rpx 2rpx;
+	border-bottom: 1rpx solid rgba(255, 255, 255, 0.052);
+	box-sizing: border-box;
+	color: #d9cce6;
+}
+
+.param-grid-row:last-child {
+	border-bottom: 0;
+}
+
+.param-grid-head {
+	min-height: 56rpx;
+	padding-top: 4rpx;
+	padding-bottom: 9rpx;
+	font-size: 19rpx;
+	line-height: 1.4;
+	color: #8e80a7;
+	white-space: nowrap;
+}
+
+.param-grid-main {
+	grid-template-columns: 142rpx minmax(0, 1fr) 82rpx 80rpx;
+}
+
+.param-grid-house {
+	grid-template-columns: 48rpx minmax(0, 1.32fr) minmax(0, 1fr) minmax(0, 1.2fr);
+}
+
+.param-cell {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.param-center {
+	justify-content: center;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.param-main-name {
+	min-width: 0;
+}
+
+.param-glyph {
+	display: inline-block;
+	flex-shrink: 0;
+	width: 36rpx;
+	font-family: 'Rikalm Astro Glyphs', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
+	font-size: 31rpx;
+	line-height: 1;
+	text-align: center;
+}
+
+.param-glyph-axis {
+	font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+	font-size: 20rpx;
+	font-weight: 700;
+}
+
+.param-glyph-point {
+	font-size: 29rpx;
+}
+
+.param-name-text {
+	margin-left: 5rpx;
+	font-size: 24rpx;
+	line-height: 1.45;
+	color: #ecdcc6;
+	white-space: nowrap;
+}
+
+.param-sign-glyph {
+	flex-shrink: 0;
+	font-family: 'Rikalm Astro Glyphs', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
+	font-size: 27rpx;
+	line-height: 1;
+}
+
+.param-position-text {
+	margin-left: 5rpx;
+	min-width: 0;
+	font-size: 22rpx;
+	line-height: 1.45;
+	color: #cfc1e0;
+	white-space: nowrap;
+}
+
+.param-retro {
+	font-size: 19rpx;
+	line-height: 1.4;
+	color: #9184aa;
+}
+
+.param-retro.on {
+	padding: 3rpx 6rpx;
+	border-radius: 8rpx;
+	background: rgba(228, 119, 143, 0.13);
+	color: #f2a2b0;
+}
+
+.param-house-id {
+	font-size: 22rpx;
+	line-height: 1.4;
+	color: #e2d1b9;
+	white-space: nowrap;
+}
+
+.param-ruler-glyph {
+	flex-shrink: 0;
+	width: 32rpx;
+	font-family: 'Rikalm Astro Glyphs', 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
+	font-size: 28rpx;
+	line-height: 1;
+}
+
+.param-ruler-text {
+	font-size: 21rpx;
+	line-height: 1.45;
+	color: #cdbede;
+	white-space: nowrap;
+}
+
+.param-aspect-matrix {
+	padding: 2rpx 0 10rpx;
+}
+
+.param-aspect-row {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	column-gap: 3rpx;
+	width: 100%;
+}
+
+.param-aspect-cell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 47rpx;
+	margin-bottom: 3rpx;
+	border-radius: 8rpx;
+	box-sizing: border-box;
+	font-size: 21rpx;
+	line-height: 1;
+}
+
+.param-aspect-cell.is-self {
+	background: rgba(255, 255, 255, 0.072);
+	color: #dbcce3;
+	font-size: 21rpx;
+	font-weight: 500;
+}
+
+.param-aspect-cell.has-aspect {
+	font-weight: 600;
+}
+
+.param-aspect-text {
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.param-aspect-legend {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	padding: 17rpx 0 15rpx;
+	border-top: 1rpx solid rgba(255, 255, 255, 0.052);
+}
+
+.param-aspect-legend-item {
+	display: flex;
+	align-items: center;
+	margin-right: 19rpx;
+	margin-bottom: 5rpx;
+}
+
+.param-aspect-legend-item:last-child {
+	margin-right: 0;
+}
+
+.param-aspect-legend-dot {
+	width: 12rpx;
+	height: 12rpx;
+	margin-right: 6rpx;
+	border-radius: 50%;
+}
+
+.param-aspect-legend-text {
+	font-size: 18rpx;
+	line-height: 1.4;
+	color: #9d90b3;
+	white-space: nowrap;
 }
 
 </style>

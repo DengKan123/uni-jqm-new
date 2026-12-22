@@ -284,6 +284,19 @@ export function computeChart(profile, modeOrSettings = 'modern') {
 		}
 	})
 
+	// 底层库在部分宫制/纬度下会给落在宫头区间内的星体返回 House=null。
+	// 这里用已经算出的宫头区间回填，避免参数表、相位表和宫主星飞入出现空宫位。
+	const houseRange = { houses }
+	allPlacements.forEach(item => {
+		if (!item.houseId) {
+			item.houseId = houseIdForLongitude(houseRange, item.longitude)
+			const houseInfo = HOUSE_BY_ID[item.houseId]
+			item.houseName = houseInfo ? houseInfo.name : ''
+		}
+		// 南北交点是月亮平均轨道的交点，运动方向为逆行；底层库没有为 points 填 retrograde。
+		if (item.key === 'northnode' || item.key === 'southnode') item.retrograde = true
+	})
+
 	const sun = allPlacements.find(item => item.key === 'sun')
 	const moon = allPlacements.find(item => item.key === 'moon')
 	const aspects = aspectsWithin(placements, settings)
