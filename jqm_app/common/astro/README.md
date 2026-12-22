@@ -21,6 +21,7 @@
 - 本命基础解读还会按阳性（火/风）与阴性（土/水）星座占比生成「主动型 / 被动型」性格卡；性格卡与元素人格卡下方各有一个「同类评论区」。当前档案的基础解读出结果后会把 `polarityType`（active/passive）与 `elementType`（fire/earth/air/water）同步到后端；评论按 `(dimension, typeKey)` 分房，读取公开，写入时后端校验用户当前已同步身份必须匹配房间，评论内容最长 300 字。接口为 `POST /community/astrology/personality/member`、`GET/POST /community/astrology/personality/comments`，相关表见后端 `sql/community_astrology_personality_ddl.sql`。
 - 「基础解读」通过 `/community/astrology/interpret` 的 `scene=basic-cards` / `scene=natal-elements` 生成结构化 JSON 卡片；「AI 深度解读」用 `scene=deep`。结构化请求优先使用百炼 `response_format=json_schema` 约束字段与卡片数，不支持时回退 `json_object`，并对返回做宽松 JSON 解析后规范化、最多重试 3 次。返回值含输入/输出/缓存 token 与估算费用，深度解读会在页面显示，基础解读界面保持测测式卡片。失败时保留明确错误提示，不伪造 AI 文本。
 - 解读写入 `community_astrology_reading`（见后端 `sql/community_astrology_reading_ddl.sql`），按 `user_id + scene + cache_date + chart_hash` 缓存：基础解读命中当天缓存直接返回、不重复调用模型；深度解读也会在首次生成后缓存，用户点击「重新生成」时带 `regenerate=true` 绕过缓存并更新同一条记录。`cache_date` 是日级 key：推运/行运/返照取所选日期，本命取生成当天；`chart_hash` 由不含时分的日级盘面指纹 `cacheKey` 计算，同一天内只改时间仍会读到同一份解读。
+- 每次进入星盘页、从其他页面返回，或从「深度解读」切回「基础解读」时，页面都会先调用只读的 `POST /community/astrology/basic-reading`（当前登录用户 + `scene` + `cacheDate` + `cacheKey`）找今天已写库的基础解读：`found=true` 直接展示、不调用模型；`found=false` 才调用 `/community/astrology/interpret` 生成并写回。只读查询和生成都使用后端 `optionalUserId()` 得到的同一用户 ID 查库，登录用户之间不会串读；开发环境的匿名演示请求才会落到演示账号 100。
 - 当前最低价模型取 `ai_model` 表中的 `qwen3.7-flash`（标准价：输入 0.2 元/百万 tokens、缓存输入 0.04 元/百万、输出 0.8 元/百万，输入 <=32k 档）。结构化基础解读实测约 ¥0.00027–0.00067/次（本命元素摘要最便宜，行运/推运 4 张卡片更高）；实际以百炼账单为准。
 
 ## 字体

@@ -766,7 +766,7 @@ import {
 import {
 	createSettings, normalizeSettings, applyModePreset, HOUSE_SYSTEMS, houseSystemLabel
 } from '@/common/astro/settings.js'
-import { interpretAstrology, syncAstrologyPersonality } from '@/api/community.js'
+import { interpretAstrology, getAstrologyBasicReadingCache, syncAstrologyPersonality } from '@/api/community.js'
 import {
 	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
 	buildBasicReadingInput, mergeBasicReadingResponse, buildNatalPolarityProfile
@@ -905,6 +905,7 @@ function freshAiState() {
 function freshBasicReadingState() {
 	return {
 		loading: false,
+		cacheChecking: false,
 		loadingSignature: '',
 		data: null,
 		dataSignature: '',
@@ -1343,6 +1344,11 @@ export default {
 			return elementKey && polarityKey ? elementKey + '|' + polarityKey : ''
 		},
 		basicLoadingText() {
+			if (this.basicReading.cacheChecking && this.basicReading.loadingSignature === this.aiSignature) {
+				return this.kind === 'natal'
+					? '正在读取今日本命基础解读…'
+					: '正在读取今日' + this.currentTypeName + '基础解读…'
+			}
 			return this.kind === 'natal'
 				? '正在生成本命基础解读，请稍候…'
 				: '正在生成' + this.currentTypeName + '基础解读，请稍候…'
@@ -1469,6 +1475,11 @@ export default {
 			this.readingMode = 'basic'
 		}
 		this.$nextTick(() => { this.scheduleBasicReading(250) })
+	},
+	onShow() {
+		// 每次重新进入页面（包含从后台/其他页面返回）都先查今天的库内缓存；
+		// 不能因为页面里还留着上一次的数据就直接跳过数据库。
+		this.$nextTick(() => { this.scheduleBasicReading(250, true) })
 	},
 	onUnload() {
 		if (this.basicTimer) {
@@ -1724,20 +1735,20 @@ export default {
 		setReadingMode(mode) {
 			this.readingMode = mode === 'deep' ? 'deep' : 'basic'
 			if (this.readingMode === 'basic') {
-				this.scheduleBasicReading(120)
+				this.scheduleBasicReading(120, true)
 			} else if (this.basicTimer) {
 				clearTimeout(this.basicTimer)
 				this.basicTimer = null
 			}
 		},
-		scheduleBasicReading(delay = 650) {
+		scheduleBasicReading(delay = 650, force = false) {
 			if (!this.showStructuredReader) return
 			if (!this.activeProfile) return
 			if (this.synastryPickerVisible) return
 			if (this.basicTimer) clearTimeout(this.basicTimer)
 			this.basicTimer = setTimeout(() => {
 				this.basicTimer = null
-				this.generateBasicReading()
+				this.generateBasicReading(force)
 			}, delay)
 		},
 		readingCacheDate() {
@@ -1787,6 +1798,7 @@ export default {
 			const requestId = ++this.basicRequestSeq
 			state.requestSeq = requestId
 			state.loading = true
+			state.cacheChecking = true
 			state.loadingSignature = signature
 			state.error = ''
 			state.errorSignature = ''
@@ -1795,14 +1807,31 @@ export default {
 				await this.$nextTick()
 				if (state.requestSeq !== requestId || this.aiSignature !== signature) return
 				const request = buildBasicReadingInput(variant)
-				const result = await interpretAstrology({
+				const cacheDate = this.readingCacheDate()
+				const cacheKey = this.dailyReadingCacheKey
+				// 第一步只查今天数据库里是否已有当前用户的基础解读，不调用模型。
+				const cached = await getAstrologyBasicReadingCache({
 					kind: this.kind,
-					title: variant.title,
 					scene: request.scene,
-					summary: JSON.stringify(request.input),
-					cacheDate: this.readingCacheDate(),
-					cacheKey: this.dailyReadingCacheKey
+					cacheDate,
+					cacheKey
 				})
+				if (state.requestSeq !== requestId || this.aiSignature !== signature) return
+				let result = null
+				if (cached && cached.found && cached.reading) {
+					result = cached.reading
+				} else {
+					// 今天还没有这份盘面指纹的基础解读，才调用生成接口。
+					state.cacheChecking = false
+					result = await interpretAstrology({
+						kind: this.kind,
+						title: variant.title,
+						scene: request.scene,
+						summary: JSON.stringify(request.input),
+						cacheDate,
+						cacheKey
+					})
+				}
 				if (state.requestSeq !== requestId) return
 				if (result && result.scene && result.scene !== request.scene) {
 					throw new Error('基础解读接口还是旧版本，请重启后端服务后再试')
@@ -1822,7 +1851,10 @@ export default {
 					state.errorSignature = signature
 				}
 			} finally {
-				if (state.requestSeq === requestId) state.loading = false
+				if (state.requestSeq === requestId) {
+					state.loading = false
+					state.cacheChecking = false
+				}
 			}
 		},
 		expandedTextFor(id, text) {

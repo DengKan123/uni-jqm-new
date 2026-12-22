@@ -776,6 +776,24 @@ export function interpretAstrology(params = {}) {
 	})
 }
 
+/** 先进数据库查今天的基础解读；不调用模型，没有时返回 found=false：POST /community/astrology/basic-reading */
+export function getAstrologyBasicReadingCache(params = {}) {
+	const scene = params.scene === 'basic-cards' || params.scene === 'natal-elements'
+		? params.scene : ''
+	return request({
+		url: '/community/astrology/basic-reading',
+		method: 'POST',
+		data: {
+			kind: params.kind || 'natal',
+			scene,
+			cacheDate: params.cacheDate || '',
+			cacheKey: params.cacheKey || ''
+		},
+		skipAuthHandling: true,
+		timeout: 20000
+	})
+}
+
 /** 同步当前档案的本命性格/元素人格，作为同类评论区的发言资格：POST /community/astrology/personality/member */
 export function syncAstrologyPersonality(params = {}) {
 	return request({
