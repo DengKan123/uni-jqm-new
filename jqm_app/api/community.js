@@ -828,20 +828,30 @@ export function getAstrologyPersonalityComments(params = {}) {
 			dimension: params.dimension || '',
 			typeKey: params.typeKey || '',
 			page: params.page || 1,
-			size: params.size || 20
+			size: params.size || 20,
+			sort: params.sort || 'hot'
 		}
 	})
 }
 
-/** 在当前用户自己的性格/人格房间发言：POST /community/astrology/personality/comments */
+/** 在当前用户自己的性格/人格房间发言或回复：POST /community/astrology/personality/comments/add */
 export function addAstrologyPersonalityComment(params = {}) {
 	return request({
-		url: '/community/astrology/personality/comments',
+		url: '/community/astrology/personality/comments/add',
 		method: 'POST',
 		data: {
 			dimension: params.dimension || '',
 			typeKey: params.typeKey || '',
-			content: params.content || ''
+			content: params.content || '',
+			parentId: params.parentId || 0
 		}
+	})
+}
+
+/** 点赞 / 取消点赞一条性格人格评论：POST /community/astrology/personality/comments/{id}/like */
+export function toggleAstrologyPersonalityCommentLike(params = {}) {
+	return request({
+		url: '/community/astrology/personality/comments/' + params.commentId + '/like',
+		method: 'POST'
 	})
 }

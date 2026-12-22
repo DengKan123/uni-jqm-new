@@ -250,7 +250,7 @@
 										</view>
 										<astrology-personality-comments dimension="polarity" :type-key="natalPolarityProfile.dominant"
 											:type-label="natalPolarityProfile.typeLabel" :accent-color="natalPolarityProfile.color"
-											:reload-version="personalitySyncVersion"></astrology-personality-comments>
+											:summary="natalPolaritySummary" :reload-version="commentPreviewReloadVersion"></astrology-personality-comments>
 									</view>
 									<view class="element-card glass">
 										<text class="element-card-title">{{ basicReadyData.headline }}</text>
@@ -271,7 +271,7 @@
 										<text v-if="basicReadyData.summary.length > 96" class="basic-card-more" @click="toggleBasicCard('natal-elements')">{{ isBasicCardExpanded('natal-elements') ? '收起' : '全文' }}</text>
 										<astrology-personality-comments dimension="element" :type-key="basicReadyData.elementProfile.elementKey"
 											:type-label="basicReadyData.elementProfile.typeLabel" :accent-color="natalElementColor"
-											:reload-version="personalitySyncVersion"></astrology-personality-comments>
+											:summary="basicReadyData.summary" :reload-version="commentPreviewReloadVersion"></astrology-personality-comments>
 									</view>
 								</template>
 								<template v-else>
@@ -319,8 +319,15 @@
 								<view class="ai-loading-dot"></view>
 								<text>{{ readingLoadingText }}</text>
 							</view>
-							<template v-else-if="aiReadyText">
-								<text class="ai-result-text">{{ aiReadyText }}</text>
+							<template v-else-if="aiReadyText || aiReadySections.length">
+								<view v-if="aiReadySections.length" class="ai-section-tabs">
+									<view v-for="section in aiReadySections" :key="'ai-section-' + section.key" class="ai-section-tab"
+										:class="{ active: aiSelectedSection && aiSelectedSection.key === section.key }"
+										@click="deepSectionKey = section.key">
+										<text>{{ section.title }}</text>
+									</view>
+								</view>
+								<text class="ai-result-text">{{ aiDisplayText }}</text>
 								<view v-if="aiMeta" class="ai-meta-row">
 									<text class="ai-meta-main">{{ aiMetaLine }}</text>
 									<text class="ai-meta-cost">{{ aiMetaCost }}</text>
@@ -910,6 +917,8 @@ function freshAiSceneState() {
 		loadingSignature: '',
 		text: '',
 		textSignature: '',
+		sections: [],
+		sectionsSignature: '',
 		error: '',
 		errorSignature: '',
 		meta: null,
@@ -953,6 +962,7 @@ export default {
 			relocationCityName: '',
 			tabScrollIntoView: 'tab-sky',
 			readingMode: 'basic',
+			deepSectionKey: 'personality',
 			aiState: freshAiState(),
 			aiRequestSeq: 0,
 			basicReading: freshBasicReadingState(),
@@ -964,6 +974,7 @@ export default {
 			personalitySyncVersion: 0,
 			personalitySyncSeq: 0,
 			personalitySyncError: '',
+			commentPreviewVersion: 0,
 			paramSnapshotSeq: 0,
 			paramSnapshotSaving: false,
 			paramSnapshotSavedAt: 0,
@@ -1483,6 +1494,18 @@ export default {
 			return this.displayChart && this.displayChart.profile
 				? buildNatalPolarityProfile(this.displayChart) : null
 		},
+		natalPolaritySummary() {
+			const profile = this.natalPolarityProfile
+			if (!profile) return ''
+			const guidance = profile.dominant === 'active'
+				? '你通常更愿意主动向外表达、推动事情，也更容易在行动中确认自己的方向。'
+				: '你通常更擅长观察、感受与沉淀，在回应前会先在心里确认安全感。'
+			return '你的星盘中阳性星座占 ' + profile.activePercent + '%，阴性星座占 ' +
+				profile.passivePercent + '%，整体呈现' + profile.typeLabel + '。' + guidance
+		},
+		commentPreviewReloadVersion() {
+			return this.personalitySyncVersion + this.commentPreviewVersion
+		},
 		natalElementColor() {
 			const data = this.basicReadyData
 			if (!data || !data.elementProfile) return '#f5c178'
@@ -1553,6 +1576,19 @@ export default {
 			const state = this.activeAiState
 			return state.textSignature === this.aiSignature ? state.text : ''
 		},
+		aiReadySections() {
+			const state = this.aiState.deep
+			return state.sectionsSignature === this.aiSignature && Array.isArray(state.sections)
+				? state.sections : []
+		},
+		aiSelectedSection() {
+			const sections = this.aiReadySections
+			if (!sections.length) return null
+			return sections.find(section => section.key === this.deepSectionKey) || sections[0]
+		},
+		aiDisplayText() {
+			return this.aiSelectedSection ? this.aiSelectedSection.text : this.aiReadyText
+		},
 		aiError() {
 			const state = this.activeAiState
 			return state.errorSignature === this.aiSignature ? state.error : ''
@@ -1585,7 +1621,7 @@ export default {
 		readingPanelSubtitle() {
 			return this.readingMode === 'basic'
 				? '250–350 字速读：先看太阳、月亮、上升，再抓最关键的落点与相位'
-				: '结合你的落点、相位与宫位，生成更完整的自我洞察'
+				: '按性格、事业、爱情、婚姻、财富五个主题，结合落点、相位与宫位生成更完整的自我洞察'
 		},
 		readingGenerateLabel() {
 			return this.readingMode === 'basic' ? '生成 AI 基础解读' : '生成 AI 深度解读'
@@ -1655,6 +1691,7 @@ export default {
 	onShow() {
 		// 每次重新进入页面（包含从后台/其他页面返回）都先查今天的库内缓存；
 		// 不能因为页面里还留着上一次的数据就直接跳过数据库。
+		this.commentPreviewVersion++
 		this.$nextTick(() => { this.scheduleBasicReading(250, true) })
 	},
 	onUnload() {
@@ -2102,10 +2139,23 @@ export default {
 					regenerate: !!regenerate
 				})
 				if (state.requestSeq !== requestId) return
-				const text = typeof result === 'string' ? result : ((result && (result.text || result.content)) || '')
+				const rawSections = result && typeof result === 'object' && Array.isArray(result.sections)
+					? result.sections : []
+				const sections = rawSections.map(item => ({
+					key: String((item && item.key) || ''),
+					title: String((item && item.title) || ''),
+					text: String((item && item.text) || '')
+				})).filter(item => item.key && item.text)
+				const text = (typeof result === 'string' ? result : ((result && (result.text || result.content)) || ''))
+					|| sections.map(item => item.title + '\n' + item.text).join('\n\n')
 				if (!text) throw new Error('AI 没有返回解读内容，请稍后再试')
 				state.text = text
 				state.textSignature = signature
+				state.sections = sections
+				state.sectionsSignature = sections.length ? signature : ''
+				if (sections.length && !sections.some(item => item.key === this.deepSectionKey)) {
+					this.deepSectionKey = sections[0].key
+				}
 				state.meta = result && typeof result === 'object' ? result : null
 				state.metaSignature = signature
 				if (regenerate) {
@@ -4304,6 +4354,33 @@ export default {
 	border-radius: 50%;
 	background: #54d9e7;
 	box-shadow: 0 0 16rpx #54d9e7;
+}
+
+.ai-section-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	margin-top: 22rpx;
+	padding-bottom: 15rpx;
+	border-bottom: 1rpx solid rgba(228, 204, 162, 0.11);
+}
+
+.ai-section-tab {
+	margin-right: 11rpx;
+	margin-bottom: 9rpx;
+	padding: 10rpx 25rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(255, 255, 255, 0.05);
+	background: rgba(255, 255, 255, 0.045);
+	font-size: 24rpx;
+	line-height: 1.4;
+	color: #a596ba;
+}
+
+.ai-section-tab.active {
+	border-color: rgba(225, 198, 151, 0.3);
+	background: rgba(220, 187, 125, 0.16);
+	font-weight: 600;
+	color: #f1d4a5;
 }
 
 .ai-result-text {
