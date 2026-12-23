@@ -14,6 +14,18 @@ const R_HOUSE_NUMBER = 194
 const R_LABEL = 421
 const GLYPH_FONT = "'Rikalm Astro Glyphs','Noto Sans Symbols','Noto Sans Symbols 2','Segoe UI Symbol','Apple Symbols','DejaVu Sans',sans-serif"
 const TEXT_FONT = "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif"
+// 相位线用更鲜明的色系：合相暖金、六合青绿、刑相珊瑚红、拱相天蓝、冲相紫。
+const ASPECT_LINE_COLORS = {
+	conjunction: '#ffd166',
+	sextile: '#43d8bb',
+	square: '#ff637d',
+	trine: '#58caff',
+	opposition: '#c28aff',
+	semisextile: '#a6c4da',
+	semisquare: '#f0a37d',
+	sesquiquadrate: '#f0b39c',
+	quincunx: '#b6c6e9'
+}
 
 const SPECIAL_SIZE = 1180
 const SPECIAL_CX = SPECIAL_SIZE / 2
@@ -63,7 +75,7 @@ function renderTicks(ascLongitude) {
 		const major = degree % 30 === 0
 		const p1 = pointAt(degree, ascLongitude, R_OUTER)
 		const p2 = pointAt(degree, ascLongitude, R_OUTER - (major ? 12 : 6))
-		out += `<line x1="${n(p1.x)}" y1="${n(p1.y)}" x2="${n(p2.x)}" y2="${n(p2.y)}" stroke="#d1bc8d" stroke-opacity="${major ? 0.46 : 0.26}" stroke-width="${major ? 1.3 : 0.9}"/>`
+		out += `<line x1="${n(p1.x)}" y1="${n(p1.y)}" x2="${n(p2.x)}" y2="${n(p2.y)}" stroke="#d1bc8d" stroke-opacity="${major ? 0.5 : 0.28}" stroke-width="${major ? 1.45 : 1}"/>`
 	}
 	return out
 }
@@ -106,10 +118,10 @@ export function buildWheelSvg(chart, options = {}) {
 		</linearGradient>
 	</defs>`)
 	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_OUTER + 8}" fill="url(#ast-wheel-glow)"/>`)
-	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_OUTER}" fill="url(#ast-wheel-bg)" stroke="url(#ast-wheel-gold)" stroke-opacity="0.66" stroke-width="1.6"/>`)
-	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_OUTER - 4}" fill="none" stroke="#d8c090" stroke-opacity="0.15" stroke-width="1"/>`)
-	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_SIGN_IN}" fill="none" stroke="#cdb280" stroke-opacity="0.42" stroke-width="1.2"/>`)
-	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_ASPECT}" fill="none" stroke="#cdb280" stroke-opacity="0.32" stroke-width="1.2"/>`)
+	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_OUTER}" fill="url(#ast-wheel-bg)" stroke="url(#ast-wheel-gold)" stroke-opacity="0.7" stroke-width="1.9"/>`)
+	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_OUTER - 4}" fill="none" stroke="#d8c090" stroke-opacity="0.15" stroke-width="1.15"/>`)
+	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_SIGN_IN}" fill="none" stroke="#cdb280" stroke-opacity="0.48" stroke-width="1.45"/>`)
+	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_ASPECT}" fill="none" stroke="#cdb280" stroke-opacity="0.36" stroke-width="1.45"/>`)
 	parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_SIGN_IN + 4}" fill="none" stroke="#d8c090" stroke-opacity="0.11" stroke-width="4"/>`)
 	parts.push(renderTicks(ascLongitude))
 
@@ -120,7 +132,7 @@ export function buildWheelSvg(chart, options = {}) {
 		parts.push(`<text x="${n(p.x)}" y="${n(p.y)}" text-anchor="middle" dominant-baseline="central" font-family="${GLYPH_FONT}" font-size="37" fill="${sign.color}" fill-opacity="0.95" stroke="#100d2b" stroke-width="4" stroke-linejoin="round" paint-order="stroke fill">${sign.glyph}</text>`)
 		const a = pointAt(index * 30, ascLongitude, R_SIGN_IN)
 		const b = pointAt(index * 30, ascLongitude, R_OUTER - 14)
-		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="#d8c193" stroke-opacity="0.24" stroke-width="1"/>`)
+		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="#d8c193" stroke-opacity="0.26" stroke-width="1.1"/>`)
 	})
 
 	// 宫位线：从相位圈边缘延伸到星座环内侧
@@ -129,10 +141,10 @@ export function buildWheelSvg(chart, options = {}) {
 		const a = pointAt(cusp, ascLongitude, R_ASPECT)
 		const b = pointAt(cusp, ascLongitude, R_SIGN_IN)
 		const isAngle = house.id === 1 || house.id === 4 || house.id === 7 || house.id === 10
-		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="${isAngle ? '#e8cc94' : '#cbb78e'}" stroke-opacity="${isAngle ? '0.6' : '0.24'}" stroke-width="${isAngle ? '1.35' : '0.85'}"/>`)
+		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="${isAngle ? '#f0d39a' : '#b8b6db'}" stroke-opacity="${isAngle ? '0.68' : '0.3'}" stroke-width="${isAngle ? '1.65' : '1.05'}"/>`)
 		const c1 = pointAt(cusp, ascLongitude, R_SIGN_IN)
 		const c2 = pointAt(cusp, ascLongitude, R_SIGN_IN + 11)
-		parts.push(`<line x1="${n(c1.x)}" y1="${n(c1.y)}" x2="${n(c2.x)}" y2="${n(c2.y)}" stroke="#f1d695" stroke-opacity="0.55" stroke-width="1.2"/>`)
+		parts.push(`<line x1="${n(c1.x)}" y1="${n(c1.y)}" x2="${n(c2.x)}" y2="${n(c2.y)}" stroke="#f1d695" stroke-opacity="0.58" stroke-width="1.35"/>`)
 	})
 
 	// 主盘行星与叠加盘行星共用一条星体环；叠加盘的轴点使用升/顶单字。
@@ -154,10 +166,10 @@ export function buildWheelSvg(chart, options = {}) {
 		const p = pointAt(lon, ascLongitude, R_PLANET)
 		const inner = pointAt(lon, ascLongitude, R_ASPECT + 5)
 		const leader = pointAt(lon, ascLongitude, R_PLANET - 18)
-		parts.push(`<line x1="${n(inner.x)}" y1="${n(inner.y)}" x2="${n(leader.x)}" y2="${n(leader.y)}" stroke="${placement.color}" stroke-opacity="${placement.isOverlay ? '0.22' : '0.3'}" stroke-width="1"/>`)
+		parts.push(`<line x1="${n(inner.x)}" y1="${n(inner.y)}" x2="${n(leader.x)}" y2="${n(leader.y)}" stroke="${placement.color}" stroke-opacity="${placement.isOverlay ? '0.24' : '0.34'}" stroke-width="1.15"/>`)
 		const actual = pointAt(placement.longitude, ascLongitude, R_ASPECT)
 		const tick = pointAt(placement.longitude, ascLongitude, R_ASPECT - 5)
-		parts.push(`<line x1="${n(actual.x)}" y1="${n(actual.y)}" x2="${n(tick.x)}" y2="${n(tick.y)}" stroke="${placement.color}" stroke-opacity="0.55" stroke-width="1.25"/>`)
+		parts.push(`<line x1="${n(actual.x)}" y1="${n(actual.y)}" x2="${n(tick.x)}" y2="${n(tick.y)}" stroke="${placement.color}" stroke-opacity="0.6" stroke-width="1.4"/>`)
 		const font = isCjkGlyph(placement.displayGlyph) ? TEXT_FONT : GLYPH_FONT
 		const weight = isCjkGlyph(placement.displayGlyph) ? '600' : '600'
 		const size = isCjkGlyph(placement.displayGlyph) ? glyphSize - 5 : glyphSize
@@ -177,8 +189,10 @@ export function buildWheelSvg(chart, options = {}) {
 		const a = pointAt(lon1, ascLongitude, R_ASPECT)
 		const b = pointAt(lon2, ascLongitude, R_ASPECT)
 		const normalizedOrb = Math.max(0, Math.min(1, aspect.orb / 7))
-		const opacity = n(0.1 + (1 - normalizedOrb) * 0.27)
-		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="${aspect.color}" stroke-opacity="${opacity}" stroke-width="1.25" stroke-linecap="round"/>`)
+		const major = ['conjunction', 'sextile', 'square', 'trine', 'opposition'].indexOf(aspect.aspectKey) !== -1
+		const lineColor = ASPECT_LINE_COLORS[aspect.aspectKey] || aspect.color || '#d1bc8d'
+		const opacity = n((major ? 0.4 : 0.25) + (1 - normalizedOrb) * (major ? 0.33 : 0.24))
+		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="${lineColor}" stroke-opacity="${opacity}" stroke-width="${major ? 1.85 : 1.25}" stroke-linecap="round"/>`)
 	})
 
 	// 宫位数字放置于每个宫位区间的中部。
@@ -207,7 +221,7 @@ export function buildWheelSvg(chart, options = {}) {
 	axes.forEach(lon => {
 		const a = pointAt(lon, ascLongitude, R_OUTER)
 		const b = pointAt(lon, ascLongitude, R_OUTER + 13)
-		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="#f0d7a3" stroke-opacity="0.65" stroke-width="1.5"/>`)
+		parts.push(`<line x1="${n(a.x)}" y1="${n(a.y)}" x2="${n(b.x)}" y2="${n(b.y)}" stroke="#f0d7a3" stroke-opacity="0.68" stroke-width="1.65"/>`)
 	})
 
 	// 中心装饰星

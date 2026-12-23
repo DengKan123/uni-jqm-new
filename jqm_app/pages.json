@@ -148,6 +148,16 @@
 			}
 		},
 		{
+			"path": "pages/community/astrology-transit-fortune",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#070512",
+				"disableScroll": true
+			}
+		},
+		{
 			"path": "pages/my/my",
 			"style": {
 				"navigationBarTitleText": "",

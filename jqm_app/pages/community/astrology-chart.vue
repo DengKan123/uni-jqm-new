@@ -218,8 +218,8 @@
 									<view class="structured-head-icon"><text>✦</text></view>
 									<text class="structured-head-title">{{ currentTypeName }}解读</text>
 								</view>
-								<view v-if="hasMoreBasicCards" class="structured-more-btn" hover-class="tap-dim" @click="toggleBasicExpanded">
-									<text>{{ basicExpanded ? '收起解读' : '更多解读' }}</text>
+								<view v-if="showStructuredMore" class="structured-more-btn" hover-class="tap-dim" @click="handleStructuredMore">
+									<text>{{ structuredMoreLabel }}</text>
 								</view>
 							</view>
 							<text class="structured-disclaimer">当前内容为免费内容，仅供娱乐与自我探索，不代表价值评判，也不构成现实指导。</text>
@@ -301,6 +301,11 @@
 										<view class="reading-card-community" hover-class="tap-dim" @click="openBasicCardCommunity(card)">
 											<text>{{ basicCardCommunityLabel(card) }}</text><text class="reading-card-community-arrow">›</text>
 										</view>
+									</view>
+									<view v-if="kind === 'transit' && hasMoreBasicCards" class="transit-all-cards-link"
+										hover-class="tap-dim" @click="toggleBasicExpanded">
+										<text>{{ basicExpanded ? '收起行运卡' : '查看全部 ' + basicReadyData.cards.length + ' 张行运卡' }}</text>
+										<text class="transit-all-cards-arrow">{{ basicExpanded ? '⌃' : '⌄' }}</text>
 									</view>
 								</template>
 							</template>
@@ -873,6 +878,7 @@ import {
 	NATAL_INTERPRETATION_CATEGORIES, buildNatalSignItems, buildNatalHouseItems, buildNatalAspectItems,
 	natalInterpretationRequestItem, natalInterpretationSignature, natalInterpretationMembershipItem
 } from '@/common/astro/natalInterpretationList.js'
+import { saveTransitFortuneContext } from '@/common/astro/transitFortune.js'
 import AstrologyPersonalityComments from './components/astrology-personality-comments.vue'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -1739,6 +1745,14 @@ export default {
 			const data = this.basicReadyData
 			return !!data && data.layout === 'basic-cards' && data.cards.length > this.basicInitialVisible
 		},
+		showStructuredMore() {
+			if (this.kind === 'transit') return !!this.basicReadyData
+			return this.hasMoreBasicCards
+		},
+		structuredMoreLabel() {
+			if (this.kind === 'transit') return '更多解读'
+			return this.basicExpanded ? '收起解读' : '更多解读'
+		},
 		elementDonutBackground() {
 			const data = this.basicReadyData
 			if (!data || !data.elementProfile) return 'conic-gradient(#2b2445 0% 100%)'
@@ -2389,6 +2403,26 @@ export default {
 		},
 		toggleBasicExpanded() {
 			this.basicExpanded = !this.basicExpanded
+		},
+		handleStructuredMore() {
+			if (this.kind === 'transit') {
+				this.openTransitFortune()
+				return
+			}
+			this.toggleBasicExpanded()
+		},
+		openTransitFortune() {
+			const cards = (this.basicReadyData && this.basicReadyData.cards) || []
+			saveTransitFortuneContext({
+				profileId: this.activeId,
+				date: this.targetDate,
+				time: this.targetTime,
+				cards
+			})
+			uni.navigateTo({
+				url: '/pages/community/astrology-transit-fortune?date=' + encodeURIComponent(this.targetDate) +
+					'&time=' + encodeURIComponent(this.targetTime) + '&period=day'
+			})
 		},
 		goCommunity() {
 			uni.navigateTo({ url: '/pages/community/community' })
@@ -6644,6 +6678,23 @@ export default {
 
 .natal-reading-bottom-space {
 	height: 18rpx;
+}
+
+.transit-all-cards-link {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8rpx;
+	padding: 18rpx 0 7rpx;
+	font-size: 22rpx;
+	line-height: 1.4;
+	color: #b5a4cf;
+}
+
+.transit-all-cards-arrow {
+	font-size: 26rpx;
+	line-height: 1;
+	color: #9285b0;
 }
 
 </style>
