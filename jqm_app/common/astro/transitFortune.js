@@ -3,7 +3,10 @@
  * 日 / 周 / 月 / 年各自有独立的周期 key；AI 结果与输入 hits 一起按周期缓存在后端。
  */
 
+import { normalizeSettings } from './settings.js'
+
 export const TRANSIT_FORTUNE_CONTEXT_KEY = 'rikalm_transit_fortune_context_v1'
+const transitFortuneRequests = new Map()
 
 const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -95,6 +98,32 @@ export function buildTransitFortuneInput(period, hits) {
 			progress: typeof hit.progress === 'number' ? Math.round(hit.progress * 100) : null
 		}))
 	}
+}
+
+/**
+ * 运势按「周期」缓存，不把生成时的具体分钟放进 key：
+ * 同一个用户同一天（或同一周 / 月 / 年）无论早上还是晚上点开，都复用同一份结果。
+ */
+export function transitFortuneCacheKey(period, profile, settings) {
+	const p = profile || {}
+	return JSON.stringify({
+		scene: 'transit-fortune',
+		periodType: period.type,
+		periodKey: period.key,
+		profile: [p.id, p.name, p.birthDate, p.birthTime, p.city, p.lat, p.lng],
+		settings: normalizeSettings(settings)
+	})
+}
+
+/** 同一页面运行期间，星盘页预热和运势页共享同一次请求，避免同时重复调用 AI。 */
+export function shareTransitFortuneRequest(cacheKey, loader) {
+	if (transitFortuneRequests.has(cacheKey)) return transitFortuneRequests.get(cacheKey)
+	const promise = Promise.resolve().then(loader)
+	transitFortuneRequests.set(cacheKey, promise)
+	promise.catch(() => {
+		if (transitFortuneRequests.get(cacheKey) === promise) transitFortuneRequests.delete(cacheKey)
+	})
+	return promise
 }
 
 export function periodChoices(periodType, anchorDate, today) {

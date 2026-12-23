@@ -145,7 +145,7 @@
 	import { interpretAstrology } from '@/api/community.js'
 	import {
 		readTransitFortuneContext, periodInfo, periodChoices, shiftPeriodAnchor,
-		buildTransitFortuneInput, parseTransitFortuneResponse
+		buildTransitFortuneInput, parseTransitFortuneResponse, transitFortuneCacheKey, shareTransitFortuneRequest
 	} from '@/common/astro/transitFortune.js'
 
 	const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -172,6 +172,7 @@
 				error: '',
 				fortune: null,
 				seq: 0,
+				fortuneWarmupTimer: null,
 				taskDone: [],
 				mindCards: [],
 				expandedMindCards: []
@@ -202,15 +203,7 @@
 				}
 			},
 			fortuneCacheKey() {
-				const profile = this.profile || {}
-				return JSON.stringify({
-					scene: 'transit-fortune',
-					periodType: this.periodType,
-					periodKey: this.period.key,
-					profile: [profile.id, profile.name, profile.birthDate, profile.birthTime, profile.city, profile.lat, profile.lng],
-					targetTime: this.referenceTime,
-					settings: normalizeSettings(this.settings)
-				})
+				return transitFortuneCacheKey(this.period, this.profile, this.settings)
 			},
 			scoreMeta() {
 				const scores = (this.fortune && this.fortune.scores) || {}
@@ -268,6 +261,9 @@
 			this.mindCards = context && Array.isArray(context.cards) ? context.cards.slice(0, 4) : []
 			this.loadFortune()
 		},
+		onUnload() {
+			if (this.fortuneWarmupTimer) clearTimeout(this.fortuneWarmupTimer)
+		},
 		methods: {
 			loadContext() {
 				let profiles = []
@@ -290,27 +286,48 @@
 				this.fortune = null
 				this.taskDone = []
 				try {
-					const variant = this.transitVariant
-					if (!variant || variant.error) throw new Error((variant && variant.error) || '行运盘计算失败')
-					const request = buildBasicReadingInput(variant)
-					if (!request || request.scene !== 'basic-cards') throw new Error('行运数据格式异常')
-					const input = buildTransitFortuneInput(this.period, request.input.hits || [])
-					const response = await interpretAstrology({
-						kind: 'transit',
-						title: '行运运势 · ' + this.period.rangeLabel,
-						summary: JSON.stringify(input),
-						scene: 'transit-fortune',
-						cacheDate: this.period.start,
-						cacheKey: this.fortuneCacheKey
-					})
+					const parsed = await this.requestFortune(this.period)
 					if (seq !== this.seq) return
-					this.fortune = parseTransitFortuneResponse(response && response.text)
+					this.fortune = parsed
 					this.loading = false
+					this.scheduleFortuneWarmup(this.anchorDate)
 				} catch (e) {
 					if (seq !== this.seq) return
 					this.loading = false
 					this.error = (e && (e.message || e.msg)) || '运势解读加载失败，请稍后重试'
 				}
+			},
+			requestFortune(period) {
+				const cacheKey = transitFortuneCacheKey(period, this.profile, this.settings)
+				return shareTransitFortuneRequest(cacheKey, () => {
+					const requestTime = period.type === 'day' ? this.targetTime : '12:00'
+					const variant = buildChartVariant({
+						profile: this.profile,
+						kind: 'transit',
+						targetDate: period.baseDate,
+						targetTime: requestTime,
+						settings: this.settings
+					})
+					if (!variant || variant.error) throw new Error((variant && variant.error) || '行运盘计算失败')
+					const input = buildTransitFortuneInput(period, buildBasicReadingInput(variant).input.hits || [])
+					return interpretAstrology({
+						kind: 'transit',
+						title: '行运运势 · ' + period.rangeLabel,
+						summary: JSON.stringify(input),
+						scene: 'transit-fortune',
+						cacheDate: period.start,
+						cacheKey
+					}).then(response => parseTransitFortuneResponse(response && response.text))
+				})
+			},
+			scheduleFortuneWarmup(anchorDate) {
+				if (this.fortuneWarmupTimer) clearTimeout(this.fortuneWarmupTimer)
+				this.fortuneWarmupTimer = setTimeout(() => {
+					if (this.anchorDate !== anchorDate) return
+					for (const type of ['day', 'week', 'month', 'year']) {
+						this.requestFortune(periodInfo(type, anchorDate)).catch(() => {})
+					}
+				}, 700)
 			},
 			setPeriodType(type) {
 				if (this.periodType === type) return

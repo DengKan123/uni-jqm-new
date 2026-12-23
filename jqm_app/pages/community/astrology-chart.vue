@@ -878,7 +878,10 @@ import {
 	NATAL_INTERPRETATION_CATEGORIES, buildNatalSignItems, buildNatalHouseItems, buildNatalAspectItems,
 	natalInterpretationRequestItem, natalInterpretationSignature, natalInterpretationMembershipItem
 } from '@/common/astro/natalInterpretationList.js'
-import { saveTransitFortuneContext } from '@/common/astro/transitFortune.js'
+import {
+	saveTransitFortuneContext, periodInfo as transitFortunePeriodInfo,
+	buildTransitFortuneInput, transitFortuneCacheKey, shareTransitFortuneRequest, parseTransitFortuneResponse
+} from '@/common/astro/transitFortune.js'
 import AstrologyPersonalityComments from './components/astrology-personality-comments.vue'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -1077,6 +1080,8 @@ export default {
 			natalInterpretMembershipKey: '',
 			natalInterpretMembershipPromise: null,
 			natalInterpretExpandedKeys: [],
+			transitFortunePrefetchKey: '',
+			transitFortunePrefetchTimer: null,
 			sheet: '',
 			synastryPickerVisible: false,
 			synastryDraftIds: [],
@@ -1863,12 +1868,16 @@ export default {
 	watch: {
 		aiSignature() {
 			this.scheduleBasicReading()
+			if (this.kind === 'transit') this.prefetchTransitFortune()
 		},
 		personalityIdentityKey() {
 			this.syncPersonalityIdentity()
 		},
 		transitCommentTypeSignature() {
 			this.syncTransitCommentTypesFromReading()
+		},
+		basicReadyData() {
+			if (this.kind === 'transit') this.prefetchTransitFortune()
 		},
 		sheet(name) {
 			if (name === 'params' && this.kind === 'transit') {
@@ -1890,6 +1899,7 @@ export default {
 			this.readingMode = 'basic'
 		}
 		this.$nextTick(() => { this.scheduleBasicReading(250) })
+		if (this.kind === 'transit') this.$nextTick(() => this.prefetchTransitFortune())
 	},
 	onShow() {
 		// 每次重新进入页面（包含从后台/其他页面返回）都先查今天的库内缓存；
@@ -1900,11 +1910,16 @@ export default {
 			this.refreshNatalInterpretationCounts()
 		}
 		this.$nextTick(() => { this.scheduleBasicReading(250, true) })
+		if (this.kind === 'transit') this.$nextTick(() => this.prefetchTransitFortune())
 	},
 	onUnload() {
 		if (this.basicTimer) {
 			clearTimeout(this.basicTimer)
 			this.basicTimer = null
+		}
+		if (this.transitFortunePrefetchTimer) {
+			clearTimeout(this.transitFortunePrefetchTimer)
+			this.transitFortunePrefetchTimer = null
 		}
 	},
 	onBackPress() {
@@ -2423,6 +2438,37 @@ export default {
 				url: '/pages/community/astrology-transit-fortune?date=' + encodeURIComponent(this.targetDate) +
 					'&time=' + encodeURIComponent(this.targetTime) + '&period=day'
 			})
+		},
+		prefetchTransitFortune() {
+			if (this.kind !== 'transit' || !this.hasLoginToken()) return
+			const variant = this.variant
+			if (!variant || variant.error) return
+			const period = transitFortunePeriodInfo('day', this.targetDate)
+			const cacheKey = transitFortuneCacheKey(period, this.primaryProfile, this.settings)
+			if (this.transitFortunePrefetchKey === cacheKey) return
+			this.transitFortunePrefetchKey = cacheKey
+			const signature = this.aiSignature
+			if (this.transitFortunePrefetchTimer) clearTimeout(this.transitFortunePrefetchTimer)
+			this.transitFortunePrefetchTimer = setTimeout(async () => {
+				try {
+					const request = buildBasicReadingInput(variant)
+					const input = buildTransitFortuneInput(period, request.input.hits || [])
+					await shareTransitFortuneRequest(cacheKey, () => {
+						return interpretAstrology({
+							kind: 'transit',
+							title: '行运运势 · ' + period.rangeLabel,
+							summary: JSON.stringify(input),
+							scene: 'transit-fortune',
+							cacheDate: period.start,
+							cacheKey
+						}).then(response => parseTransitFortuneResponse(response && response.text))
+					})
+				} catch (e) {
+					if (this.aiSignature === signature && this.transitFortunePrefetchKey === cacheKey) {
+						this.transitFortunePrefetchKey = ''
+					}
+				}
+			}, 350)
 		},
 		goCommunity() {
 			uni.navigateTo({ url: '/pages/community/community' })
