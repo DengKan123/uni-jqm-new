@@ -212,16 +212,8 @@
 				}
 			},
 			goBack() {
-				const pages = getCurrentPages()
-				if (pages && pages.length > 1) {
-					uni.navigateBack({
-						delta: 1
-					})
-					return
-				}
-				uni.reLaunch({
-					url: '/pages/community/community'
-				})
+				// navigateTo 已覆写为 redirectTo（页面栈长度为 1），统一走 navigateBack 兜底回跳转来源页
+				uni.navigateBack({ delta: 1 })
 			}
 		}
 	}

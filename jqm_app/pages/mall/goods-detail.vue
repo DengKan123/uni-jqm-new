@@ -266,13 +266,8 @@
 				}).catch(() => {})
 			},
 			onBack() {
-				if (getCurrentPages().length > 1) {
-					uni.navigateBack()
-				} else {
-					uni.reLaunch({
-						url: '/pages/mall/mall'
-					})
-				}
+				// navigateTo 已覆写为 redirectTo（页面栈长度为 1），统一走 navigateBack 兜底回跳转来源页
+				uni.navigateBack()
 			},
 			onFav() {
 				if (!this.goods.id) return

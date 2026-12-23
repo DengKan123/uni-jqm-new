@@ -1,4 +1,9 @@
 <script>
+	// 未成年人保护模式全局守卫：前台回到APP时刷新状态(超时弹锁定遮罩；实名仅支付前强制)
+	import {
+		checkGuard
+	} from '@/common/minor-mode.js'
+
 	export default {
 		globalData: {
 			// 当前底部 tab：0 首页 / 1 社区 / 3 商城 / 4 我的（2 为中间 LIVE 按钮，不作为 tab）
@@ -16,7 +21,7 @@
 			// #endif
 		},
 		onShow: function() {
-			console.log('App Show')
+			checkGuard()
 		},
 		onHide: function() {
 			console.log('App Hide')

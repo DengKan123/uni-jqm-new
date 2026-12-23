@@ -182,6 +182,31 @@ export function resolveOrderStrategy(order) {
 	return STRATEGIES[resolveOrderKey(order)] || physicalStrategy
 }
 
+/**
+ * 再次购买跳转：流量订单打开商城页流量Tab，其余打开商品详情页
+ *
+ * @param {Object} order 订单对象(含orderType与items)
+ */
+export function goRebuyTarget(order) {
+	if (resolveOrderKey(order) === 'flow') {
+		uni.reLaunch({
+			url: '/pages/mall/mall?tab=flow'
+		})
+		return
+	}
+	const goodsId = (order && order.items && order.items[0] && order.items[0].goodsId) || null
+	if (!goodsId) {
+		uni.showToast({
+			title: '商品信息缺失',
+			icon: 'none'
+		})
+		return
+	}
+	uni.navigateTo({
+		url: '/pages/mall/goods-detail?id=' + goodsId
+	})
+}
+
 /** 操作按钮文案 */
 export const ACTION_TEXT = {
 	logistics: '查看物流',

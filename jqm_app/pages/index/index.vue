@@ -1,5 +1,7 @@
 <template>
 	<view class="page-wrap" :class="{ 'is-glass': !!openBgSrc }">
+		<!-- 未成年人保护模式锁定遮罩(超时/接口423时弹出) -->
+		<minor-mode-lock />
 		<!-- 首页页面背景：开盖时切换为对应元素的模糊图 -->
 		<view class="page-open-bg" :class="{ 'is-show': !!openBgSrc }">
 			<image class="page-open-bg-img" :src="openBgSrc" mode="aspectFill"></image>
@@ -44,6 +46,7 @@
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import cardSwiper from '@/pages/component/card-swiper-new.vue'
 	import menuDrawer from '@/pages/component/menu-drawer.vue'
+	import minorModeLock from '@/pages/component/minor-mode-lock.vue'
 	import {
 		useUserStore
 	} from '@/store/user.js'
@@ -51,7 +54,7 @@
 	import { BASE_URL } from '@/config/env.js'
 	import { refreshUserProfile } from '@/utils/userProfile.js'
 	import { initMessageCenter, hasAnyUnread } from '@/common/message-center.js'
-	import { ensureZimLoginAs } from '@/common/zim.js'
+	import { ensureImLoginAs } from '@/common/im/index.js'
 
 	// 首页卡片本地缓存：图片文件持久化到设备本地，启动时直接用本地文件渲染，无需等待网络
 	const CARD_CACHE_KEY = 'home_card_cache'
@@ -62,7 +65,8 @@
 		components: {
 			cardSwiper,
 			customTabbar,
-			menuDrawer
+			menuDrawer,
+			minorModeLock
 		},
 		data() {
 			return {
@@ -120,7 +124,7 @@
 				const userStore = useUserStore()
 				const info = userStore.userInfo
 				if (!userStore.isLogin || !info || info.id == null) return
-				ensureZimLoginAs(String(info.id), info.nickname, info.avatar).catch(() => {})
+				ensureImLoginAs(String(info.id), info.nickname, info.avatar).catch(() => {})
 			},
 			openDrawer() {
 				this.drawerOpen = true

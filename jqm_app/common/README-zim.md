@@ -1,5 +1,7 @@
 # 即构 ZIM 接入说明
 
+> 业务页面应从 `@/common/im/index.js` 导入，`common/zim.js` 是 ZIM 供应商内部实现，不建议直接引用。
+
 项目统一使用 HBuilderX / DCloud 插件市场的 UTS 插件：
 
 ```text
@@ -29,14 +31,14 @@ uni_modules/zego-zim-uts
 
 ```js
 import {
-	ensureZimLogin,
-	onZimMessage,
-	sendZimText,
-	ZIM_CONV
-} from '@/common/zim.js'
+	ensureImLogin,
+	onImMessage,
+	sendImText,
+	IM_CONV
+} from '@/common/im/index.js'
 
-await ensureZimLogin()
-sendZimText('你好', '@RBT#community_2', ZIM_CONV.PEER)
+await ensureImLogin()
+sendImText('你好', '@RBT#community_2', IM_CONV.PEER)
 ```
 
 ## 后端 Token 接口

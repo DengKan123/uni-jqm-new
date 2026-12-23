@@ -114,7 +114,7 @@
 		getMyLiveHost, applyLiveHost, updateLiveSettings, getLiveRoom,
 		acceptLiveSession, rejectLiveSession, skipLiveQueue, endLiveSession, cancelLiveHost
 	} from '@/api/live.js'
-	import { getZimUser } from '@/common/zim.js'
+	import { getImUser } from '@/common/im/index.js'
 
 	export default {
 		data() {
@@ -133,7 +133,7 @@
 			}
 		},
 		onLoad(options = {}) {
-			this.me = getZimUser()
+			this.me = getImUser()
 			this.autoStart = String(options.start || '') === '1'
 			this.load()
 		},

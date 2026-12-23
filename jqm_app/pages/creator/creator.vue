@@ -15,7 +15,7 @@
 			</view>
 
 			<view class="card">
-				<text class="section-title">1. 生成角色形象</text>
+				<text class="section-title">1. 角色形象</text>
 				<text class="field-label">角色名称</text>
 				<input v-model="form.name" class="input" maxlength="24" placeholder="例如：雪夜邮差" placeholder-class="ph" />
 
@@ -41,13 +41,8 @@
 				<text class="field-label">背景（可选）</text>
 				<input v-model="form.background" class="input" maxlength="60" placeholder="例如：雪夜街道、暖色窗光" placeholder-class="ph" />
 
-				<view class="generate-btn" :class="{ disabled: generating }" @click="generateImage">
-					<text>{{ generating ? 'AI 正在生成形象…' : (form.imageUrl ? '重新生成角色形象' : 'AI 生成角色形象') }}</text>
-				</view>
-
-				<view v-if="form.imageUrl" class="preview-wrap">
-					<image class="preview-img" :src="form.imageUrl" mode="aspectFill" />
-					<text class="preview-tip">形象已生成，可以在下方继续完善角色设定</text>
+				<view class="image-gen-tip">
+					<text>无需手动生成：保存作品后，AI 会根据以上描述自动生成角色形象，生成期间作品显示“角色生成中”</text>
 				</view>
 			</view>
 
@@ -96,7 +91,6 @@
 
 <script>
 	import {
-		generateAiCharacterImage,
 		createAiCharacter,
 		updateAiCharacter,
 		publishAiCharacter,
@@ -140,7 +134,6 @@
 				},
 				editingId: '',
 				saveIntent: '',
-				generating: false,
 				creating: false,
 				worksLoading: false,
 				works: []
@@ -148,7 +141,7 @@
 		},
 		computed: {
 			canCreate() {
-				return !!(this.form.name.trim() && this.form.persona.trim() && this.form.imageUrl)
+				return !!(this.form.name.trim() && this.form.persona.trim())
 			}
 		},
 		onLoad(options = {}) {
@@ -179,28 +172,6 @@
 					this.worksLoading = false
 				}
 			},
-			async generateImage() {
-				if (this.generating) return
-				if (!this.form.appearance.trim()) {
-					return uni.showToast({ title: '请先填写角色外貌描述', icon: 'none' })
-				}
-				this.generating = true
-				try {
-					const res = await generateAiCharacterImage({
-						appearance: this.form.appearance.trim(),
-						style: this.form.style,
-						gender: this.form.gender,
-						background: this.form.background.trim()
-					})
-					if (!res || !res.imageUrl) throw new Error('图片生成失败，请稍后重试')
-					this.form.imageUrl = res.imageUrl
-					uni.showToast({ title: '角色形象已生成', icon: 'none' })
-				} catch (e) {
-					uni.showToast({ title: (e && e.message) || '图片生成失败', icon: 'none' })
-				} finally {
-					this.generating = false
-				}
-			},
 			formPayload() {
 				return {
 					name: this.form.name.trim(),
@@ -217,7 +188,6 @@
 				if (this.creating) return
 				if (!this.form.name.trim()) return uni.showToast({ title: '请填写角色名称', icon: 'none' })
 				if (!this.form.persona.trim()) return uni.showToast({ title: '请填写性格 / 人设', icon: 'none' })
-				if (!this.form.imageUrl) return uni.showToast({ title: '请先生成角色形象', icon: 'none' })
 				const wasEditing = !!this.editingId
 				this.creating = true
 				this.saveIntent = publishAfter ? 'publish' : 'draft'
@@ -235,14 +205,25 @@
 						this.editingId = String(savedId)
 					}
 					if (publishAfter) {
-						await publishAiCharacter({ id: savedId })
-						uni.showToast({
-							title: '作品已发布，可在我的作品中分享到社区',
-							icon: 'none',
-							duration: 2400
-						})
-						this.editingId = ''
-						this.resetForm()
+						if (!wasEditing && !this.form.imageUrl) {
+							// 新建作品形象未生成：先保存为草稿（生成中不可发布），生成完成后在作品列表发布
+							uni.showToast({
+								title: '已保存，AI 正在生成角色形象，完成后可在我的作品中发布',
+								icon: 'none',
+								duration: 2800
+							})
+							this.editingId = ''
+							this.resetForm()
+						} else {
+							await publishAiCharacter({ id: savedId })
+							uni.showToast({
+								title: '作品已发布，可在我的作品中分享到社区',
+								icon: 'none',
+								duration: 2400
+							})
+							this.editingId = ''
+							this.resetForm()
+						}
 					} else {
 						uni.showToast({
 							title: wasEditing ? '草稿已保存' : '已保存到我的作品，当前为草稿',
@@ -275,6 +256,10 @@
 					if (!character || !character.creator ||
 						String(character.creator.id) !== String(currentUser.id)) {
 						uni.showToast({ title: '只能编辑自己的作品', icon: 'none' })
+						return
+					}
+					if (character.workStatus === 'generating') {
+						uni.showToast({ title: '角色形象生成中，请稍后再试', icon: 'none' })
 						return
 					}
 					if (character.workStatus !== 'draft') {
@@ -419,11 +404,8 @@
 	.chip { padding: 14rpx 22rpx; border-radius: 999rpx; border: 2rpx solid #e7e7ec; background: #fff; font-size: 22rpx; color: #666; }
 	.chip.active { border-color: #111; background: #111; color: #fff; }
 	.voice-tip { display: block; margin-top: 10rpx; font-size: 20rpx; color: #999; }
-	.generate-btn { margin-top: 26rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26rpx; font-weight: 700; }
-	.generate-btn.disabled, .primary.disabled, .secondary.disabled { opacity: .55; }
-	.preview-wrap { margin-top: 24rpx; padding: 16rpx; border-radius: 22rpx; background: #f6f6f8; display: flex; flex-direction: column; align-items: center; }
-	.preview-img { width: 420rpx; height: 520rpx; border-radius: 18rpx; background: #e8e8ee; }
-	.preview-tip { margin-top: 14rpx; font-size: 20rpx; color: #8a8a92; }
+	.image-gen-tip { margin-top: 26rpx; padding: 18rpx 22rpx; border-radius: 18rpx; background: #f6f6f8; font-size: 20rpx; line-height: 1.6; color: #8a8a92; }
+	.primary.disabled, .secondary.disabled { opacity: .55; }
 	.primary { margin-top: 24rpx; height: 94rpx; border-radius: 999rpx; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 27rpx; font-weight: 700; }
 	.secondary { margin-top: 18rpx; height: 84rpx; border-radius: 999rpx; border: 2rpx solid #d9d9df; background: #fff; color: #333; display: flex; align-items: center; justify-content: center; font-size: 25rpx; font-weight: 600; }
 	.edit-notice { display: block; margin-top: 16rpx; font-size: 21rpx; line-height: 1.6; color: #8a8a92; text-align: center; }

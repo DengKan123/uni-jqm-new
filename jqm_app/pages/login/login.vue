@@ -246,6 +246,9 @@
 	import {
 		request
 	} from '@/utils/request.js'
+	import {
+		checkGuard
+	} from '@/common/minor-mode.js'
 
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -575,15 +578,23 @@
 				userStore.setUser(res)
 				this.loadingText = '正在安全登录…'
 				this.loading = true
-				setTimeout(() => {
+				// 拉取未成年人保护模式状态(维护心跳/超时，登录不再强制实名)
+				checkGuard().finally(() => {
 					this.loading = false
+					// 新注册用户：自动引导进入实名页(可跳过，跳过后进入首页)
+					if (res && res.newRegistered) {
+						uni.reLaunch({
+							url: '/pages/my/real-name?from=register'
+						})
+						return
+					}
 					// 从当前底部 tab 进入登录的，成功后回到该 tab
 					const tabTarget = getApp().globalData.lastTabUrl || '/pages/index/index'
 					const target = getApp().globalData.activeTab === 4 ? '/pages/my/my' : tabTarget
 					uni.reLaunch({
 						url: target
 					})
-				}, 500)
+				})
 			}
 		}
 	}

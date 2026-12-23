@@ -2,9 +2,9 @@ import {
 	defineStore
 } from 'pinia'
 import {
-	setZimUser,
-	logoutZim
-} from '@/common/zim.js'
+	setImUser,
+	logoutIm
+} from '@/common/im/index.js'
 
 const TOKEN_KEY = 'token'
 const USER_KEY = 'userInfo'
@@ -35,9 +35,9 @@ export const useUserStore = defineStore('user', {
 			if (userInfo.id != null) {
 				// 切换登录账号时销毁上一个用户的即构会话，避免历史消息串线
 				if (previousId && previousId !== String(userInfo.id)) {
-					logoutZim()
+					logoutIm()
 				}
-				setZimUser(userInfo.id, userInfo.nickname, userInfo.avatar)
+				setImUser(userInfo.id, userInfo.nickname, userInfo.avatar)
 			}
 		},
 		clearUser() {
@@ -45,7 +45,9 @@ export const useUserStore = defineStore('user', {
 			this.userInfo = null
 			uni.removeStorageSync(TOKEN_KEY)
 			uni.removeStorageSync(USER_KEY)
-			logoutZim()
+			logoutIm()
+			// 通知未成年人保护模式模块清空状态与心跳(见 common/minor-mode.js)
+			uni.$emit('minor-mode-clear')
 		}
 	}
 })

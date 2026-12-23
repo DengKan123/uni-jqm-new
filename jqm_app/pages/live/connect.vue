@@ -60,14 +60,14 @@
 		getLiveMessages
 	} from '@/api/live.js'
 	import {
-		ensureZimLogin,
-		enterZimRoom,
-		leaveZimRoom,
-		onZimMessage,
-		sendZimText,
-		getZimUser,
-		ZIM_CONV
-	} from '@/common/zim.js'
+		ensureImLogin,
+		enterImRoom,
+		leaveImRoom,
+		onImMessage,
+		sendImText,
+		getImUser,
+		IM_CONV
+	} from '@/common/im/index.js'
 
 	export default {
 		data() {
@@ -91,14 +91,14 @@
 		},
 		onLoad(options = {}) {
 			this.hostId = String(options.id || '')
-			this.me = getZimUser()
+			this.me = getImUser()
 			this.loadState()
 			this.pollTimer = setInterval(() => this.loadState(true), 4000)
 		},
 		onUnload() {
 			if (this.pollTimer) clearInterval(this.pollTimer)
 			if (this.offMessage) this.offMessage()
-			if (this.zimRoomId) leaveZimRoom(this.zimRoomId)
+			if (this.zimRoomId) leaveImRoom(this.zimRoomId)
 			if (this.engine) {
 				try {
 					this.engine.stopPublishingStream()
@@ -146,7 +146,7 @@
 						this.offMessage = null
 					}
 					if (this.zimRoomId) {
-						leaveZimRoom(this.zimRoomId)
+						leaveImRoom(this.zimRoomId)
 						this.zimRoomId = ''
 					}
 					return
@@ -200,8 +200,8 @@
 			},
 			joinZim(roomId) {
 				if (this.offMessage) this.offMessage()
-				this.offMessage = onZimMessage(msg => {
-					if (msg.conversationType !== ZIM_CONV.ROOM || msg.conversationID !== roomId) return
+				this.offMessage = onImMessage(msg => {
+					if (msg.conversationType !== IM_CONV.ROOM || msg.conversationID !== roomId) return
 					const text = typeof msg.message === 'string' ? msg.message : ''
 					if (!text) return
 					const mine = msg.senderUserID === this.me.userID
@@ -211,7 +211,7 @@
 						mine
 					})
 				})
-				ensureZimLogin().then(() => enterZimRoom(roomId)).then(() => {
+				ensureImLogin().then(() => enterImRoom(roomId)).then(() => {
 					this.zimRoomId = roomId
 				}).catch(() => {})
 			},
@@ -255,7 +255,7 @@
 					return
 				}
 				const roomId = this.zimRoomId || (this.active.mode === 'private' ? 'zim_private_' + this.active.id : 'zim_live_' + this.hostId)
-				ensureZimLogin().then(() => enterZimRoom(roomId)).then(() => sendZimText(text, roomId, ZIM_CONV.ROOM))
+				ensureImLogin().then(() => enterImRoom(roomId)).then(() => sendImText(text, roomId, IM_CONV.ROOM))
 				this.messages.push({ id: 'local_' + Date.now(), text: '我：' + text, mine: true, fromZim: true })
 				this.sayText = ''
 			},

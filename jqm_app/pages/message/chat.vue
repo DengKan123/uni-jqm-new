@@ -33,14 +33,14 @@
 				<image v-if="msg.role !== 'me'" class="msg-avatar" :src="peerAvatar" mode="aspectFill"
 					@click="onPeerAvatarTap" />
 				<!-- 文本消息 -->
-				<view v-if="msg.type === 'text'" class="bubble" :class="{ mine: msg.role === 'me' }">
+				<view v-if="msg.type === 'text'" class="bubble" :class="{ mine: msg.role === 'me', flash: flashId === msg.id }">
 					<text class="bubble-txt" :class="{ mine: msg.role === 'me' }">{{ msg.text }}</text>
 				</view>
 				<!-- 图片消息 -->
 				<image v-else-if="msg.type === 'image'" class="bubble-img" :src="msg.image" mode="aspectFill"
 					@click="previewImage(msg.image)" />
 				<!-- 语音消息 -->
-				<view v-else-if="msg.type === 'voice'" class="bubble voice-bubble" :class="{ mine: msg.role === 'me' }"
+				<view v-else-if="msg.type === 'voice'" class="bubble voice-bubble" :class="{ mine: msg.role === 'me', flash: flashId === msg.id }"
 					@click="playVoice(msg)">
 					<image class="voice-ico" :class="{ playing: playingId === msg.id }" :src="toSrc(SVG_MIC_W)"
 						mode="aspectFit" />
@@ -91,17 +91,18 @@
 	import { useUserStore } from '@/store/user.js'
 	import { backOrFallback } from '@/common/nav-back.js'
 	import {
-		ZIM_CONV,
-		onZimMessage,
-		onZimUserStatus,
-		ensureZimLoginAs,
-		queryZimHistory,
-		sendZimText,
-		deleteZimAllMessage,
-		queryZimUsersStatus,
-		subscribeZimUsersStatus,
-		getZimUser
-	} from '@/common/zim.js'
+		IM_CONV,
+		onImMessage,
+		onImStatus,
+		onImUserStatus,
+		ensureImLoginAs,
+		queryImHistory,
+		sendImText,
+		deleteImAllMessage,
+		queryImUsersStatus,
+		subscribeImUsersStatus,
+		getImUser
+	} from '@/common/im/index.js'
 	import { uploadCommunityFile } from '@/api/community.js'
 	import { clearConvUnread } from '@/common/message-center.js'
 
@@ -155,6 +156,7 @@
 				peerConvId: '',
 				myZimId: '',
 				zimReady: false,
+				zimOffConn: null,
 				myAvatar: '/static/icon/avatar.png',
 				draft: '',
 				anchorId: '',
@@ -166,6 +168,7 @@
 				recording: false,
 				playingId: null,
 				showEmoji: false,
+				flashId: null,
 				msgList: [],
 				emojiList: ['😊', '😂', '🥰', '😎', '🤔', '😴', '😭', '🤩', '😍', '😜', '🙄', '😮', '🥳', '😡', '👍', '👏', '🙏', '🤝', '💪', '🔥', '❤️', '💔', '✨', '🎵', '🎧', '🎤', '🌙', '☀️', '🌈', '⭐', '🎈', '🎁']
 			}
@@ -205,23 +208,26 @@
 			// #endif
 			// 接收聊天设置页的清空事件
 			uni.$on('chat-clear', this.onClearMsgs)
+			// 接收聊天记录搜索页的定位跳转事件
+			uni.$on('chat-locate', this.onLocateMsg)
 			// 全局监听新消息（登录前后注册均可，连接建立后才会触发）
-			this.zimOffMessage = onZimMessage(msg => this.onZimMessage(msg))
+			this.zimOffMessage = onImMessage(msg => this.onImMessage(msg))
 			// 监听对方在线状态实时变更
-			this.zimOffStatus = onZimUserStatus(list => this.onPeerStatus(list))
+			this.zimOffStatus = onImUserStatus(list => this.onPeerStatus(list))
+			// ZIM 连接恢复后自动补齐会话(挂机断线由 zim.js 自动重连拉起)
+			this.zimOffConn = onImStatus(s => {
+				if (s === 'connected' && !this.zimReady) this.onZimConnected()
+			})
 			// 以真实用户身份登录 ZIM 并拉取历史消息
 			const userStore = useUserStore()
 			const info = userStore.userInfo
 			if (userStore.isLogin && info && info.id != null) {
-				ensureZimLoginAs(String(info.id), info.nickname, info.avatar).then(() => {
-					this.myZimId = String(info.id)
-					this.zimReady = true
-					this.loadHistory()
-					this.refreshPeerOnline()
+				ensureImLoginAs(String(info.id), info.nickname, info.avatar).then(() => {
+					this.onZimConnected()
 				}).catch(err => {
-					console.warn('[chat] ZIM 登录失败', err && err.message)
+					console.warn('[chat] ZIM 登录失败，等待自动重连', err && err.message)
 					uni.showToast({
-						title: '消息通道连接失败',
+						title: '消息通道连接失败，正在自动重连',
 						icon: 'none'
 					})
 				})
@@ -229,6 +235,7 @@
 		},
 		onUnload() {
 			uni.$off('chat-clear', this.onClearMsgs)
+			uni.$off('chat-locate', this.onLocateMsg)
 			if (this.zimOffMessage) {
 				this.zimOffMessage()
 				this.zimOffMessage = null
@@ -236,6 +243,10 @@
 			if (this.zimOffStatus) {
 				this.zimOffStatus()
 				this.zimOffStatus = null
+			}
+			if (this.zimOffConn) {
+				this.zimOffConn()
+				this.zimOffConn = null
 			}
 			this.stopPlay()
 		},
@@ -250,10 +261,68 @@
 					uni.removeStorageSync('chat_hist_' + this.peerConvId)
 				} catch (e) {}
 				// 同步删除 ZIM 本地与云端会话消息，未登录/失败时静默跳过
-				deleteZimAllMessage(this.peerConvId, ZIM_CONV.PEER)
+				deleteImAllMessage(this.peerConvId, IM_CONV.PEER)
 			},
 			onBack() {
 				backOrFallback('/pages/message/message')
+			},
+			// 定位到指定时间戳的消息（来自聊天记录搜索页跳转）
+			async onLocateMsg(payload) {
+				const target = Number(payload && payload.ts) || 0
+				if (!target || !this.peerConvId) return
+				let item = this.findMsgByTs(target)
+				let guard = 0
+				// 本地未命中时继续向上翻历史，直到找到或没有更多
+				while (!item && !this.historyDone && this._oldestLocalId && guard < 30) {
+					guard++
+					try {
+						const list = await queryImHistory(this.peerConvId, IM_CONV.PEER, PAGE_SIZE, this._oldestLocalId)
+						if (!list.length) {
+							this.historyDone = true
+							break
+						}
+						this.applyHistoryPage(list, true)
+						item = this.findMsgByTs(target)
+					} catch (e) {
+						break
+					}
+				}
+				if (!item) {
+					uni.showToast({
+						title: '未能定位到该消息',
+						icon: 'none'
+					})
+					return
+				}
+				this.showEmoji = false
+				this.scrollAnim = false
+				this.anchorId = ''
+				this.$nextTick(() => {
+					setTimeout(() => {
+						this.anchorId = 'msg-' + item.id
+						this.flashId = item.id
+						setTimeout(() => {
+							this.scrollAnim = true
+						}, 300)
+						setTimeout(() => {
+							this.flashId = null
+						}, 1600)
+					}, 60)
+				})
+			},
+			// 按时间戳就近匹配消息（容忍秒/毫秒口径差异）
+			findMsgByTs(target) {
+				const tol = target > 1e11 ? 3000 : 3
+				let best = null
+				let bestDiff = Infinity
+				for (const m of this.msgList) {
+					const diff = Math.abs((m.ts || 0) - target)
+					if (diff <= tol && diff < bestDiff) {
+						best = m
+						bestDiff = diff
+					}
+				}
+				return best
 			},
 			onMore() {
 				uni.navigateTo({
@@ -321,7 +390,7 @@
 				if (!this.peerConvId || this.loadingHistory) return
 				this.loadingHistory = true
 				try {
-					const list = await queryZimHistory(this.peerConvId, ZIM_CONV.PEER, PAGE_SIZE)
+					const list = await queryImHistory(this.peerConvId, IM_CONV.PEER, PAGE_SIZE)
 					this.applyHistoryPage(list, false)
 					this.scrollBottom()
 				} catch (e) {
@@ -359,7 +428,7 @@
 				this.loadingMore = true
 				const anchorId = this.msgList.length ? 'msg-' + this.msgList[0].id : ''
 				try {
-					const list = await queryZimHistory(this.peerConvId, ZIM_CONV.PEER, PAGE_SIZE, this._oldestLocalId)
+					const list = await queryImHistory(this.peerConvId, IM_CONV.PEER, PAGE_SIZE, this._oldestLocalId)
 					if (!list.length) {
 						this.historyDone = true
 						this.loadingMore = false
@@ -395,7 +464,7 @@
 			},
 			// 判断消息是否由自己发送
 			isMine(msg) {
-				const myId = this.myZimId || getZimUser().userID
+				const myId = this.myZimId || getImUser().userID
 				if (msg.senderUserID != null && msg.senderUserID !== '') {
 					return String(msg.senderUserID) === String(myId)
 				}
@@ -422,11 +491,11 @@
 			async refreshPeerOnline() {
 				if (!this.peerConvId || !this.zimReady) return
 				try {
-					const map = await queryZimUsersStatus([this.peerConvId])
+					const map = await queryImUsersStatus([this.peerConvId])
 					if (map[this.peerConvId] !== undefined) {
 						this.peerOnline = map[this.peerConvId]
 					}
-					subscribeZimUsersStatus([this.peerConvId])
+					subscribeImUsersStatus([this.peerConvId])
 				} catch (e) {}
 			},
 			// 在线状态实时回调：仅处理当前会话对方
@@ -436,8 +505,21 @@
 					this.peerOnline = target.onlineStatus === 0
 				}
 			},
+			// ZIM 连接就绪(含断线重连成功后)：补齐身份并首次加载历史/在线状态
+			onZimConnected() {
+				const userStore = useUserStore()
+				const info = userStore.userInfo
+				if (!userStore.isLogin || !info || info.id == null) return
+				this.myZimId = String(info.id)
+				const firstReady = !this.zimReady
+				this.zimReady = true
+				if (firstReady) {
+					this.loadHistory()
+					this.refreshPeerOnline()
+				}
+			},
 			// 实时接收对方消息
-			onZimMessage(msg) {				if (!msg || msg.conversationType !== ZIM_CONV.PEER) return
+			onImMessage(msg) {				if (!msg || msg.conversationType !== IM_CONV.PEER) return
 				if (!this.peerConvId || msg.conversationID !== this.peerConvId) return
 				if (this.isMine(msg)) return
 				const item = this.zimToItem(msg)
@@ -466,7 +548,7 @@
 					text
 				})
 				this.draft = ''
-				sendZimText(text, this.peerConvId, ZIM_CONV.PEER).catch(err => {
+				sendImText(text, this.peerConvId, IM_CONV.PEER).catch(err => {
 					uni.showToast({
 						title: (err && err.message) || '发送失败',
 						icon: 'none'
@@ -504,8 +586,8 @@
 						uploadCommunityFile({ filePath, type: 'image' }).then(up => {
 							if (!up || !up.url) throw new Error('上传失败')
 							item.image = up.url
-							return sendZimText(JSON.stringify({ ztype: 'image', url: up.url }),
-								this.peerConvId, ZIM_CONV.PEER)
+							return sendImText(JSON.stringify({ ztype: 'image', url: up.url }),
+								this.peerConvId, IM_CONV.PEER)
 						}).catch(err => {
 							uni.showToast({
 								title: (err && err.message) || '图片发送失败',
@@ -567,8 +649,8 @@
 				uploadCommunityFile({ filePath: res.tempFilePath, type: 'voice' }).then(up => {
 					if (!up || !up.url) throw new Error('上传失败')
 					item.voice = up.url
-					return sendZimText(JSON.stringify({ ztype: 'voice', url: up.url, duration: item.duration }),
-						this.peerConvId, ZIM_CONV.PEER)
+					return sendImText(JSON.stringify({ ztype: 'voice', url: up.url, duration: item.duration }),
+						this.peerConvId, IM_CONV.PEER)
 				}).catch(err => {
 					uni.showToast({
 						title: (err && err.message) || '语音发送失败',
@@ -732,6 +814,11 @@
 
 	.bubble-txt.mine {
 		color: #ffffff;
+	}
+
+	/* 搜索定位高亮 */
+	.bubble.flash {
+		box-shadow: 0 0 0 6rpx rgba(226, 58, 58, 0.4);
 	}
 
 	.bubble-img {

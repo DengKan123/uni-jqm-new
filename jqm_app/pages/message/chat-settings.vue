@@ -154,9 +154,10 @@
 				})
 			},
 			onSearch() {
-				uni.showToast({
-					title: '查找聊天记录开发中',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/message/chat-search?name=' + encodeURIComponent(this.peerName) +
+						'&avatar=' + encodeURIComponent(this.peerAvatar) +
+						'&userId=' + (this.peerUserId || '')
 				})
 			},
 			toggleSwitch(item) {

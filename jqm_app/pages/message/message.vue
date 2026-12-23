@@ -116,7 +116,7 @@
 		fetchConversations
 	} from '@/api/community.js'
 	import { initMessageCenter, clearChatUnread, clearConvUnread, getConvUnread } from '@/common/message-center.js'
-	import { queryZimUsersStatus } from '@/common/zim.js'
+	import { queryImUsersStatus } from '@/common/im/index.js'
 
 	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 
@@ -329,7 +329,7 @@
 				const userConvs = this.convList
 				if (!userConvs.length) return
 				try {
-					const map = await queryZimUsersStatus(userConvs.map(c => String(c.userId)))
+					const map = await queryImUsersStatus(userConvs.map(c => String(c.userId)))
 					userConvs.forEach(item => {
 						const online = map[String(item.userId)]
 						if (online !== undefined) {

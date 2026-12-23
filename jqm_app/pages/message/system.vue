@@ -54,12 +54,12 @@
 <script>
 	import { backOrFallback } from '@/common/nav-back.js'
 	import {
-		ZIM_CONV,
-		onZimMessage,
-		ensureZimLoginAs,
-		queryZimHistory,
-		markZimRead
-	} from '@/common/zim.js'
+		IM_CONV,
+		onImMessage,
+		ensureImLoginAs,
+		queryImHistory,
+		markImRead
+	} from '@/common/im/index.js'
 	import { useUserStore } from '@/store/user.js'
 
 	// 系统通知机器人（后端 SystemNotifyService 统一发送方）
@@ -129,8 +129,8 @@
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
 			// 实时监听：收到新的系统通知时插入列表头部
-			this.unsubMessage = onZimMessage(msg => {
-				if (msg.conversationID !== SYSTEM_BOT || msg.conversationType !== ZIM_CONV.PEER) return
+			this.unsubMessage = onImMessage(msg => {
+				if (msg.conversationID !== SYSTEM_BOT || msg.conversationType !== IM_CONV.PEER) return
 				const data = parsePayload(msg)
 				if (!data) return
 				const item = this.toItem(data, msg)
@@ -158,8 +158,8 @@
 				if (!userStore.isLogin || !info || info.id == null) return
 				try {
 					// 以真实用户ID登录 ZIM，与后端系统通知的接收方身份保持一致
-					await ensureZimLoginAs(String(info.id), info.nickname, info.avatar)
-					const list = await queryZimHistory(SYSTEM_BOT, ZIM_CONV.PEER, 50)
+					await ensureImLoginAs(String(info.id), info.nickname, info.avatar)
+					const list = await queryImHistory(SYSTEM_BOT, IM_CONV.PEER, 50)
 					const lastReadTs = this.getLastReadTs()
 					this.noticeList = (list || [])
 						.map(msg => {
@@ -199,6 +199,20 @@
 					return 0
 				}
 			},
+			// 单条消息已读：已读时间戳取历史最大值持久化，避免刷新/重进后红点复现
+			persistItemRead(item) {
+				item.read = true
+				try {
+					const last = this.getLastReadTs()
+					if (item.ts > last) {
+						uni.setStorageSync(LAST_READ_KEY, item.ts)
+					}
+				} catch (e) {}
+				if (item.msgID) {
+					markImRead(SYSTEM_BOT, IM_CONV.PEER, [item.msgID])
+				}
+				this.saveEntrySummary()
+			},
 			onReadAll() {
 				this.noticeList.forEach(item => {
 					item.read = true
@@ -208,7 +222,7 @@
 				} catch (e) {}
 				// 全部已读同步通知 IM（发送已读回执）
 				const ids = this.noticeList.map(item => item.msgID).filter(Boolean)
-				markZimRead(SYSTEM_BOT, ZIM_CONV.PEER, ids)
+				markImRead(SYSTEM_BOT, IM_CONV.PEER, ids)
 				this.saveEntrySummary()
 				uni.showToast({
 					title: '已全部标记为已读',
@@ -231,9 +245,19 @@
 				this.tab = tab
 			},
 			onCardClick(item) {
-				item.read = true
-				this.saveEntrySummary()
-				this.onAction(item)
+				this.persistItemRead(item)
+				// 有跳转动作的通知直接跳转；其余打开详情浮窗查看完整内容
+				if (item.action && item.bizId) {
+					this.onAction(item)
+					return
+				}
+				uni.showModal({
+					title: item.title || '系统通知',
+					content: item.content || '（无内容）',
+					showCancel: false,
+					confirmText: '我知道了',
+					confirmColor: '#111111'
+				})
 			},
 			onAction(item) {
 				if (!item.action || !item.bizId) return

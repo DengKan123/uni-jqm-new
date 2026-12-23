@@ -86,9 +86,8 @@
 				})
 			},
 			onTeenMode() {
-				uni.showToast({
-					title: '未成年人模式',
-					icon: 'none'
+				uni.navigateTo({
+					url: '/pages/my/teen-mode'
 				})
 			},
 			onClearCache() {

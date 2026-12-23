@@ -112,7 +112,8 @@
 	import {
 		resolveOrderKey,
 		resolveOrderStrategy,
-		ACTION_TEXT
+		ACTION_TEXT,
+		goRebuyTarget
 	} from '@/utils/order-display.js'
 	import {
 		getPayChannels
@@ -296,6 +297,11 @@
 				})
 			},
 			onAction(key) {
+				// 再次购买：流量订单打开商城流量Tab，其余打开商品详情
+				if (key === 'rebuy') {
+					goRebuyTarget(this.order)
+					return
+				}
 				// 申请售后：携带订单数据进入售后申请页
 				if (key === 'aftersale') {
 					uni.navigateTo({

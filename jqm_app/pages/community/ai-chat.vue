@@ -6,7 +6,7 @@
 		<view class="status-bar"></view>
 
 		<!-- 顶部 -->
-		<view class="nav">
+		<view v-if="character && !searchMode && !historyMode" class="nav">
 			<view class="back" hover-class="hover-dim" @click="goBack">
 				<view class="back-arrow"></view>
 			</view>
@@ -37,6 +37,32 @@
 				</view>
 			</view>
 		</view>
+		<!-- 搜索态顶栏：整体替换为搜索框，返回箭头退出搜索 -->
+		<view v-else-if="searchMode" class="nav">
+			<view class="back" hover-class="hover-dim" @click="exitSearch">
+				<view class="back-arrow"></view>
+			</view>
+			<view class="search-field">
+				<image class="search-ico" src="/static/community/search.svg" mode="aspectFit"></image>
+				<input class="search-field-input" v-model="searchKeyword" placeholder="搜索聊天记录"
+					placeholder-class="chat-ph" confirm-type="search" :focus="searchFocused"
+					@confirm="doSearch" />
+				<view v-if="searchKeyword" class="search-clear" hover-class="hover-dim" @click="clearKeyword">
+					<text class="search-clear-txt">✕</text>
+				</view>
+			</view>
+			<text class="search-go" hover-class="hover-dim" @click="doSearch">搜索</text>
+		</view>
+		<!-- 历史态顶栏：标题栏展示完整聊天记录 -->
+		<view v-else-if="character" class="nav">
+			<view class="back" hover-class="hover-dim" @click="exitHistory">
+				<view class="back-arrow"></view>
+			</view>
+			<view class="history-title-wrap">
+				<text class="history-title">聊天记录</text>
+			</view>
+			<view class="history-nav-space"></view>
+		</view>
 
 		<text v-if="character" class="ai-mark">{{ character.watermark || '内容由 AI 生成' }}</text>
 
@@ -45,6 +71,32 @@
 			<scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollTarget" scroll-with-animation
 				:upper-threshold="100" @scrolltoupper="onLoadMore">
 				<view class="chat-inner">
+					<!-- 搜索态：结果列表复用消息区滚动容器 -->
+					<block v-if="searchMode">
+						<view v-if="searching" class="load-more">
+							<view class="load-ring"></view>
+							<text class="load-txt">搜索中</text>
+						</view>
+						<view v-else-if="!searchResults.length" class="search-empty-inline">
+							<text class="search-empty-txt">{{ searchKeyword ? '没有找到相关聊天记录' : '输入关键词搜索当前会话的聊天记录' }}</text>
+						</view>
+						<view v-else v-for="(item, idx) in searchResults" :key="idx" class="search-item"
+							hover-class="hover-dim" @click="locateMessage(item)">
+							<view class="search-item-head">
+								<text class="search-item-role">{{ item.role === 'user' ? '我' : ((character && character.name) || 'AI') }}</text>
+								<text class="search-item-time">{{ item.time }}</text>
+							</view>
+							<text class="search-item-text">
+								<text v-for="(seg, si) in highlightSegments(item.text)" :key="si"
+									:class="{ 'search-hit': seg.hit }">{{ seg.text }}</text>
+							</text>
+						</view>
+					</block>
+					<block v-else>
+					<view v-if="historyLoading" class="load-more">
+						<view class="load-ring"></view>
+						<text class="load-txt">加载中</text>
+					</view>
 					<view v-if="loadingMore" class="load-more">
 						<view class="load-ring"></view>
 						<text class="load-txt">加载中</text>
@@ -65,6 +117,10 @@
 							<text v-if="item.text" class="voice-caption">{{ item.text }}</text>
 							<text v-else-if="item.recognizing" class="voice-caption">正在识别语音…</text>
 						</view>
+						<text v-else-if="item.role === 'ai'" class="bubble ai">
+							<text v-for="(seg, idx) in parseBubbleSegments(item.text)" :key="idx"
+								:class="{ 'bubble-action': seg.action }">{{ seg.text }}</text>
+						</text>
 						<text v-else class="bubble" :class="item.role">{{ item.text }}</text>
 					</view>
 					<view v-if="typing" id="chat-typing" class="msg ai">
@@ -75,12 +131,13 @@
 						</view>
 					</view>
 					<view id="chat-bottom" class="chat-bottom-space"></view>
+					</block>
 				</view>
 			</scroll-view>
 		</view>
 
 		<!-- 语音播报 -->
-		<view v-if="character && latestAiMessage" class="voice-replay" hover-class="hover-dim" @click="playLatest">
+		<view v-if="character && !searchMode && !historyMode && latestAiMessage" class="voice-replay" hover-class="hover-dim" @click="playLatest">
 			<image class="voice-icon" src="/static/community/vector_5.png" mode="aspectFit"></image>
 		</view>
 
@@ -154,9 +211,9 @@
 		</view>
 
 		<!-- 底部输入 -->
-		<view v-if="character" class="input-bar">
+		<view v-if="character && !searchMode && !historyMode" class="input-bar">
 			<view class="input-pill">
-				<view class="call-btn" hover-class="hover-dim" @click="goCall">
+				<view v-if="character.callMode" class="call-btn" hover-class="hover-dim" @click="goCall">
 					<image class="call-icon" src="/static/icon/phone.png" mode="aspectFit"></image>
 				</view>
 
@@ -188,6 +245,7 @@
 <script>
 	import {
 		getAiCharacter,
+		getAiMessages,
 		sendAiMessage,
 		triggerZimReply,
 		recognizeVoice,
@@ -204,14 +262,14 @@
 		cancelRecord
 	} from '@/common/voice-record.js'
 	import {
-		ensureZimLogin,
-		ensureZimLoginAs,
-		onZimMessage,
-		sendZimText,
-		queryZimHistory,
-		getZimUser,
-		ZIM_CONV
-	} from '@/common/zim.js'
+		ensureImLogin,
+		ensureImLoginAs,
+		onImMessage,
+		sendImText,
+		queryImHistory,
+		getImUser,
+		IM_CONV
+	} from '@/common/im/index.js'
 	import * as communityMock from '@/api/mock/community.mock.js'
 
 	// 历史消息分页大小（首屏与每次向上懒加载的条数，与普通聊天页一致）
@@ -227,7 +285,7 @@
 	// 本地缓存必须带当前登录用户 ID，否则切换账号后会读到上一个用户的聊天记录
 	function chatCacheKey(botId) {
 		const info = uni.getStorageSync('userInfo') || {}
-		const uid = info.id != null ? info.id : (getZimUser() && getZimUser().userID) || 'guest'
+		const uid = info.id != null ? info.id : (getImUser() && getImUser().userID) || 'guest'
 		return 'ai_chat_hist_' + uid + '_' + botId
 	}
 
@@ -262,6 +320,13 @@
 				recordSeconds: 0,
 				recordTimer: null,
 				profileVisible: false,
+				searchMode: false,
+				searchFocused: false,
+				searchKeyword: '',
+				searchResults: [],
+				searching: false,
+				historyMode: false,
+				historyLoading: false,
 				scrollTarget: '',
 				audioCtx: null,
 				androidTts: null,
@@ -333,6 +398,13 @@
 			}
 			this.load()
 		},
+		onShow() {
+			// 从语音通话页返回时刷新最新消息并自动定位到底部；首次 onShow 由 onLoad 流程接管
+			if (this._entered) {
+				this.refreshLatest()
+			}
+			this._entered = true
+		},
 		onUnload() {
 			this.clearRecordTimer()
 			cancelRecord()
@@ -396,8 +468,13 @@
 				this.messages = messages
 				this.zimBotId = (this.character && this.character.zimBotId) || ''
 				this.zimMode = (this.character && this.character.zimMode) || 'http'
-				if (this.useMockChat || !this.zimBotId) {
+				if (this.useMockChat) {
 					this.ensureSystemMessage()
+				} else if (!this.zimBotId) {
+					// HTTP 直连模式：本地缓存优先，再从后端会话历史接口恢复聊天记录
+					this.loadCachedMsgs()
+					this.ensureSystemMessage()
+					this.loadHttpHistory()
 				} else {
 					// 真实角色：本地缓存优先渲染，再从 ZIM 会话拉取历史
 					this.loadCachedMsgs()
@@ -410,17 +487,19 @@
 			},
 			initZimChat() {
 				if (!this.zimBotId) return
-				this.zimOffMessage = onZimMessage(msg => this.onZimMessage(msg))
+				this.zimOffMessage = onImMessage(msg => this.onImMessage(msg))
 				const info = uni.getStorageSync('userInfo') || {}
 				const loginPromise = info.id != null
-					? ensureZimLoginAs(String(info.id), info.nickname, info.avatar)
-					: ensureZimLogin()
+					? ensureImLoginAs(String(info.id), info.nickname, info.avatar)
+					: ensureImLogin()
 				loginPromise.then(() => {
 					this.zimReady = true
 					this.loadHistory()
 				}).catch(err => {
 					this.zimReady = false
 					console.warn('[ai-chat] ZIM 登录失败，回退 HTTP', err && err.message)
+					// ZIM 历史拉不了，从后端落库的会话历史兜底恢复聊天记录
+					this.loadHttpHistory()
 				})
 			},
 			/* ---------------- 历史消息（与普通聊天页一致，走 ZIM 会话） ---------------- */
@@ -437,6 +516,8 @@
 				} catch (e) {}
 			},
 			saveCachedMsgs() {
+				// 历史浏览态的 messages 是后端快照（无本地时间戳），不回写本地缓存
+				if (this.historyMode) return
 				try {
 					uni.setStorageSync(chatCacheKey(this.zimBotId), {
 						list: this.messages.slice(-CACHE_MAX),
@@ -445,13 +526,29 @@
 					})
 				} catch (e) {}
 			},
+			/* ---------------- 返回本页刷新 ---------------- */
+			// 通话结束后归档的转写/通话记录可能未实时到达（ZIM 离线推送滞后），
+			// 返回时重查最新一页历史兜底，并定位到最新一条消息
+			async refreshLatest() {
+				if (this.useMockChat || !this.zimBotId || !this.zimReady) {
+					this.scrollToBottom()
+					return
+				}
+				try {
+					const list = await queryImHistory(this.zimBotId, IM_CONV.PEER, PAGE_SIZE)
+					this.applyHistoryPage(list, false)
+				} catch (e) {
+					console.warn('[ai-chat] refresh latest failed', e && (e.message || e.code || e))
+				}
+				this.scrollToBottom()
+			},
 			async loadHistory() {
 				if (!this.zimBotId || this.loadingHistory) return
 				this.loadingHistory = true
 				try {
-					const list = await queryZimHistory(this.zimBotId, ZIM_CONV.PEER, PAGE_SIZE)
+					const list = await queryImHistory(this.zimBotId, IM_CONV.PEER, PAGE_SIZE)
 					console.log('[ai-chat] history loaded', {
-						user: getZimUser().userID,
+						user: getImUser().userID,
 						bot: this.zimBotId,
 						count: (list || []).length,
 						oldestTs: list && list.length ? list[0].timestamp : null,
@@ -518,11 +615,13 @@
 			// 向上滚动懒加载更早的历史消息
 			async onLoadMore() {
 				if (this.useMockChat || !this.zimBotId) return
+				// 搜索态展示结果列表、历史态展示落库快照，均不触发 ZIM 历史分页
+				if (this.searchMode || this.historyMode) return
 				if (this.historyDone || this.loadingMore || !this._oldestLocalId) return
 				this.loadingMore = true
 				const anchorId = this.messages.length ? 'msg-' + this.messages[0].id : ''
 				try {
-					const list = await queryZimHistory(this.zimBotId, ZIM_CONV.PEER, PAGE_SIZE, this._oldestLocalId)
+					const list = await queryImHistory(this.zimBotId, IM_CONV.PEER, PAGE_SIZE, this._oldestLocalId)
 					if (!list.length) {
 						this.historyDone = true
 						this.loadingMore = false
@@ -550,7 +649,7 @@
 			},
 			// ZIM 消息转渲染条目：自己发的为 user，机器人发的为 ai
 			zimToItem(msg) {
-				const myId = getZimUser().userID
+				const myId = getImUser().userID
 				const mine = (msg.senderUserID != null && msg.senderUserID !== '')
 					? String(msg.senderUserID) === String(myId)
 					: msg.direction === 0
@@ -572,6 +671,17 @@
 						ts: msg.timestamp || 0
 					}
 				}
+				// 通话转写（挂断后机器人推送 {ztype:'call_transcript', role, text}）：按 role 渲染左右气泡
+				const transcript = this.parseCallTranscriptPayload(content)
+				if (transcript) {
+					return {
+						id: 'zim_' + (msg.localMessageID || msg.messageID || Date.now()),
+						role: transcript.role,
+						text: transcript.text,
+						time: this.formatTs(msg.timestamp),
+						ts: msg.timestamp || 0
+					}
+				}
 				// 通话记录（后端挂断后推送 {ztype:'call', text}）：渲染为居中系统提示
 				const call = this.parseCallPayload(content)
 				if (call) {
@@ -589,6 +699,75 @@
 					text: content,
 					time: this.formatTs(msg.timestamp),
 					ts: msg.timestamp || 0
+				}
+			},
+			// 将 AI 回复按括号（动作/表情描述）拆分为分段，括号内容单独着色弱化展示；
+			// 流式打字中未闭合的尾部括号同样按动作文本处理，避免打字过程中颜色跳变
+			parseBubbleSegments(text) {
+				const raw = String(text || '')
+				if (!raw) return [{ text: '', action: false }]
+				const segments = []
+				const regex = /[（(][^（）()]*[）)]|[（(][^（）()]*$/g
+				let last = 0
+				let match
+				while ((match = regex.exec(raw)) !== null) {
+					if (match.index > last) {
+						segments.push({ text: raw.slice(last, match.index), action: false })
+					}
+					segments.push({ text: match[0], action: true })
+					last = match.index + match[0].length
+				}
+				if (last < raw.length) {
+					segments.push({ text: raw.slice(last), action: false })
+				}
+				return segments
+			},
+			/* ---------------- 后端会话历史兜底 ---------------- */
+			// HTTP 直连模式 / ZIM 登录失败时，从后端落库的会话历史（GET /community/ai/:id/messages）恢复聊天记录。
+			// 本地缓存已有记录时跳过，避免与缓存内容重复叠加
+			async loadHttpHistory() {
+				const cached = this.messages.filter(item => item.role !== 'system' && !item.syntheticOpening)
+				if (cached.length) return
+				try {
+					const list = await getAiMessages({
+						characterId: this.characterId
+					})
+					const items = (list || []).map(m => this.backendToItem(m)).filter(Boolean)
+					if (!items.length) return
+					this.messages = items
+					this.ensureSystemMessage()
+					// 异步历史渲染完成后定位到最新一条消息
+					this.scrollToBottom()
+				} catch (e) {
+					console.warn('[ai-chat] 后端聊天记录加载失败', e && (e.message || e))
+				}
+			},
+			// 后端落库消息转渲染条目：{ id, role: 'user'|'ai', text, time, audioUrl }
+			backendToItem(m) {
+				const text = String((m && m.text) || '').trim()
+				const audioUrl = String((m && m.audioUrl) || '')
+				if (!text && !audioUrl) return null
+				const role = (m && m.role) === 'user' ? 'user' : 'ai'
+				// 语音段消息：有音频地址时按语音气泡渲染，文本作为气泡下方说明
+				if (audioUrl) {
+					return {
+						id: 'db_' + ((m && m.id) || Date.now()),
+						role,
+						type: 'voice',
+						voice: audioUrl,
+						audioUrl,
+						duration: 1,
+						text,
+						time: (m && m.time) || '',
+						ts: 0
+					}
+				}
+				return {
+					id: 'db_' + ((m && m.id) || Date.now()),
+					role,
+					text,
+					time: (m && m.time) || '',
+					ts: 0
 				}
 			},
 			formatTs(ts) {
@@ -639,8 +818,8 @@
 					text
 				}].concat(body) : body
 			},
-			onZimMessage(msg) {
-				if (!msg || msg.conversationType !== ZIM_CONV.PEER) return
+			onImMessage(msg) {
+				if (!msg || msg.conversationType !== IM_CONV.PEER) return
 				// 注意：ZIM Web/UTS 对服务端机器人消息的 direction 也可能为 1，
 				// 不能按 direction 过滤，否则会丢掉机器人回复；这里按发送者判断。
 				const from = msg.conversationID || msg.fromUserID || msg.senderUserID || ''
@@ -664,6 +843,18 @@
 				if (voice) {
 					console.log('[ai-chat] 收到语音回复', voice)
 					this.appendZimVoice(voice)
+					return
+				}
+				// 通话转写：JSON 协议 {ztype:'call_transcript', role, text}，按 role 渲染左右气泡
+				const transcript = this.parseCallTranscriptPayload(text)
+				if (transcript) {
+					this.messages.push({
+						id: 'zim_ct_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+						role: transcript.role,
+						text: transcript.text,
+						ts: Date.now()
+					})
+					this.scrollToBottom()
 					return
 				}
 				// 通话记录：JSON 协议 {ztype:'call', text}，按居中系统提示渲染
@@ -864,9 +1055,9 @@
 				}
 			},
 			sendViaZim(text) {
-				const zimUserId = getZimUser().userID
+				const zimUserId = getImUser().userID
 				this.zimAwaitReply = true
-				sendZimText(text, this.zimBotId, ZIM_CONV.PEER).then(() => {
+				sendImText(text, this.zimBotId, IM_CONV.PEER).then(() => {
 					this.startZimReplyTimeout()
 					if (this.zimMode === 'callback') return
 					triggerZimReply({
@@ -905,10 +1096,13 @@
 					}
 					this.typing = false
 					this.sending = false
+					// HTTP 模式没有 ZIM 流式链路的落缓存时机，收发完成后主动保存
+					this.saveCachedMsgs()
 					this.scrollToBottom()
 				}).catch(err => {
 					this.typing = false
 					this.sending = false
+					this.saveCachedMsgs()
 					uni.showToast({
 						title: (err && err.message) || '发送失败，请重试',
 						icon: 'none'
@@ -1033,6 +1227,21 @@
 				} catch (e) {}
 				return null
 			},
+			// 解析通话转写协议消息 {ztype:'call_transcript', role:'user'|'ai', text}，非转写返回 null
+			parseCallTranscriptPayload(text) {
+				const raw = String(text || '').trim()
+				if (!raw.startsWith('{') || !raw.includes('ztype')) return null
+				try {
+					const data = JSON.parse(raw)
+					if (data && data.ztype === 'call_transcript' && data.text) {
+						return {
+							role: data.role === 'user' ? 'user' : 'ai',
+							text: data.text
+						}
+					}
+				} catch (e) {}
+				return null
+			},
 			// 发送语音消息：上传录音的同时自动转文字，文字会显示在语音气泡下方并随协议发给 AI
 			sendVoiceMessage(duration, filePath) {
 				if (this.sending) return
@@ -1079,12 +1288,12 @@
 				const voicePayload = { ztype: 'voice', url, duration }
 				if (text) voicePayload.text = text
 				const payload = JSON.stringify(voicePayload)
-				const zimUserId = getZimUser().userID
+				const zimUserId = getImUser().userID
 				this.sending = true
 				this.typing = true
 				this.zimAwaitReply = true
 				this.scrollToBottom('chat-typing')
-				sendZimText(payload, this.zimBotId, ZIM_CONV.PEER).then(() => {
+				sendImText(payload, this.zimBotId, IM_CONV.PEER).then(() => {
 					this.startZimReplyTimeout()
 					if (this.zimMode === 'callback') return
 					triggerZimReply({
@@ -1227,17 +1436,147 @@
 					url: '/pages/community/' + callPage + '?id=' + encodeURIComponent(this.characterId)
 				})
 			},
+			/* ---------------- 聊天记录搜索（复用页面：顶栏换搜索框，消息区展示结果） ---------------- */
 			onSearch() {
-				uni.showToast({
-					title: '搜索功能开发中',
-					icon: 'none'
+				this.searchMode = true
+				this.searchKeyword = ''
+				this.searchResults = []
+				this.searchFocused = false
+				this.$nextTick(() => {
+					this.searchFocused = true
 				})
 			},
+			exitSearch() {
+				this.searchMode = false
+				this.searchFocused = false
+				this.searchKeyword = ''
+				this.searchResults = []
+				if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard()
+			},
+			clearKeyword() {
+				this.searchKeyword = ''
+				this.searchResults = []
+				this.searchFocused = true
+			},
+			async doSearch() {
+				const keyword = String(this.searchKeyword || '').trim()
+				if (!keyword) {
+					this.searchResults = []
+					return
+				}
+				if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard()
+				this.searching = true
+				try {
+					const pool = await this.buildSearchPool()
+					this.searchResults = pool
+						.filter(item => item.text && item.text.indexOf(keyword) !== -1)
+						.slice(0, 50)
+				} catch (e) {
+					this.searchResults = []
+					uni.showToast({
+						title: '搜索失败，请重试',
+						icon: 'none'
+					})
+				} finally {
+					this.searching = false
+				}
+			},
+			// 搜索池：后端落库会话历史为主（覆盖未加载进内存的记录），本地内存消息补充去重
+			async buildSearchPool() {
+				const pool = []
+				const seen = new Set()
+				const pushItem = item => {
+					if (!item || !item.text) return
+					const key = item.role + '|' + String(item.text).trim()
+					if (seen.has(key)) return
+					seen.add(key)
+					pool.push(item)
+				}
+				try {
+					const list = await getAiMessages({
+						characterId: this.characterId
+					})
+					;(list || []).map(m => this.backendToItem(m)).forEach(pushItem)
+				} catch (e) {
+					// 后端历史不可用时退化为只搜本地已加载消息
+					console.warn('[ai-chat] 搜索读取后端历史失败', e && (e.message || e))
+				}
+				this.messages.forEach(pushItem)
+				return pool
+			},
+			// 按关键词拆分文本用于高亮，英文关键词不区分大小写
+			highlightSegments(text) {
+				const raw = String(text || '')
+				const keyword = String(this.searchKeyword || '').trim()
+				if (!raw || !keyword) return [{ text: raw, hit: false }]
+				const lower = raw.toLowerCase()
+				const key = keyword.toLowerCase()
+				const segments = []
+				let last = 0
+				let idx = lower.indexOf(key)
+				while (idx !== -1) {
+					if (idx > last) segments.push({ text: raw.slice(last, idx), hit: false })
+					segments.push({ text: raw.slice(idx, idx + key.length), hit: true })
+					last = idx + key.length
+					idx = lower.indexOf(key, last)
+				}
+				if (last < raw.length) segments.push({ text: raw.slice(last), hit: false })
+				return segments
+			},
+			// 点击搜索结果：退出搜索态并定位到对应气泡（消息需已加载进内存）
+			locateMessage(item) {
+				if (!this.messages.includes(item)) {
+					uni.showToast({
+						title: '该记录未加载，退出搜索后向上滑动可查看更早消息',
+						icon: 'none'
+					})
+					return
+				}
+				this.searchMode = false
+				this.searchFocused = false
+				this.searchKeyword = ''
+				this.searchResults = []
+				if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard()
+				this.scrollToBottom('msg-' + item.id)
+			},
 			onHistory() {
-				uni.showToast({
-					title: '历史会话接口待接入',
-					icon: 'none'
-				})
+				this.enterHistory()
+			},
+			// 历史浏览：顶栏换标题栏，消息区换成后端落库的完整聊天记录（复用消息气泡渲染）
+			async enterHistory() {
+				this.historyMode = true
+				// 快照进入前的消息列表，退出时恢复
+				this._messagesBackup = this.messages
+				this.historyLoading = true
+				try {
+					const list = await getAiMessages({
+						characterId: this.characterId
+					})
+					const items = (list || []).map(m => this.backendToItem(m)).filter(Boolean)
+					if (items.length) {
+						this.messages = items
+						this.ensureSystemMessage()
+						this.$nextTick(() => this.scrollToBottom())
+					}
+				} catch (e) {
+					console.warn('[ai-chat] 聊天记录加载失败', e && (e.message || e))
+					uni.showToast({
+						title: '聊天记录加载失败',
+						icon: 'none'
+					})
+				} finally {
+					this.historyLoading = false
+				}
+			},
+			exitHistory() {
+				this.historyMode = false
+				this.historyLoading = false
+				// 恢复进入前的消息列表（可能含未落库的本地/ZIM 消息）
+				if (this._messagesBackup) {
+					this.messages = this._messagesBackup
+					this._messagesBackup = null
+					this.$nextTick(() => this.scrollToBottom())
+				}
 			},
 			onAdd() {
 				uni.showActionSheet({
@@ -1620,6 +1959,11 @@
 		border-top-left-radius: 6rpx;
 	}
 
+	/* AI 回复中括号内的动作/表情描述：淡黑色弱化展示 */
+	.bubble-action {
+		color: rgba(0, 0, 0, 0.45);
+	}
+
 	.bubble.user {
 		color: #ffffff;
 		background: #333333;
@@ -1901,14 +2245,12 @@
 		z-index: 1;
 		background: linear-gradient(180deg,
 				rgba(0, 0, 0, 0.42) 0%,
-				rgba(0, 0, 0, 0.18) 15%,
-				rgba(0, 0, 0, 0.2) 30%,
-				rgba(5, 5, 7, 0.28) 38%,
-				rgba(5, 5, 7, 0.4) 46%,
-				rgba(5, 5, 7, 0.55) 54%,
-				rgba(5, 5, 7, 0.75) 62%,
-				rgba(5, 5, 7, 0.88) 70%,
-				rgba(5, 5, 7, 0.92) 78%);
+				rgba(0, 0, 0, 0.2) 12%,
+				rgba(0, 0, 0, 0.3) 30%,
+				rgba(5, 5, 7, 0.42) 42%,
+				rgba(5, 5, 7, 0.52) 55%,
+				rgba(5, 5, 7, 0.62) 70%,
+				rgba(5, 5, 7, 0.72) 100%);
 	}
 
 	.profile-nav {
@@ -2095,6 +2437,132 @@
 		width: 192rpx;
 		height: 2rpx;
 		margin: 0 auto;
+	}
+
+	/* ---------- 聊天记录搜索（搜索态顶栏 + 结果列表） ---------- */
+	.search-field {
+		flex: 1;
+		min-width: 0;
+		height: 68rpx;
+		margin-left: 8rpx;
+		padding: 0 20rpx;
+		display: flex;
+		align-items: center;
+		border-radius: 999rpx;
+		background: rgba(255, 255, 255, 0.14);
+		border: 1rpx solid rgba(255, 255, 255, 0.2);
+	}
+
+	.search-ico {
+		flex-shrink: 0;
+		width: 30rpx;
+		height: 30rpx;
+		margin-right: 12rpx;
+		opacity: 0.7;
+	}
+
+	.search-field-input {
+		flex: 1;
+		min-width: 0;
+		height: 68rpx;
+		font-size: 25rpx;
+		color: #ffffff;
+		background-color: transparent;
+	}
+
+	.search-clear {
+		flex-shrink: 0;
+		width: 40rpx;
+		height: 40rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.search-clear-txt {
+		font-size: 24rpx;
+		line-height: 1;
+		color: rgba(255, 255, 255, 0.6);
+	}
+
+	.search-go {
+		flex-shrink: 0;
+		margin-left: 16rpx;
+		font-size: 26rpx;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	/* 历史态顶栏标题 */
+	.history-title-wrap {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		justify-content: center;
+	}
+
+	.history-title {
+		font-size: 28rpx;
+		font-weight: 600;
+		color: #ffffff;
+	}
+
+	/* 与左侧返回按钮等宽的占位，保证标题居中 */
+	.history-nav-space {
+		flex-shrink: 0;
+		width: 56rpx;
+	}
+
+	/* 搜索态空提示 */
+	.search-empty-inline {
+		padding: 80rpx 0;
+		display: flex;
+		justify-content: center;
+	}
+
+	.search-empty-txt {
+		font-size: 24rpx;
+		color: rgba(255, 255, 255, 0.5);
+	}
+
+	/* 结果列表项 */
+	.search-item {
+		margin-top: 18rpx;
+		padding: 18rpx 22rpx;
+		border-radius: 18rpx;
+		background: rgba(255, 255, 255, 0.08);
+		border: 1rpx solid rgba(255, 255, 255, 0.1);
+	}
+
+	.search-item-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.search-item-role {
+		font-size: 22rpx;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.9);
+	}
+
+	.search-item-time {
+		font-size: 20rpx;
+		color: rgba(255, 255, 255, 0.45);
+	}
+
+	.search-item-text {
+		display: block;
+		margin-top: 8rpx;
+		font-size: 24rpx;
+		line-height: 1.6;
+		color: rgba(255, 255, 255, 0.75);
+		word-break: break-all;
+	}
+
+	/* 关键词命中高亮 */
+	.search-hit {
+		color: #ffd66b;
 	}
 
 	.hover-dim {

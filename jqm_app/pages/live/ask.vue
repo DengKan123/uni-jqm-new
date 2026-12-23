@@ -164,16 +164,8 @@
 		},
 		methods: {
 			goBack() {
-				const pages = getCurrentPages()
-				if (pages && pages.length > 1) {
-					uni.navigateBack({
-						delta: 1
-					})
-				} else {
-					uni.reLaunch({
-						url: '/pages/live/live'
-					})
-				}
+				// navigateTo 已覆写为 redirectTo（页面栈长度为 1），统一走 navigateBack 兜底回跳转来源页
+				uni.navigateBack({ delta: 1 })
 			},
 			submit() {
 				if (this.mode === 'text' && !this.question.trim()) {

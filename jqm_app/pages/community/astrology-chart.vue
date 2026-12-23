@@ -2090,12 +2090,8 @@ export default {
 				this.closeSheet()
 				return
 			}
-			const pages = getCurrentPages()
-			if (pages.length > 1) {
-				uni.navigateBack()
-			} else {
-				uni.reLaunch({ url: '/pages/community/community' })
-			}
+			// navigateTo 已覆写为 redirectTo（页面栈长度为 1），统一走 navigateBack 兜底回跳转来源页
+			uni.navigateBack()
 		},
 		selectKind(key) {
 			if (key !== 'synastry' && !CHART_TYPE_BY_KEY[key]) return

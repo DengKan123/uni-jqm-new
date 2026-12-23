@@ -60,6 +60,7 @@
 
 <script>
 	import { getCoinPackages, getCurrencyBalance, getPayChannels, buyGoods } from '@/api/mall.js'
+	import { assertPayAllowed } from '@/common/minor-mode.js'
 	import { useUserStore } from '@/store/user.js'
 
 	const FALLBACK_PACKAGES = [
@@ -154,6 +155,9 @@
 				}
 				if (!this.selectedPackage) return uni.showToast({ title: '请选择充值金额', icon: 'none' })
 				if (!this.agreed) return uni.showToast({ title: '请先同意闪币充值协议', icon: 'none' })
+				// 未成年人保护/未实名预检(未实名跳实名页，保护模式期间无法充值)
+				const payAllowed = await assertPayAllowed()
+				if (!payAllowed) return
 				if (!this.payChannels.length) await this.loadChannels()
 				if (!this.payChannel) return uni.showToast({ title: '支付方式加载失败', icon: 'none' })
 				this.payShow = true

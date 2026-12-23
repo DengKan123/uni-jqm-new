@@ -2,6 +2,9 @@
 	<view class="page" :class="{ 'page-flow': catIndex === 1 }">
 		<view class="status-bar"></view>
 
+		<!-- 未成年人保护模式锁定遮罩(超时/接口423时弹出) -->
+		<minor-mode-lock />
+
 		<!-- 顶部栏 -->
 		<view class="header">
 			<text class="page-title">商城</text>
@@ -187,6 +190,8 @@
 	} from '@/api/mall.js'
 	import { useUserStore } from '@/store/user.js'
 	import CoinRechargePanel from '@/pages/component/CoinRechargePanel.vue'
+	import minorModeLock from '@/pages/component/minor-mode-lock.vue'
+	import { assertPayAllowed } from '@/common/minor-mode.js'
 
 	const SVG_STAR =
 		"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='1.8' stroke-linejoin='round'><path d='M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'/></svg>"
@@ -206,7 +211,8 @@
 	export default {
 		components: {
 			customTabbar,
-			CoinRechargePanel
+			CoinRechargePanel,
+			minorModeLock
 		},
 		data() {
 			return {
@@ -258,6 +264,9 @@
 			if (options && options.tab === 'coin') {
 				this.catIndex = 3
 				this.loading = false
+			}
+			if (options && options.tab === 'flow') {
+				this.catIndex = 1
 			}
 		},
 		onShow() {
@@ -389,7 +398,8 @@
 					return
 				}
 				getCurrencyBalance('TOKEN').then(res => {
-					this.flowBalance = Number(res) || 0
+					// 存储单位为token，展示口径 1流量=10000token，保留2位小数
+					this.flowBalance = ((Number(res) || 0) / 10000).toFixed(2)
 				}).catch(() => {})
 			},
 			// 拉取收藏ID集合，用于商品列表星标回显(未登录跳过)
@@ -434,7 +444,7 @@
 			onPkgClick(item) {
 				this.selectedPkgId = item.id
 			},
-			onBuy() {
+			async onBuy() {
 				if (!this.selectedPkgId || !this.selectedPkg) {
 					uni.showToast({
 						title: '请先选择流量包',
@@ -449,6 +459,8 @@
 					})
 					return
 				}
+				// 未成年人保护/未实名预检(未实名跳实名页，保护模式期间无法充值)
+				if (!(await assertPayAllowed())) return
 				// 打开选择支付方式弹窗
 				if (!this.payOptions.length) this.fetchPayOptions()
 				this.payShow = true

@@ -71,7 +71,7 @@
 	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine'
 	import { getZegoToken } from '@/api/zegoApi.js'
 	import { getLiveRoom, updateLiveSettings, acceptLiveSession, rejectLiveSession, skipLiveQueue } from '@/api/live.js'
-	import { getZimUser } from '@/common/zim.js'
+	import { getImUser } from '@/common/im/index.js'
 
 	export default {
 		data() {
@@ -88,7 +88,7 @@
 			}
 		},
 		onLoad(options = {}) {
-			this.me = getZimUser()
+			this.me = getImUser()
 			this.hostId = String(options.id || '')
 			this.load()
 			this.timer = setInterval(() => this.load(true), 3500)

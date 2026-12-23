@@ -157,13 +157,14 @@ export function getFavoriteIds() {
  * GET /mall/mall_order/my/page?pageNum=1&pageSize=10
  * 返回：IPage 结构 { records, total, ... }，records 内含 items 明细列表
  */
-export function getMyOrders(pageNum = 1, pageSize = 20) {
+export function getMyOrders(pageNum = 1, pageSize = 20, filters = {}) {
 	return request({
 		url: '/mall/mall_order/my/page',
 		method: 'GET',
 		data: {
 			pageNum,
-			pageSize
+			pageSize,
+			...filters
 		}
 	})
 }

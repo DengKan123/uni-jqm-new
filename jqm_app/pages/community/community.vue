@@ -1,5 +1,7 @@
 <template>
-	<view class="page">
+	<view class="page" :class="{ stuck: tabsStuck }" :style="pageStyle">
+		<!-- 未成年人保护模式锁定遮罩(超时/接口423时弹出) -->
+		<minor-mode-lock />
 		<!-- 固定页头：状态栏 + 白色胶囊条（fixed脱离文档流，始终置顶） -->
 		<view class="head-fixed">
 			<view class="status-bar-placeholder"></view>
@@ -26,12 +28,15 @@
 			</view>
 		</view>
 
-		<!-- 淡紫渐变头部区：功能卡片区（顶部为固定页头预留占位） -->
-		<view class="top-zone" :style="{ paddingTop: headH + 'px' }">
+		<!-- 头部区：心情大卡片（顶部为固定页头预留占位）
+		     参考稿动效：上滑时本区域钉在原位不随页面滚动，由上滑的白色面板覆盖，同时渐隐 -->
+		<view class="top-zone" :style="[{ paddingTop: headH + 'px' }, { opacity: topFade, visibility: topFade <= 0 ? 'hidden' : 'visible' }]">
 			<view class="zone-body">
-				<!-- 今日心情卡 -->
-				<view class="mood-card" hover-class="hover-dim" @click="onMoodCard">
-					<view class="mood-head">
+				<!-- 今日心情大卡片：天空背景 + 能量管 + 吉祥物 + 分数 + 引导语 + 毛玻璃功能面板 -->
+				<view class="mood-card">
+					<!-- 天空背景图容器：素材待补 -->
+					<view class="mood-bg"></view>
+					<view class="mood-stage" hover-class="hover-dim" @click="onMoodCard">
 						<view class="checkin-pill" hover-class="hover-dim" @click.stop="onCheckin">
 							<view class="checkin-icon"></view>
 							<text class="checkin-text">签到</text>
@@ -46,29 +51,15 @@
 									<text class="score-num">{{ mood.score }}</text>
 									<text class="score-unit">分</text>
 								</view>
-								<view class="mood-face-wrap">
-									<view class="mood-face"></view>
-									<view class="mood-spark"></view>
-								</view>
+								<view class="mood-face"></view>
 							</view>
 							<view class="score-underline"></view>
 						</view>
-						<view class="mood-bars">
-							<view class="mood-bar-item" v-for="(bar, index) in mood.bars" :key="index">
-								<view class="bar-track">
-									<view class="bar-fill" :class="'bar-color-' + index" :style="{ height: bar.height }"></view>
-								</view>
-								<text class="bar-num">{{ bar.value }}</text>
-								<text class="bar-label">{{ bar.label }}</text>
-							</view>
+						<view class="mood-tip">
+							<view class="mood-tip-text">{{ mood.tip }}</view>
+							<text class="mood-arrow">›</text>
 						</view>
 					</view>
-					<view class="mood-divider"></view>
-					<view class="mood-footer">
-						<text class="mood-tip">{{ mood.tip }}</text>
-						<text class="mood-arrow">›</text>
-					</view>
-				</view>
 
 				<!-- 占卜功能宫格：配置加载中展示骨架屏，加载完成后按后端配置渲染，无配置不展示 -->
 				<view v-if="configLoading" class="func-grid">
@@ -86,9 +77,10 @@
 				</view>
 
 				<!-- Banner 轮播：后台配置图片与跳转路径，仅一张时不展示进度点；
-				     高度按图片实际宽高比动态计算，图片等比完整展示无白边 -->
-				<view v-if="configLoading" class="banner-skeleton skeleton"></view>
-				<swiper v-else-if="banners.length" class="banner-swiper" :circular="banners.length > 1"
+				     高度按图片实际宽高比动态计算，图片等比完整展示无白边；
+				     当前按设计图隐藏（showBanner=false），代码保留后续可恢复 -->
+				<view v-if="showBanner && configLoading" class="banner-skeleton skeleton"></view>
+				<swiper v-else-if="showBanner && banners.length" class="banner-swiper" :circular="banners.length > 1"
 					:autoplay="banners.length > 1" :interval="4000" :duration="500"
 					:current="bannerCurrent" :style="{ height: bannerHeight + 'rpx' }"
 					@change="onBannerChange">
@@ -96,60 +88,76 @@
 						<image class="banner-img" :src="imgSrc(item.imageUrl)" mode="widthFix"></image>
 					</swiper-item>
 				</swiper>
-				<view v-if="banners.length > 1" class="banner-dots">
+				<view v-if="showBanner && banners.length > 1" class="banner-dots">
 					<view class="banner-dot" v-for="(item, index) in banners" :key="index"
 						:class="{ active: index === bannerCurrent }"></view>
 				</view>
 			</view>
 		</view>
 
-		<view class="tabs-row" :class="{ stuck: tabsStuck }" :style="{ top: headH + 'px' }">
-			<view class="tabs">
-				<view class="tab-item" :class="{ active: activeTab === 0 }" @click="switchTab(0)">
-					<text>关注</text>
+		<!-- 下半部分：白色圆角面板（凹口+把手背景），tabs 与信息流都在面板上 -->
+		<view class="sheet">
+			<!-- 面板顶部形状层（圆角+凹口+把手）：上滑临近吸顶时淡出，模拟参考稿凹口压平合并 -->
+			<view class="sheet-cap" :style="{ opacity: capFade }"></view>
+			<!-- 吸顶频道栏：上滑后停靠在固定页头下方，信息流从其下方继续滚动 -->
+			<view class="tabs-row" :class="{ stuck: tabsStuck }" :style="{ top: headH + 'px' }">
+				<view class="tabs">
+					<view class="tab-item" :class="{ active: activeTab === 0 }" @click="switchTab(0)">
+						<text>关注</text>
+					</view>
+					<view class="tab-item" :class="{ active: activeTab === 1 }" @click="switchTab(1)">
+						<text>推荐</text>
+					</view>
+					<view class="tab-item" :class="{ active: activeTab === 2 }" @click="switchTab(2)">
+						<text>成都</text>
+					</view>
 				</view>
-				<view class="tab-item" :class="{ active: activeTab === 1 }" @click="switchTab(1)">
-					<text>推荐</text>
-				</view>
-				<view class="tab-item" :class="{ active: activeTab === 2 }" @click="switchTab(2)">
-					<text>成都</text>
+				<view class="publish-entry" hover-class="hover-dim" @click="onPublish">
+					<text class="publish-plus">+</text>
+					<text class="publish-text">发布动态</text>
 				</view>
 			</view>
-			<view class="publish-entry" hover-class="hover-dim" @click="onPublish">
-				<text class="publish-plus">+</text>
-				<text class="publish-text">发布动态</text>
-			</view>
-		</view>
 
-		<!-- 信息流骨架屏：接口未返回前占位 -->
-		<view v-if="loading" class="card-list">
-			<view class="card-col" v-for="colIndex in 2" :key="colIndex">
-				<view class="feed-skeleton" v-for="i in 2" :key="i">
-					<view class="skeleton feed-skeleton-cover"></view>
-					<view class="skeleton feed-skeleton-line"></view>
-					<view class="skeleton feed-skeleton-line short"></view>
-					<view class="feed-skeleton-foot">
-						<view class="skeleton feed-skeleton-avatar"></view>
-						<view class="skeleton feed-skeleton-line"></view>
+			<!-- 信息流固定面板：吸顶后容器钉在屏幕上不再移动，只有内部内容滚动（参考稿 pinned 面板行为） -->
+			<view class="feed-region" :style="{ minHeight: feedRegionH ? feedRegionH + 'px' : 'auto' }">
+				<view class="feed-viewport"
+					:style="{ top: feedLine ? feedLine + 'px' : 'auto', height: feedViewportH ? feedViewportH + 'px' : 'auto' }">
+					<view class="feed-inner" :style="{ transform: 'translate3d(0,' + -feedOffset + 'px,0)' }">
+						<!-- 信息流骨架屏：接口未返回前占位 -->
+						<view v-if="loading" class="card-list">
+							<view class="card-col" v-for="colIndex in 2" :key="colIndex">
+								<view class="feed-skeleton" v-for="i in 2" :key="i">
+									<view class="skeleton feed-skeleton-cover"></view>
+									<view class="skeleton feed-skeleton-line"></view>
+									<view class="skeleton feed-skeleton-line short"></view>
+									<view class="feed-skeleton-foot">
+										<view class="skeleton feed-skeleton-avatar"></view>
+										<view class="skeleton feed-skeleton-line"></view>
+									</view>
+								</view>
+							</view>
+						</view>
+						<view v-else-if="!list.length" class="feed-state">
+							<text class="state-text">还没有内容，去关注一些人吧</text>
+						</view>
+						<view v-else class="card-list" :key="activeTab">
+							<view class="card-col" v-for="(col, colIndex) in columns" :key="colIndex">
+								<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
+									@like="onLike(item)"></community-card>
+							</view>
+						</view>
 					</view>
 				</view>
 			</view>
 		</view>
-		<view v-else-if="!list.length" class="feed-state">
-			<text class="state-text">还没有内容，去关注一些人吧</text>
-		</view>
-		<view v-else class="card-list">
-			<view class="card-col" v-for="(col, colIndex) in columns" :key="colIndex">
-				<community-card v-for="item in col" :key="item.id" :item="item" @click="onCardClick(item)"
-					@like="onLike(item)"></community-card>
-			</view>
-		</view>
+
 		<custom-tabbar :current="globalTab" @change="onTabChange"></custom-tabbar>
 	</view>
 </template>
 <script>
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import communityCard from '@/pages/component/community-card.vue'
+	import minorModeLock from '@/pages/component/minor-mode-lock.vue'
 	import {
 		getFeed,
 		likePost,
@@ -168,6 +176,13 @@
 
 	// 图片素材本地缓存映射key：远程URL -> 设备已保存文件路径(saveFile持久化，跨启动有效)
 	const IMG_FILE_CACHE_KEY = 'community_img_file_cache_v1'
+
+	// 参考稿动效的平滑插值：ease = t*t*(3-2t)，p 为面板上滑进度(0~1)
+	function phase(p, start, end) {
+		let t = (p - start) / (end - start)
+		t = Math.max(0, Math.min(1, t))
+		return t * t * (3 - 2 * t)
+	}
 
 	// 今日心情 / 五维条为前端展示数据，TODO 待接入心情评估接口
 	const MOOD_DATA = {
@@ -206,17 +221,32 @@
 	export default {
 		components: {
 			customTabbar,
-			communityCard
+			communityCard,
+			minorModeLock
 		},
 		data() {
 			return {
 				globalTab: 1,
 				activeTab: 1,
-				// 固定页头高度(px)：onLoad先估算，onReady后精确测量，用于top-zone顶部占位与tabs吸附位置
+				// 固定页头高度(px)：onLoad先估算，onReady后精确测量，用于top-zone顶部占位
 				headH: 0,
-				// tabs行吸附阈值(滚动距离)与吸顶状态：吸顶后背景切换为淡紫色与页头连成一体
-				tabsStickyTop: 0,
+				// 频道栏吸顶状态：滚动超过阈值后为 true，用于切换白底/阴影与页头底色
 				tabsStuck: false,
+				// 参考稿动效：首屏内容渐隐与凹口淡出不透明度（按 0.05 步进量化，减少滚动重渲染）
+				topFade: 1,
+				capFade: 1,
+				// 吸顶卡淡入进度：与凹口淡出交叉（cap 淡出同时白卡淡入），由 CSS 变量 --dock-fade 下发
+				dockFade: 0,
+				// 频道栏吸顶滚动阈值：onReady 实测 tabs-row 文档位置减去页头高度，实测前为 null 不生效
+				stickThreshold: null,
+				// 吸顶后信息流固定面板：灰缝、钉住顶边/视口高、内容位移(px)
+				feedGap: 0,
+				feedTopDoc: 0,
+				feedLine: 0,
+				feedViewportH: 0,
+				feedRegionH: 0,
+				feedInnerH: 0,
+				feedOffset: 0,
 				list: [],
 				loading: true,
 				lastFetchAt: 0,
@@ -224,6 +254,8 @@
 				// 后台配置的功能宫格与加载状态(骨架屏展示期间为true)
 				funcList: [],
 				configLoading: true,
+				// Banner 轮播展示开关：按设计图隐藏，代码与后台配置保留，后续改回 true 即可恢复
+				showBanner: false,
 				// 后台配置的Banner列表、当前轮播下标与各图对应高度(rpx)
 				banners: [],
 				bannerCurrent: 0,
@@ -233,10 +265,10 @@
 			}
 		},
 		onLoad() {
-			// 估算固定页头高度(状态栏 + 状态栏占位20rpx + 胶囊条126rpx)，onReady再精确测量
+			// 估算固定页头高度(状态栏 + 状态栏占位20rpx + 胶囊条上下内边距24rpx + 胶囊条108rpx)，onReady再精确测量
 			try {
 				const sys = uni.getSystemInfoSync()
-				this.headH = Number(sys.statusBarHeight || 0) + uni.upx2px(146)
+				this.headH = Number(sys.statusBarHeight || 0) + uni.upx2px(152)
 			} catch (e) {}
 			// 读取图片素材本地缓存映射
 			try {
@@ -261,22 +293,93 @@
 			this.fetchFeed()
 		},
 		onReady() {
-			// 精确测量固定页头高度，修正估算值（top-zone占位与tabs吸附位置都依赖它）
+			// 精确测量固定页头高度与频道栏吸顶阈值，修正估算值（top-zone占位与tabs吸顶依赖它们）
 			this.$nextTick(() => {
-				uni.createSelectorQuery().in(this).select('.head-fixed').boundingClientRect(rect => {
-					if (rect && rect.height) {
-						this.headH = rect.height
-					}
-					this.measureTabsStickyTop()
+				uni.createSelectorQuery().in(this).select('.head-fixed').boundingClientRect(headRect => {
+					uni.createSelectorQuery().in(this).select('.tabs-row').boundingClientRect(tabRect => {
+						if (headRect && headRect.height) {
+							this.headH = headRect.height
+						}
+						if (tabRect) {
+							// rect.top 为视口相对位置，叠加当前滚动量换算为文档位置
+							const scroll = this._pageScrollTop || 0
+							this.stickThreshold = Math.max(0, tabRect.top + scroll - this.headH)
+							// 吸顶卡底边与信息流圆角面板顶边保留 44rpx 固定灰缝
+							this.feedGap = uni.upx2px(44)
+							this.feedLine = this.headH + tabRect.height + this.feedGap
+							try {
+								const winH = uni.getSystemInfoSync().windowHeight
+								this.feedViewportH = winH - this.feedLine
+							} catch (e) {}
+							uni.createSelectorQuery().in(this).select('.feed-region').boundingClientRect(regionRect => {
+								if (regionRect) this.feedTopDoc = regionRect.top + scroll
+							}).exec()
+							uni.createSelectorQuery().in(this).select('.feed-inner').boundingClientRect(innerRect => {
+								if (innerRect) {
+									this.feedInnerH = innerRect.height
+									// 内容高度 + 灰缝：保证面板钉住到内容滚完才释放（与滚动时公式一致）
+									this.feedRegionH = Math.max(this.feedInnerH + this.feedGap, this.feedViewportH)
+								}
+							}).exec()
+						}
+					}).exec()
 				}).exec()
 			})
 		},
-		// 监听滚动：判断tabs行是否已吸附在页头下方（吸附后tabs背景切换为淡紫色与页头连成一体）
 		onPageScroll(e) {
-			const stuck = e.scrollTop >= this.tabsStickyTop
-			if (stuck !== this.tabsStuck) {
-				this.tabsStuck = stuck
+			// 记录滚动量供吸顶阈值换算使用；驱动参考稿同款动效相位：
+			// 心情卡渐隐 phase(p,0.58,0.959)，透明度量化到 0.05 步进
+			this._pageScrollTop = e.scrollTop
+			if (this.stickThreshold == null) return
+			const s = e.scrollTop
+			const p = Math.min(1, s / this.stickThreshold)
+			let stuck = s >= this.stickThreshold
+			let feedOffset = 0
+			// H5 读实时布局：吸顶后信息流面板钉在屏幕上（顶边固定在吸顶卡下方灰缝处），
+			// 只有面板内部内容随滚动上移，容器与圆角顶边恒定不动
+			if (typeof document !== 'undefined') {
+				const headEl = document.querySelector('.head-fixed')
+				const tabsEl = document.querySelector('.tabs-row')
+				const regionEl = document.querySelector('.feed-region')
+				const innerEl = document.querySelector('.feed-inner')
+				if (headEl && tabsEl && regionEl && innerEl) {
+					const gap = this.feedGap || uni.upx2px(44)
+					const headBottom = headEl.getBoundingClientRect().bottom
+					const tabsH = tabsEl.getBoundingClientRect().height
+					// 面板钉住顶边 = 吸顶卡底边 + 固定灰缝
+					const line = headBottom + tabsH + gap
+					if (Math.abs(line - this.feedLine) > 0.5) this.feedLine = line
+					const winH = window.innerHeight
+					const viewportH = winH - line
+					if (Math.abs(viewportH - this.feedViewportH) > 0.5) this.feedViewportH = viewportH
+					const innerH = innerEl.getBoundingClientRect().height
+					// region 高度 = 内容高度 + 灰缝：保证面板钉住到内容滚完才释放（与页面总滚动量精确对齐）
+					const regionH = Math.max(innerH + gap, viewportH)
+					if (Math.abs(regionH - this.feedRegionH) > 0.5) this.feedRegionH = regionH
+					// 面板开始钉住的滚动量 = 面板文档顶 - 钉住顶边（region 随文档流滚动，取其文档位置稳定）
+					const stickS = regionEl.getBoundingClientRect().top + s - line
+					// 位移上限多留一个灰缝：滚到页底时面板仍钉住，内容底留出 tabbar 白色空间
+					feedOffset = Math.min(Math.max(s - stickS, 0), Math.max(0, innerH - (winH - line) + gap))
+					stuck = tabsEl.getBoundingClientRect().top <= headBottom + 1
+				}
+			} else if (this.feedTopDoc && this.feedLine) {
+				// 非 H5：用 onReady 实测几何近似计算钉住位移
+				try {
+					const winH = uni.getSystemInfoSync().windowHeight
+					const innerH = this.feedInnerH || winH - this.feedLine
+					const gap = this.feedGap || uni.upx2px(44)
+					feedOffset = Math.min(Math.max(s - (this.feedTopDoc - this.feedLine), 0), Math.max(0, innerH - (winH - this.feedLine) + gap))
+				} catch (e) {}
 			}
+			const topFade = Math.round((1 - phase(p, 0.58, 0.959)) * 20) / 20
+			// 形态切换统一在吸顶瞬间触发（凹口淡出 / 白卡 / 页头卡），渐变由 CSS transition 完成
+			const dockFade = stuck ? 1 : 0
+			const capFade = stuck ? 0 : 1
+			if (topFade !== this.topFade) this.topFade = topFade
+			if (capFade !== this.capFade) this.capFade = capFade
+			if (dockFade !== this.dockFade) this.dockFade = dockFade
+			if (Math.abs(feedOffset - this.feedOffset) > 0.5) this.feedOffset = feedOffset
+			if (stuck !== this.tabsStuck) this.tabsStuck = stuck
 		},
 		onShow() {
 			getApp().globalData.lastTabUrl = '/pages/community/community'
@@ -292,6 +395,9 @@
 			}
 		},
 		computed: {
+			pageStyle() {
+				return `--dock-fade:${this.dockFade}`
+			},
 			displayFunctions() {
 				const remaining = this.funcList.slice()
 				const display = []
@@ -326,15 +432,13 @@
 				const userInfo = useUserStore().userInfo
 				return (userInfo && userInfo.nickname) || '白小新'
 			},
+			// 宫格展示数据：后台有配置用后台的，无配置回退设计稿 8 项占位容器
+			displayFuncs() {
+				return this.funcList.length ? this.funcList : FUNC_PLACEHOLDERS
+			},
 			// 当前Banner容器高度(rpx)，按当前图片宽高比取值，未加载完成回退160
 			bannerHeight() {
 				return this.bannerHeights[this.bannerCurrent] || 160
-			}
-		},
-		watch: {
-			// Banner图片尺寸加载完成后功能区高度变化，tabs自然位置随之改变，重新测量吸附阈值
-			bannerHeight() {
-				this.measureTabsStickyTop()
 			}
 		},
 		methods: {
@@ -410,19 +514,6 @@
 				this.list = []
 				this.loading = true
 				this.fetchFeed()
-			},
-			// 测量tabs行吸附阈值：其文档流位置 - 页头高度，滚动超过该值即吸顶
-			measureTabsStickyTop() {
-				const query = uni.createSelectorQuery().in(this)
-				query.select('.tabs-row').boundingClientRect()
-				query.selectViewport().scrollOffset()
-				query.exec(res => {
-					const rect = res && res[0]
-					const scroll = res && res[1]
-					if (rect && scroll) {
-						this.tabsStickyTop = rect.top + scroll.scrollTop - this.headH
-					}
-				})
 			},
 			onSearch() {
 				uni.navigateTo({
@@ -614,24 +705,38 @@
 			},
 			onBannerClick(item) {
 				if (item && item.jumpPath) {
-					uni.navigateTo({
-						url: item.jumpPath
-					})
+					this.navigateToPath(item.jumpPath)
 				}
+			},
+			// 统一页面跳转：路径规范化 + 失败提示。navigateTo 失败默认无任何表现（点击无反应），
+			// 这里补 fail 回调弹 toast 并打印错误，便于定位路径配置或基座未编译等问题
+			navigateToPath(url) {
+				let path = (url || '').trim()
+				if (!path) return false
+				// 内部路由缺开头的 / 时补齐（后台配置漏写斜杠也能跳转）
+				if (!/^https?:\/\//i.test(path) && path.charAt(0) !== '/') {
+					path = '/' + path
+				}
+				uni.navigateTo({
+					url: path,
+					fail: err => {
+						console.error('页面跳转失败:', path, err)
+						uni.showToast({
+							title: (err && err.errMsg) || '页面打开失败',
+							icon: 'none'
+						})
+					}
+				})
+				return true
 			},
 			onFuncClick(item) {
 				// 后台配置了跳转路径则直接跳转，否则占位提示
-				if (item && item.jumpPath) {
-					uni.navigateTo({
-						url: item.jumpPath
-					})
+				if (item && item.jumpPath && this.navigateToPath(item.jumpPath)) {
 					return
 				}
 				// 兼容未同步后台 jump_path 的环境：智慧卡入口直接进新页面
-				if (item && item.label === '智慧卡') {
-					uni.navigateTo({
-						url: '/pages/community/wisdom-card'
-					})
+				if (item && (item.label || '').trim() === '智慧卡') {
+					this.navigateToPath('/pages/community/wisdom-card')
 					return
 				}
 				// 兼容未同步后台 jump_path 的环境：星盘入口直接进本命盘页面
@@ -648,15 +753,22 @@
 					})
 					return
 				}
+				// 兼容未同步后台 jump_path 的环境：星座入口直接进星座解读页
+				if (item && item.label === '星座') {
+					uni.navigateTo({
+						url: '/pages/community/constellation'
+					})
+					return
+				}
 				uni.showToast({
 					title: (item && item.label ? item.label : '该') + '功能开发中',
 					icon: 'none'
 				})
 			},
 			gridIconStyle(item) {
-				// 切图铺满图标位(本地缓存文件优先)
+				// 图标切图(本地缓存文件优先)，缩放方式由 .grid-icon 样式控制
 				if (!item.icon) return ''
-				return 'background-image:url(' + this.imgSrc(item.icon) + ');background-size:100% 100%;background-repeat:no-repeat;'
+				return 'background-image:url(' + this.imgSrc(item.icon) + ');'
 			},
 			onPublish() {
 				uni.navigateTo({
@@ -744,7 +856,11 @@
 		min-height: 100vh;
 		background-color: #f5f6f8;
 		box-sizing: border-box;
+		/* #ifndef H5 */
+		/* H5 端底部留白改由 .feed-inner 承担：页底留白若垫在钉住面板之后，
+		   内容滚完后页面仍有多余滚动量，会把已钉住的面板整体带走 */
 		padding-bottom: calc(170rpx + env(safe-area-inset-bottom));
+		/* #endif */
 	}
 
 	/* ------- 固定页头（状态栏+白色胶囊条） ------- */
@@ -754,16 +870,15 @@
 		left: 0;
 		right: 0;
 		z-index: 100;
-		/* 淡紫底色，与下方 top-zone 渐变起点衔接，保证视觉连续 */
-		background: #E9E5F6;
+		background: transparent;
 	}
 
-	/* ------- 淡紫渐变头部区 ------- */
+	/* ------- 头部区 ------- */
 	.top-zone {
-		position: relative;
-		/* 淡紫从固定页头底部(#E9E5F6)继续覆盖功能卡片区后淡出，避免紫色区域过大 */
-		background: linear-gradient(180deg, #E9E5F6 0%, rgba(245, 246, 248, 0) 100%) no-repeat;
-		background-size: 100% 240rpx;
+		/* 参考稿动效：上滑时首屏内容钉在原位，由上滑的白色面板覆盖，不透明度由滚动进度驱动 */
+		position: sticky;
+		top: 0;
+		z-index: 0;
 		padding-bottom: 24rpx;
 	}
 
@@ -773,47 +888,57 @@
 	}
 
 	.header {
-		padding: 10rpx 30rpx 20rpx;
+		padding: 12rpx 30rpx;
 	}
 
 	/* 白色胶囊条：快捷入口与搜索都收进同一个胶囊内 */
 	.head-capsule {
 		display: flex;
 		align-items: center;
-		gap: 16rpx;
+		height: 108rpx;
+		box-sizing: border-box;
+		padding: 0 20rpx 0 26rpx;
 		background: #fff;
 		border-radius: 999rpx;
-		padding: 12rpx 14rpx;
-		box-shadow: 0 4rpx 16rpx rgba(90, 70, 150, 0.10);
 	}
 
 	.avatar-entry {
 		display: flex;
 		align-items: center;
-		gap: 14rpx;
+		gap: 16rpx;
 	}
 
+	/* 头像：白色描边环 + 细黑外圈 */
 	.entry-avatar {
-		width: 64rpx;
-		height: 64rpx;
+		width: 80rpx;
+		height: 80rpx;
+		box-sizing: border-box;
 		border-radius: 50%;
-		border: 3rpx solid #fff;
+		border: 6rpx solid #fff;
+		box-shadow: 0 0 0 2rpx #111;
 		background: #f0f1f4;
 	}
 
 	.entry-avatar-sm {
-		width: 54rpx;
-		height: 54rpx;
+		width: 52rpx;
+		height: 52rpx;
+		border: none;
+		box-shadow: none;
+	}
+
+	.entry-avatar-btn {
+		margin-left: 20rpx;
+		flex-shrink: 0;
 	}
 
 	.entry-name-wrap {
 		display: flex;
 		align-items: center;
-		gap: 8rpx;
+		gap: 12rpx;
 	}
 
 	.entry-name {
-		font-size: 30rpx;
+		font-size: 26rpx;
 		font-weight: 700;
 		color: #111;
 		max-width: 180rpx;
@@ -832,116 +957,278 @@
 	}
 
 	.entry-add {
-		width: 50rpx;
-		height: 50rpx;
+		width: 52rpx;
+		height: 52rpx;
+		margin-left: 16rpx;
 		border-radius: 50%;
-		background: #FF8E5E;
+		background: #FF9C73;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
 	}
 
+	/* 黑色加号：横竖两条短杠拼成 */
 	.entry-add-plus {
-		font-size: 32rpx;
-		line-height: 32rpx;
-		font-weight: 700;
-		color: #fff;
+		position: relative;
+		width: 20rpx;
+		height: 20rpx;
 	}
 
-	/* 渐变搜索胶囊：橙色到黑色，左搜索右加号 */
+	.entry-add-plus::before,
+	.entry-add-plus::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		background: #111;
+		border-radius: 2rpx;
+	}
+
+	.entry-add-plus::before {
+		width: 20rpx;
+		height: 4rpx;
+		margin: -2rpx 0 0 -10rpx;
+	}
+
+	.entry-add-plus::after {
+		width: 4rpx;
+		height: 20rpx;
+		margin: -10rpx 0 0 -2rpx;
+	}
+
+	/* 渐变搜索胶囊：橙黑两圆以收腰相连，左搜索右圈加号 */
 	.capsule-search {
+		position: relative;
 		margin-left: auto;
-		width: 172rpx;
-		height: 72rpx;
-		border-radius: 999rpx;
-		background: linear-gradient(90deg, #FF8E5E 0%, #E4704A 42%, #141414 78%);
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0 18rpx 0 20rpx;
-		box-sizing: border-box;
+		width: 176rpx;
+		height: 86rpx;
 		flex-shrink: 0;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 205 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='.33' stop-color='%23FF9C73'/%3E%3Cstop offset='.66' stop-color='%23050505'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M82.6 12C96 24 109 24 122.4 12A50 50 0 1 1 122.4 88C109 76 96 76 82.6 88A50 50 0 1 1 82.6 12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 	}
 
 	.capsule-search-icon {
-		width: 32rpx;
-		height: 32rpx;
+		position: absolute;
+		left: 28rpx;
+		top: 50%;
+		width: 30rpx;
+		height: 30rpx;
+		margin-top: -15rpx;
 		background-image: url('/static/icon/search.svg');
 		background-size: 100% 100%;
 		background-repeat: no-repeat;
+		/* 白色图标压黑 */
+		filter: brightness(0);
 	}
 
 	.capsule-plus {
-		font-size: 38rpx;
-		line-height: 38rpx;
-		font-weight: 700;
-		color: #fff;
+		position: absolute;
+		left: 118rpx;
+		top: 50%;
+		width: 31rpx;
+		height: 31rpx;
+		margin-top: -15.5rpx;
+		box-sizing: border-box;
+		border: 3rpx solid #fff;
+		border-radius: 50%;
 	}
 
-	/* ------- 功能卡片区 ------- */
+	.capsule-plus::before,
+	.capsule-plus::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		background: #fff;
+	}
+
+	.capsule-plus::before {
+		width: 14rpx;
+		height: 3rpx;
+		margin: -1.5rpx 0 0 -7rpx;
+	}
+
+	.capsule-plus::after {
+		width: 3rpx;
+		height: 14rpx;
+		margin: -7rpx 0 0 -1.5rpx;
+	}
+
+	/* ------- 心情大卡片 ------- */
 	.zone-body {
 		padding: 0 30rpx;
 	}
 
 	.mood-card {
-		background: #fff;
+		position: relative;
+		/* 纵向flex：面板底部外边距留在卡片内，背景图能铺满卡片底部留白 */
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* 天空背景图 */
+	.mood-bg {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
 		border-radius: 32rpx;
-		padding: 24rpx 30rpx 24rpx;
-		box-shadow: 0 6rpx 24rpx rgba(110, 90, 180, 0.10);
+		overflow: hidden;
+		background: url('/static/community/background.svg') center / cover no-repeat;
 	}
 
-	.mood-head {
-		margin-bottom: 16rpx;
+	/* 舞台区：签到、标题、能量管、吉祥物、分数、引导语按设计稿定位 */
+	.mood-stage {
+		position: relative;
+		height: 524rpx;
 	}
 
-	/* 签到胶囊：描边白底小徽标，与设计稿位置一致 */
+	/* 签到胶囊：白色描边半透明小徽标 */
 	.checkin-pill {
-		display: inline-flex;
+		position: absolute;
+		left: 42rpx;
+		top: 39rpx;
+		height: 40rpx;
+		box-sizing: border-box;
+		padding: 0 11rpx;
+		display: flex;
 		align-items: center;
 		gap: 8rpx;
-		border: 2rpx solid #E5E7EE;
+		border: 2rpx solid rgba(255, 255, 255, 0.95);
 		border-radius: 999rpx;
-		padding: 8rpx 22rpx;
+		background: rgba(255, 255, 255, 0.14);
 	}
 
 	.checkin-icon {
-		width: 26rpx;
-		height: 28rpx;
+		width: 18rpx;
+		height: 20rpx;
 		background-image: url('/static/community/signin.svg');
 		background-size: 100% 100%;
 		background-repeat: no-repeat;
+		/* 黑色图标转白 */
+		filter: brightness(0) invert(1);
 	}
 
 	.checkin-text {
-		font-size: 24rpx;
+		font-size: 20rpx;
 		line-height: 1;
-		font-weight: 800;
-		color: #111;
+		font-weight: 600;
+		color: #fff;
 	}
 
 	.mood-title {
-		display: block;
-		margin-top: 14rpx;
-		font-size: 28rpx;
-		font-weight: 800;
-		color: #111;
+		position: absolute;
+		left: 42rpx;
+		top: 104rpx;
+		font-size: 26rpx;
+		line-height: 1;
+		font-weight: 700;
+		color: #fff;
 	}
 
-	.mood-main {
+	/* 五维能量管 */
+	.mood-bars {
+		position: absolute;
+		right: 60rpx;
+		top: 52rpx;
+		display: flex;
+		align-items: flex-start;
+		gap: 35rpx;
+	}
+
+	.mood-bar-item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	/* 玻璃管容器 */
+	.bar-track {
+		width: 39rpx;
+		height: 146rpx;
+		box-sizing: border-box;
+		border: 2rpx solid rgba(255, 255, 255, 0.85);
+		border-radius: 10rpx;
+		background: rgba(255, 255, 255, 0.25);
 		display: flex;
 		align-items: flex-end;
-		justify-content: space-between;
+		overflow: hidden;
 	}
 
+	.bar-fill {
+		position: relative;
+		width: 100%;
+	}
+
+	/* 闪电图标容器：素材待补 */
+	.bar-bolt {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 14rpx;
+		height: 26rpx;
+		margin: -13rpx 0 0 -7rpx;
+		box-sizing: border-box;
+		border: 1rpx dashed rgba(255, 255, 255, 0.9);
+		border-radius: 4rpx;
+	}
+
+	.bar-color-0 {
+		background: linear-gradient(180deg, #FAA1C5 0%, #D44D83 60%, #C6316F 100%);
+	}
+
+	.bar-color-1 {
+		background: linear-gradient(180deg, #FFAA6D 0%, #DF7650 60%, #C64A27 100%);
+	}
+
+	.bar-color-2 {
+		background: linear-gradient(180deg, #6FC0EE 0%, #117FB6 60%, #096399 100%);
+	}
+
+	.bar-color-3 {
+		background: linear-gradient(180deg, #70E9DA 0%, #0EA09B 60%, #339193 100%);
+	}
+
+	.bar-color-4 {
+		background: linear-gradient(180deg, #A386C5 0%, #805CAC 60%, #7755A3 100%);
+	}
+
+	.bar-num {
+		margin-top: 7rpx;
+		font-size: 30rpx;
+		line-height: 1;
+		font-weight: 700;
+		color: #fff;
+	}
+
+	.bar-label {
+		margin-top: 4rpx;
+		font-size: 22rpx;
+		line-height: 1;
+		color: #fff;
+	}
+
+	/* 吉祥物 IP 形象（挥手动画 GIF，900x900 透明底，猫占高约94%） */
+	.mood-mascot {
+		position: absolute;
+		left: -120rpx;
+		top: 144rpx;
+		width: 487rpx;
+		height: 487rpx;
+		background: url('/static/community/ip_shake_hands.gif') center / contain no-repeat;
+	}
+
+	/* 分数：93分 + 笑脸 + 黄色笔刷下划线 */
 	.mood-score-wrap {
-		padding: 6rpx 20rpx 6rpx 0;
+		position: absolute;
+		right: 93rpx;
+		top: 335rpx;
 	}
 
-	/* 笑脸与「93分」同行内联排列，星光定位在笑脸右上角 */
 	.mood-score-row {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 	}
 
 	.mood-score {
@@ -950,148 +1237,84 @@
 	}
 
 	.score-num {
-		font-size: 84rpx;
+		font-size: 80rpx;
 		line-height: 1;
 		font-weight: 900;
-		color: #111;
+		color: #fff;
 	}
 
 	.score-unit {
 		font-size: 26rpx;
-		color: #111;
-		margin-left: 6rpx;
-	}
-
-	.mood-face-wrap {
-		position: relative;
-		width: 64rpx;
-		height: 48rpx;
-		margin-left: 20rpx;
+		font-weight: 700;
+		color: #fff;
+		margin-left: 8rpx;
 	}
 
 	.mood-face {
-		position: absolute;
-		inset: 0;
+		width: 44rpx;
+		height: 33rpx;
+		margin: 6rpx 0 0 14rpx;
 		background-image: url('/static/community/smile.svg');
 		background-size: 100% 100%;
 		background-repeat: no-repeat;
-	}
-
-	.mood-spark {
-		position: absolute;
-		right: -18rpx;
-		top: -22rpx;
-		width: 30rpx;
-		height: 30rpx;
-		background-image: url('/static/community/star_light.svg');
-		background-size: 100% 100%;
-		background-repeat: no-repeat;
+		/* 黑色图标转白 */
+		filter: brightness(0) invert(1);
 	}
 
 	.score-underline {
-		width: 156rpx;
-		height: 38rpx;
+		width: 150rpx;
+		height: 36rpx;
+		margin: -10rpx 0 0 -12rpx;
 		background-image: url('/static/community/sign_background.svg');
 		background-size: 100% 100%;
 		background-repeat: no-repeat;
-		margin-top: 4rpx;
 	}
 
-	.mood-bars {
-		display: flex;
-		align-items: flex-end;
-		gap: 26rpx;
-	}
-
-	.mood-bar-item {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 6rpx;
-	}
-
-	.bar-track {
-		width: 18rpx;
-		height: 110rpx;
-		border-radius: 9rpx;
-		display: flex;
-		align-items: flex-end;
-		overflow: hidden;
-	}
-
-	.bar-fill {
-		width: 100%;
-		border-radius: 9rpx;
-	}
-
-	.bar-color-0 {
-		background: linear-gradient(180deg, #FFD1E3 0%, #FF6FA5 100%);
-	}
-
-	.bar-color-1 {
-		background: linear-gradient(180deg, #FFE0B8 0%, #FFA14E 100%);
-	}
-
-	.bar-color-2 {
-		background: linear-gradient(180deg, #C9DFFF 0%, #6FA0FF 100%);
-	}
-
-	.bar-color-3 {
-		background: linear-gradient(180deg, #C8F2EC 0%, #4FD1C0 100%);
-	}
-
-	.bar-color-4 {
-		background: linear-gradient(180deg, #E4D2FF 0%, #A67CF0 100%);
-	}
-
-	.bar-num {
-		font-size: 24rpx;
-		line-height: 1;
-		font-weight: 700;
-		color: #333;
-	}
-
-	.bar-label {
-		font-size: 20rpx;
-		line-height: 1;
-		color: #999;
-	}
-
-	.mood-divider {
-		height: 2rpx;
-		background: #F0F1F4;
-		margin: 24rpx 0 20rpx;
-	}
-
-	.mood-footer {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
+	/* 引导语：两行截断 */
 	.mood-tip {
-		font-size: 24rpx;
-		color: #666;
+		position: absolute;
+		left: 250rpx;
+		right: 60rpx;
+		top: 449rpx;
+		display: flex;
+		align-items: center;
+	}
+
+	.mood-tip-text {
 		flex: 1;
 		min-width: 0;
-		white-space: nowrap;
+		font-size: 20rpx;
+		line-height: 30rpx;
+		color: #fff;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
 		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 
 	.mood-arrow {
-		font-size: 32rpx;
+		font-size: 30rpx;
 		line-height: 1;
-		color: #bbb;
-		margin-left: 12rpx;
+		color: #fff;
+		margin-left: 10rpx;
 		flex-shrink: 0;
 	}
 
-	/* ------- 占卜功能宫格 ------- */
+	/* ------- 毛玻璃功能面板 + 占卜功能宫格 ------- */
+	.func-panel {
+		position: relative;
+		z-index: 2;
+		margin: 0 28rpx 27rpx;
+		padding: 30rpx 6rpx 8rpx;
+		border-radius: 36rpx;
+		background: rgba(255, 255, 255, 0.82);
+		-webkit-backdrop-filter: blur(20rpx);
+		backdrop-filter: blur(20rpx);
+	}
+
 	.func-grid {
 		display: flex;
 		flex-wrap: wrap;
-		padding: 30rpx 6rpx 6rpx;
 	}
 
 	.grid-item {
@@ -1099,23 +1322,35 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		margin-bottom: 30rpx;
+		margin-bottom: 28rpx;
 	}
 
 	.grid-icon {
-		width: 92rpx;
-		height: 92rpx;
-		border-radius: 30rpx;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		overflow: hidden;
+		width: 80rpx;
+		height: 80rpx;
+		background-size: contain;
+		background-position: center;
+		background-repeat: no-repeat;
+	}
+
+	/* 骨架屏占位 */
+	.grid-icon.skeleton {
+		border-radius: 50%;
+	}
+
+	/* 无图标时仅展示容器 */
+	.grid-icon.placeholder {
+		box-sizing: border-box;
+		border: 2rpx dashed rgba(17, 17, 17, 0.28);
+		border-radius: 50%;
 	}
 
 	.grid-label {
 		font-size: 24rpx;
-		color: #333;
-		margin-top: 12rpx;
+		line-height: 1;
+		font-weight: 500;
+		color: #111;
+		margin-top: 14rpx;
 	}
 
 	/* ------- Banner 轮播(后台配置) ------- */
@@ -1220,21 +1455,101 @@
 	}
 
 	/* ------- Tab 与信息流 ------- */
+	/* ------- 下半部分白色面板：tabs与信息流都在其上 ------- */
+	.sheet {
+		position: relative;
+		z-index: 1;
+		margin-top: 20rpx;
+		padding-top: 56rpx;
+		/* 吸顶后的滚动余量由 .feed-region 按内容实测高度提供 */
+	}
+
+	/* 面板主体色层由 .card-list 白色容器背景承担（吸顶后），此处不再另铺色层 */
+
+	/* 面板顶部形状（圆角+凹口+把手投影）独立成层，吸顶瞬间随 dockFade 淡出 */
+	.sheet-cap {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 898rpx;
+		z-index: -1;
+		pointer-events: none;
+		background-image: url('/static/community/social_background.svg');
+		background-repeat: no-repeat;
+		background-position: top center;
+		background-size: 100% auto;
+		transition: opacity 0.25s ease;
+	}
+
 	.tabs-row {
-		position: -webkit-sticky;
-		position: sticky;
-		z-index: 90;
-		/* 不透明背景：信息流从其下方滑过时被遮挡 */
-		background: #f5f6f8;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0 30rpx 20rpx;
+		/* 吸顶时内容随 --dock-fade 向内收 26rpx：白卡内缩 30rpx 后文字仍留有卡内边距，发布动态不漂出卡外 */
+		padding: 0 calc(30rpx + 26rpx * var(--dock-fade, 0)) 40rpx;
+		transition: padding 0.25s ease;
+		/* 吸顶：滚动越过阈值后停靠在固定页头下方，信息流从其下方继续滚动（top 由 headH 动态绑定）
+		   背景保持透明：行进阶段坐在面板白色本体上（无白带），吸顶卡背景由 ::before 淡入提供 */
+		position: sticky;
+		z-index: 90;
 	}
 
-	/* 吸顶后：背景切换为淡紫色，与固定页头连成一块连续的淡紫背景 */
-	.tabs-row.stuck {
-		background: #E9E5F6;
+	/* ------- 吸顶形态切换（对齐参考稿吸顶后合并形态） ------- */
+	/* 吸顶卡白底、凹口与把手通过 --dock-fade 切换；信息流圆角容器由 .feed-viewport 钉住呈现 */
+	/* 吸顶卡片下半段：内缩+底部圆角+投影，底边中央凹弧与参考稿 dock 栏一致
+	   top:-2rpx 向上越过吸顶线，与页头白卡重叠，消除拼缝露底 */
+	.tabs-row::before {
+		content: '';
+		position: absolute;
+		left: 30rpx;
+		right: 30rpx;
+		top: -2rpx;
+		bottom: 0;
+		z-index: -1;
+		background: #fff;
+		border-radius: 0 0 56rpx 56rpx;
+		box-shadow: 0 10rpx 26rpx rgba(17, 17, 17, 0.08);
+		opacity: var(--dock-fade, 0);
+		transition: opacity 0.25s ease;
+		/* 底边中央上凹弧形凹陷（宽约224rpx、深约23rpx，参考稿 dock 栏 lowerDepth=22），灰底与信息流从凹陷处透出 */
+		-webkit-mask-image: radial-gradient(ellipse 112rpx 23rpx at 50% 100%, transparent 98%, #000 100%);
+		mask-image: radial-gradient(ellipse 112rpx 23rpx at 50% 100%, transparent 98%, #000 100%);
+	}
+
+	/* 吸顶后保留黑色把手：悬浮于凹口内（参考稿把手 52x11.2，位于凹口底部上方 2px） */
+	.tabs-row::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: 2rpx;
+		width: 54rpx;
+		height: 11rpx;
+		border-radius: 5.5rpx;
+		background: #060505;
+		transform: translateX(-50%);
+		opacity: var(--dock-fade, 0);
+		transition: opacity 0.25s ease;
+	}
+
+	/* 吸顶卡片上半段：胶囊白底融入卡片，与 tabs 下半段拼成完整卡片；z-index:-1 沉到内容之下 */
+	.head-fixed::after {
+		content: '';
+		position: absolute;
+		left: 30rpx;
+		right: 30rpx;
+		top: calc(var(--status-bar-height, 0px) + 20rpx);
+		bottom: 0;
+		z-index: -1;
+		background: #fff;
+		border-radius: 56rpx 56rpx 0 0;
+		/* 页头白卡仅在吸顶完成时淡入：半吸顶阶段只有随面板上行的 tabs 卡，避免上下两截白卡的割裂感 */
+		opacity: 0;
+		transition: opacity 0.25s ease;
+	}
+
+	.page.stuck .head-fixed::after {
+		opacity: 1;
 	}
 
 	.tabs {
@@ -1242,51 +1557,62 @@
 		gap: 40rpx;
 	}
 
+	/* 发布动态：白底黑字（设计稿为文字按钮，无胶囊底） */
 	.publish-entry {
 		display: flex;
 		align-items: center;
 		gap: 8rpx;
-		padding: 14rpx 30rpx;
-		border-radius: 999rpx;
-		background: #333;
+		padding: 10rpx 0;
 	}
 
 	.publish-plus {
-		font-size: 30rpx;
-		line-height: 30rpx;
+		font-size: 32rpx;
+		line-height: 32rpx;
 		font-weight: 800;
-		color: #FFDB20;
+		color: #111;
 	}
 
 	.publish-text {
-		font-size: 26rpx;
-		line-height: 26rpx;
+		font-size: 28rpx;
+		line-height: 28rpx;
 		font-weight: 700;
-		color: #fff;
+		color: #111;
 	}
 
 	.tab-item {
-		font-size: 32rpx;
-		color: #999;
+		font-size: 30rpx;
+		font-weight: 400;
+		color: rgba(0, 0, 0, 0.45);
 		position: relative;
 		padding-bottom: 10rpx;
+		/* 文字颜色与字号随选中态平滑过渡 */
+		transition: color 0.25s ease, font-size 0.25s ease;
 	}
 
-	.tab-item.active {
-		color: #111;
-		font-weight: 700;
-	}
-
-	.tab-item.active::after {
+	/* 下划线：默认缩起，选中时从中间展开 */
+	.tab-item::after {
 		content: '';
 		position: absolute;
 		left: 50%;
 		bottom: 0;
-		transform: translateX(-50%);
 		width: 36rpx;
 		height: 6rpx;
 		border-radius: 3rpx;
-		background: #111;
+		background: #000;
+		opacity: 0;
+		transform: translateX(-50%) scaleX(0);
+		transition: opacity 0.25s ease, transform 0.25s ease;
+	}
+
+	.tab-item.active {
+		font-size: 34rpx;
+		font-weight: 400;
+		color: #000;
+	}
+
+	.tab-item.active::after {
+		opacity: 1;
+		transform: translateX(-50%) scaleX(1);
 	}
 
 	.feed-state {
@@ -1301,10 +1627,49 @@
 		color: #a0a0a0;
 	}
 
+	/* 信息流固定面板（参考稿 pinned 面板行为）：吸顶后容器用 sticky 钉在屏幕上
+	   （顶边 = 吸顶卡底边 + 44rpx 灰缝），只有内部 .feed-inner 内容随滚动位移，
+	   圆角顶边与白色容器恒定不动；白底与左右内缩随 --dock-fade 淡入 */
+	.feed-region {
+		position: relative;
+	}
+
+	.feed-viewport {
+		position: sticky;
+		z-index: 1;
+		overflow: hidden;
+		border-radius: 60rpx 60rpx 0 0;
+		margin: 0 calc(20rpx * var(--dock-fade, 0));
+		background-color: rgba(255, 255, 255, var(--dock-fade, 0));
+		transition: background-color 0.25s ease, margin 0.25s ease;
+	}
+
+	.feed-inner {
+		/* 底部 = 常规留白 40rpx + 底部悬浮 tabbar 让位 170rpx（H5 端页底留白由此承担） */
+		padding: 24rpx 0 calc(210rpx + env(safe-area-inset-bottom));
+		will-change: transform;
+	}
+
+	/* 信息流列表：两列瀑布流；白色圆角容器与钉住行为由外层 .feed-viewport 承担 */
 	.card-list {
 		display: flex;
 		gap: 20rpx;
-		padding: 0 30rpx;
+		/* 吸顶后面板左右各内缩 20rpx，此处同步减去 20rpx：帖子内容宽度与未吸顶时完全一致不缩小 */
+		padding: 0 calc(30rpx - 20rpx * var(--dock-fade, 0));
+		/* 切换tab时列表淡入上移，重新挂载(:key)后重放动画 */
+		animation: feed-fade-in 0.3s ease;
+	}
+
+	@keyframes feed-fade-in {
+		from {
+			opacity: 0;
+			transform: translateY(16rpx);
+		}
+
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
 	}
 
 	.card-col {

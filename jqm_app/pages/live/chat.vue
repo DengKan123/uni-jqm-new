@@ -77,14 +77,14 @@
 
 <script>
 	import {
-		ensureZimLogin,
-		onZimMessage,
-		onZimStatus,
-		sendZimText,
-		queryZimHistory,
-		getZimUser,
-		ZIM_CONV
-	} from '@/common/zim.js'
+		ensureImLogin,
+		onImMessage,
+		onImStatus,
+		sendImText,
+		queryImHistory,
+		getImUser,
+		IM_CONV
+	} from '@/common/im/index.js'
 
 	const SEED_MESSAGES = [{
 			id: 'seed_1',
@@ -170,20 +170,20 @@
 				}, 1000)
 			},
 			bindZim() {
-				this.me = getZimUser()
-				this.offStatus = onZimStatus(state => {
+				this.me = getImUser()
+				this.offStatus = onImStatus(state => {
 					this.connection = state
 					if (state === 'connected' && !this.historyLoaded && !this.historyLoading) {
 						this.loadHistory()
 					}
 				})
-				this.offMessage = onZimMessage(msg => {
-					if (msg.conversationType !== ZIM_CONV.PEER) return
+				this.offMessage = onImMessage(msg => {
+					if (msg.conversationType !== IM_CONV.PEER) return
 					if (msg.conversationID !== this.convID) return
 					if (msg.direction === 1) return
 					this.appendServerMessage(msg)
 				})
-				ensureZimLogin().then(() => {
+				ensureImLogin().then(() => {
 					this.connection = 'connected'
 					this.loadHistory()
 				}).catch(() => {
@@ -194,7 +194,7 @@
 			loadHistory() {
 				if (this.historyLoading) return
 				this.historyLoading = true
-				queryZimHistory(this.convID, ZIM_CONV.PEER, 30).then(list => {
+				queryImHistory(this.convID, IM_CONV.PEER, 30).then(list => {
 					const mapped = list.map(this.normalizeMessage).filter(Boolean)
 					this.messages = mapped
 					this.historyLoaded = true
@@ -250,7 +250,7 @@
 					return
 				}
 				this.sending = true
-				sendZimText(text, this.convID, ZIM_CONV.PEER).then(() => {
+				sendImText(text, this.convID, IM_CONV.PEER).then(() => {
 					local.pending = false
 				}).catch(err => {
 					local.failed = true
@@ -264,16 +264,8 @@
 				})
 			},
 			goBack() {
-				const pages = getCurrentPages()
-				if (pages && pages.length > 1) {
-					uni.navigateBack({
-						delta: 1
-					})
-				} else {
-					uni.reLaunch({
-						url: '/pages/live/live'
-					})
-				}
+				// navigateTo 已覆写为 redirectTo（页面栈长度为 1），统一走 navigateBack 兜底回跳转来源页
+				uni.navigateBack()
 			},
 			endChat() {
 				uni.showModal({

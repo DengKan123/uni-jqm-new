@@ -3,6 +3,25 @@
 		<!-- 固定顶部导航 -->
 		<page-nav title="订单" fallback="/pages/mall/mall" />
 
+		<!-- 搜索 + 筛选 -->
+		<view class="search-row">
+			<view class="search-pill">
+				<image class="search-ico" :src="toSrc(SVG_SEARCH)" mode="aspectFit" />
+				<input class="search-ipt" v-model="keyword" placeholder="搜索商品名称" placeholder-class="search-ph"
+					confirm-type="search" @confirm="onSearch" @input="onKeywordInput" />
+				<view v-if="keyword" class="clear-btn" @click="clearKeyword">
+					<image class="clear-ico" :src="toSrc(SVG_CLEAR)" mode="aspectFit" />
+				</view>
+			</view>
+			<view class="filter-btn" @click="openFilter">
+				<image class="filter-ico" :src="toSrc(SVG_FILTER)" mode="aspectFit" />
+				<text class="filter-txt">筛选</text>
+				<view class="filter-badge" v-if="filterCount > 0">
+					<text class="filter-badge-txt">{{ filterCount }}</text>
+				</view>
+			</view>
+		</view>
+
 		<!-- 加载态 -->
 		<view v-if="loading" class="state">
 			<text class="state-text">加载中…</text>
@@ -54,7 +73,53 @@
 
 		<!-- 空态 -->
 		<view v-else class="state">
-			<text class="state-text">暂无订单</text>
+			<text class="state-text">{{ hasFilter ? '未找到相关订单' : '暂无订单' }}</text>
+		</view>
+
+		<!-- 筛选抽屉 -->
+		<view class="filter-mask" v-if="filterVisible" @click="closeFilter"></view>
+		<view class="filter-sheet" v-if="filterVisible">
+			<view class="sheet-head">
+				<text class="sheet-title">筛选订单</text>
+				<view class="sheet-close" @click="closeFilter">
+					<image class="sheet-close-ico" :src="toSrc(SVG_CLEAR)" mode="aspectFit" />
+				</view>
+			</view>
+			<view class="sheet-section">
+				<text class="section-label">分类</text>
+				<view class="chip-row">
+					<view class="chip" :class="{ active: draftCategory === opt.v }" v-for="opt in CATEGORIES"
+						:key="opt.t" @click="draftCategory = opt.v">
+						<text class="chip-txt">{{ opt.t }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="sheet-section">
+				<text class="section-label">下单时间</text>
+				<view class="chip-row">
+					<view class="chip" :class="{ active: draftDays === opt.v }" v-for="opt in TIME_RANGES"
+						:key="opt.t" @click="draftDays = opt.v">
+						<text class="chip-txt">{{ opt.t }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="sheet-section">
+				<text class="section-label">订单状态</text>
+				<view class="chip-row">
+					<view class="chip" :class="{ active: draftStatus === opt.key }" v-for="opt in STATUS_OPTIONS"
+						:key="opt.key" @click="draftStatus = opt.key">
+						<text class="chip-txt">{{ opt.text }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="sheet-footer">
+				<view class="reset-btn" @click="resetFilter">
+					<text class="reset-txt">重置</text>
+				</view>
+				<view class="confirm-btn" @click="applyFilter">
+					<text class="confirm-txt">确认筛选</text>
+				</view>
+			</view>
 		</view>
 
 		<!-- 冒泡弹窗外点击遮罩：关闭弹窗 -->
@@ -70,12 +135,86 @@
 	} from '@/api/mall.js'
 	import {
 		resolveOrderStrategy,
-		ACTION_TEXT
+		ACTION_TEXT,
+		goRebuyTarget
 	} from '@/utils/order-display.js'
 	import {
 		useUserStore
 	} from '@/store/user.js'
 	import pageNav from '@/pages/component/page-nav.vue'
+
+	const toSrc = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+
+	const SVG_SEARCH =
+		"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='#9a9aa0' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>"
+
+	const SVG_CLEAR =
+		"<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#888888' stroke-width='2.4' stroke-linecap='round'><path d='M6 6l12 12'/><path d='M18 6L6 18'/></svg>"
+
+	const SVG_FILTER =
+		"<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='#111111' stroke-width='2' stroke-linecap='round'><line x1='4' y1='7' x2='20' y2='7'/><line x1='4' y1='17' x2='20' y2='17'/><circle cx='15' cy='7' r='2.6' fill='#111111' stroke='none'/><circle cx='9' cy='17' r='2.6' fill='#111111' stroke='none'/></svg>"
+
+	/** 分类筛选项(goodsCategory: 1手表 2流量 3盲盒) */
+	const CATEGORIES = [{
+		v: '',
+		t: '全部'
+	}, {
+		v: 1,
+		t: '手表'
+	}, {
+		v: 2,
+		t: '流量'
+	}, {
+		v: 3,
+		t: '盲盒'
+	}]
+
+	/** 下单时间筛选项(最近N天) */
+	const TIME_RANGES = [{
+		v: '',
+		t: '全部'
+	}, {
+		v: 7,
+		t: '近7天'
+	}, {
+		v: 30,
+		t: '近1个月'
+	}, {
+		v: 90,
+		t: '近3个月'
+	}]
+
+	/**
+	 * 订单状态筛选项(映射后端payState；待确认收货/充值成功/已开盒同为已履约，
+	 * 需附带隐含分类区分：待确认收货→手表、充值成功→流量、已开盒→盲盒)
+	 */
+	const STATUS_OPTIONS = [{
+		key: 'all',
+		text: '全部'
+	}, {
+		key: 'waitDeliver',
+		text: '待发货',
+		payState: 2
+	}, {
+		key: 'waitReceive',
+		text: '待确认收货',
+		payState: 3,
+		category: 1
+	}, {
+		key: 'done',
+		text: '交易完成',
+		payState: 3
+	}, {
+		key: 'recharged',
+		text: '充值成功',
+		payState: 3,
+		category: 2
+	}, {
+		key: 'opened',
+		text: '已开盒',
+		payState: 3,
+		category: 3
+	}]
 
 	export default {
 		components: {
@@ -83,15 +222,44 @@
 		},
 		data() {
 			return {
+				SVG_SEARCH,
+				SVG_CLEAR,
+				SVG_FILTER,
+				CATEGORIES,
+				TIME_RANGES,
+				STATUS_OPTIONS,
 				orders: [],
 				loading: true,
-				popoverOrderId: null
+				popoverOrderId: null,
+				// 搜索与筛选
+				keyword: '',
+				filterVisible: false,
+				category: '',
+				days: '',
+				status: 'all',
+				draftCategory: '',
+				draftDays: '',
+				draftStatus: 'all'
+			}
+		},
+		computed: {
+			hasFilter() {
+				return this.filterCount > 0 || !!(this.keyword && this.keyword.trim())
+			},
+			// 已生效筛选项数量(分类/时间/状态，关键词不计入)
+			filterCount() {
+				let count = 0
+				if (this.category !== '') count++
+				if (this.days !== '') count++
+				if (this.status !== 'all') count++
+				return count
 			}
 		},
 		onShow() {
 			this.fetchOrders()
 		},
 		methods: {
+			toSrc,
 			fmtPrice(value) {
 				const num = parseFloat(value)
 				if (isNaN(num)) return '0'
@@ -120,13 +288,64 @@
 					return
 				}
 				this.loading = true
-				getMyOrders(1, 20).then(res => {
+				getMyOrders(1, 20, this.buildParams()).then(res => {
 					this.orders = (res && res.records) || []
 				}).catch(() => {
 					this.orders = []
 				}).then(() => {
 					this.loading = false
 				})
+			},
+			// 组装搜索/筛选请求参数(仅传已选中的条件)
+			buildParams() {
+				const params = {}
+				const kw = (this.keyword || '').trim()
+				if (kw) params.keyword = kw
+				if (this.category !== '') params.goodsCategory = this.category
+				const opt = STATUS_OPTIONS.find(o => o.key === this.status)
+				if (opt && opt.payState) {
+					params.payState = opt.payState
+					// 状态隐含分类仅在未选择分类时生效
+					if (this.category === '' && opt.category) params.goodsCategory = opt.category
+				}
+				if (this.days !== '') params.days = this.days
+				return params
+			},
+			onKeywordInput() {
+				// 输入防抖后自动搜索
+				if (this._searchTimer) clearTimeout(this._searchTimer)
+				this._searchTimer = setTimeout(() => {
+					this.fetchOrders()
+				}, 500)
+			},
+			onSearch() {
+				if (this._searchTimer) clearTimeout(this._searchTimer)
+				this.fetchOrders()
+			},
+			clearKeyword() {
+				this.keyword = ''
+				this.onSearch()
+			},
+			openFilter() {
+				this.draftCategory = this.category
+				this.draftDays = this.days
+				this.draftStatus = this.status
+				this.filterVisible = true
+			},
+			closeFilter() {
+				this.filterVisible = false
+			},
+			resetFilter() {
+				this.draftCategory = ''
+				this.draftDays = ''
+				this.draftStatus = 'all'
+			},
+			applyFilter() {
+				this.category = this.draftCategory
+				this.days = this.draftDays
+				this.status = this.draftStatus
+				this.filterVisible = false
+				this.fetchOrders()
 			},
 			togglePopover(orderId) {
 				this.popoverOrderId = this.popoverOrderId === orderId ? null : orderId
@@ -160,6 +379,11 @@
 				})
 			},
 			onAction(key, order) {
+				// 再次购买：流量订单打开商城流量Tab，其余打开商品详情
+				if (key === 'rebuy' && order) {
+					goRebuyTarget(order)
+					return
+				}
 				// 申请售后：携带订单数据进入售后申请页
 				if (key === 'aftersale' && order) {
 					uni.navigateTo({
@@ -198,6 +422,258 @@
 		min-height: 100vh;
 		background-color: #f5f6f8;
 		box-sizing: border-box;
+	}
+
+	/* 搜索 + 筛选 */
+	/* 吸顶：位置在固定导航(状态栏+96rpx)之下 */
+	.search-row {
+		position: sticky;
+		top: calc(var(--status-bar-height, 0px) + 96rpx);
+		z-index: 29;
+		background: #f5f6f8;
+		display: flex;
+		align-items: center;
+		gap: 16rpx;
+		padding: 20rpx 30rpx 28rpx;
+	}
+
+	.search-pill {
+		flex: 1;
+		min-width: 0;
+		height: 72rpx;
+		background: #fff;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		padding: 0 28rpx;
+		gap: 14rpx;
+	}
+
+	.search-ico {
+		flex-shrink: 0;
+		width: 32rpx;
+		height: 32rpx;
+	}
+
+	.search-ipt {
+		flex: 1;
+		min-width: 0;
+		height: 100%;
+		font-size: 26rpx;
+		color: #111;
+	}
+
+	.search-ph {
+		color: #b0b0b5;
+		font-size: 26rpx;
+	}
+
+	.clear-btn {
+		flex-shrink: 0;
+		width: 40rpx;
+		height: 40rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.clear-ico {
+		width: 28rpx;
+		height: 28rpx;
+	}
+
+	.filter-btn {
+		flex-shrink: 0;
+		height: 72rpx;
+		background: #fff;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		padding: 0 30rpx;
+		gap: 10rpx;
+		position: relative;
+	}
+
+	/* 筛选角标(已选条件数) */
+	.filter-badge {
+		position: absolute;
+		top: -18rpx;
+		right: -14rpx;
+		min-width: 44rpx;
+		height: 44rpx;
+		box-sizing: border-box;
+		padding: 0 10rpx;
+		background: #111;
+		border: 3rpx solid #f5f6f8;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.filter-badge-txt {
+		font-size: 26rpx;
+		color: #fff;
+		line-height: 1;
+	}
+
+	.filter-ico {
+		width: 30rpx;
+		height: 30rpx;
+	}
+
+	.filter-txt {
+		font-size: 26rpx;
+		color: #111;
+	}
+
+	/* 筛选抽屉 */
+	.filter-mask {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 95;
+		background: rgba(0, 0, 0, 0.4);
+		animation: maskIn 0.25s ease both;
+	}
+
+	.filter-sheet {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 96;
+		background: #fff;
+		border-radius: 32rpx 32rpx 0 0;
+		padding: 36rpx 30rpx calc(30rpx + env(safe-area-inset-bottom));
+		animation: sheetUp 0.25s ease both;
+	}
+
+	@keyframes maskIn {
+		from {
+			opacity: 0;
+		}
+
+		to {
+			opacity: 1;
+		}
+	}
+
+	@keyframes sheetUp {
+		from {
+			transform: translateY(100%);
+		}
+
+		to {
+			transform: translateY(0);
+		}
+	}
+
+	.sheet-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.sheet-title {
+		font-size: 34rpx;
+		font-weight: 700;
+		color: #111;
+	}
+
+	.sheet-close {
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: 50%;
+		background: #f2f2f4;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.sheet-close-ico {
+		width: 28rpx;
+		height: 28rpx;
+	}
+
+	.sheet-section {
+		margin-top: 36rpx;
+	}
+
+	.section-label {
+		font-size: 28rpx;
+		font-weight: 600;
+		color: #111;
+	}
+
+	.chip-row {
+		margin-top: 20rpx;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 20rpx;
+	}
+
+	.chip {
+		height: 72rpx;
+		padding: 0 44rpx;
+		background: #f2f2f4;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.chip-txt {
+		font-size: 26rpx;
+		color: #55555c;
+	}
+
+	.chip.active {
+		background: #111;
+	}
+
+	.chip.active .chip-txt {
+		color: #f7c948;
+		font-weight: 600;
+	}
+
+	.sheet-footer {
+		margin-top: 44rpx;
+		display: flex;
+		gap: 24rpx;
+	}
+
+	.reset-btn {
+		flex: 1;
+		height: 88rpx;
+		background: #f2f2f4;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.reset-txt {
+		font-size: 30rpx;
+		color: #111;
+	}
+
+	.confirm-btn {
+		flex: 1;
+		height: 88rpx;
+		background: #111;
+		border-radius: 999rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.confirm-txt {
+		font-size: 30rpx;
+		color: #f7c948;
+		font-weight: 600;
 	}
 
 	/* 订单列表 */

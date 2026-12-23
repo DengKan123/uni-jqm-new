@@ -61,7 +61,10 @@ uni.redirectTo = function(options = {}) {
 		app.globalData.lastNavFromUrl = currentPageUrl() || null
 	}
 	const task = rawRedirectTo(options)
-	if (task && typeof task.catch === 'function') task.catch(() => {})
+	if (task && typeof task.catch === 'function') {
+		// 跳转失败不能静默吞掉（表现为点击无反应难排查），至少在控制台留下原因
+		task.catch(err => console.error('页面跳转失败:', options.url, err))
+	}
 	return task
 }
 
@@ -76,7 +79,9 @@ uni.reLaunch = function(options = {}) {
 		app.globalData.lastNavFromUrl = null
 	}
 	const task = rawReLaunch(options)
-	if (task && typeof task.catch === 'function') task.catch(() => {})
+	if (task && typeof task.catch === 'function') {
+		task.catch(err => console.error('页面跳转失败:', options.url, err))
+	}
 	return task
 }
 

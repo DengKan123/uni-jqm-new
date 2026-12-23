@@ -134,6 +134,55 @@ const messageHandlers = new Set()
 const statusHandlers = new Set()
 const userStatusHandlers = new Set()
 
+/* ---------------- 连接可靠性保障 ---------------- */
+
+/** 单次登录最大尝试次数(含首次)：网络闪断/被踢后自动重建会话 */
+const LOGIN_MAX_ATTEMPTS = 3
+/** 断线自动重连基础退避(毫秒)，按 2^n 指数增长 */
+const RECONNECT_BASE_DELAY_MS = 2000
+/** 断线自动重连最大间隔(毫秒) */
+const RECONNECT_MAX_DELAY_MS = 30000
+let reconnectTimer = null
+let reconnectAttempts = 0
+// 手动登出标记：logoutZim 置 true，主动登录时置 false，防止登出后仍被自动重连拉起
+let manualLogout = true
+
+function clearReconnectTimer() {
+	if (reconnectTimer) {
+		clearTimeout(reconnectTimer)
+		reconnectTimer = null
+	}
+}
+
+/**
+ * 断线自动重连调度：非手动登出且身份仍在时，按指数退避触发重新登录。
+ * ensureZimLogin 幂等，已连接时直接返回，重复调度无副作用。
+ */
+function scheduleReconnect(immediate) {
+	if (manualLogout || !me || status === 'connected') return
+	if (reconnectTimer) return
+	const delay = immediate ? 0 : Math.min(
+		RECONNECT_BASE_DELAY_MS * Math.pow(2, reconnectAttempts),
+		RECONNECT_MAX_DELAY_MS
+	)
+	reconnectAttempts++
+	reconnectTimer = setTimeout(() => {
+		reconnectTimer = null
+		if (manualLogout || !me) return
+		ensureZimLogin().catch(() => {})
+	}, delay)
+}
+
+// APP 回前台时连接常已被系统断开：立即重连(重置退避次数)
+if (typeof uni.onAppShow === 'function') {
+	uni.onAppShow(() => {
+		if (manualLogout || !me || status === 'connected') return
+		reconnectAttempts = 0
+		clearReconnectTimer()
+		ensureZimLogin().catch(() => {})
+	})
+}
+
 function setStatus(next) {
 	if (status === next) return
 	status = next
@@ -244,10 +293,22 @@ function bindEvents(instance) {
 	adapter.bindEvents(instance, {
 		onState(data) {
 			const state = data && data.state
-			if (state === 2) setStatus('connected')
-			else if (state === 1) setStatus('connecting')
-			else if (state === 3) setStatus('reconnecting')
-			else setStatus('idle')
+			if (state === 2) {
+				// 连接恢复：重置重连退避计数
+				reconnectAttempts = 0
+				clearReconnectTimer()
+				setStatus('connected')
+			} else if (state === 1) {
+				setStatus('connecting')
+			} else if (state === 3) {
+				// SDK 内部重连中：挂兜底定时器，长时间未恢复则强制重新登录
+				setStatus('reconnecting')
+				scheduleReconnect(false)
+			} else {
+				// 断开/被踢：SDK 不会自行恢复的场景由自动重连接管
+				setStatus('idle')
+				scheduleReconnect(false)
+			}
 		},
 		onMessage(messageList, conversationID, conversationType) {
 			(messageList || []).forEach(raw => {
@@ -308,36 +369,60 @@ export function ensureZimLogin() {
 
 		const currentUser = getZimUser()
 		me = currentUser
+		manualLogout = false
 		setStatus('connecting')
 
-		let token = TOKEN_OVERRIDE
-		if (!token) {
-			const res = await getZimToken(currentUser.userID, currentUser.userName)
-			// 登录期间切换了账号：旧登录结果作废，避免旧身份覆盖新会话
-			if (version !== loginVersion) throw new Error('ZIM 登录身份已切换')
-			token = pickToken(res)
-		}
-		if (!token) throw new Error('未获取到 ZIM token')
-
-		let instance = zim
-		if (!instance) {
-			instance = currentAdapter.create(ZIM_APP_ID)
-			if (!instance) throw new Error('ZIM 初始化失败（检查 AppID）')
-			zim = instance
-			adapter = currentAdapter
-			bindEvents(instance)
-		}
-
-		await currentAdapter.login(instance, currentUser.userID, currentUser.userName, token, currentUser.userAvatarUrl)
-		if (version !== loginVersion) {
+		let lastErr = null
+		for (let attempt = 1; attempt <= LOGIN_MAX_ATTEMPTS; attempt++) {
 			try {
-				currentAdapter.destroy(instance)
-			} catch (e) {}
-			throw new Error('ZIM 登录身份已切换')
+				let token = TOKEN_OVERRIDE
+				if (!token) {
+					const res = await getZimToken(currentUser.userID, currentUser.userName)
+					// 登录期间切换了账号：旧登录结果作废，避免旧身份覆盖新会话
+					if (version !== loginVersion) throw new Error('ZIM 登录身份已切换')
+					token = pickToken(res)
+				}
+				if (!token) throw new Error('未获取到 ZIM token')
+
+				let instance = zim
+				if (!instance) {
+					instance = currentAdapter.create(ZIM_APP_ID)
+					if (!instance) throw new Error('ZIM 初始化失败（检查 AppID）')
+					zim = instance
+					adapter = currentAdapter
+					eventsBound = false
+					bindEvents(instance)
+				}
+
+				await currentAdapter.login(instance, currentUser.userID, currentUser.userName, token, currentUser.userAvatarUrl)
+				if (version !== loginVersion) {
+					try {
+						currentAdapter.destroy(instance)
+					} catch (e) {}
+					zim = null
+					throw new Error('ZIM 登录身份已切换')
+				}
+				adapter = currentAdapter
+				reconnectAttempts = 0
+				setStatus('connected')
+				return currentUser
+			} catch (e) {
+				lastErr = e
+				// 重试前销毁可能已处于异常状态的旧实例(挂机后连接被踢/断开)，下轮重建
+				if (zim && currentAdapter) {
+					try {
+						currentAdapter.destroy(zim)
+					} catch (e2) {}
+					zim = null
+					eventsBound = false
+				}
+				if (version !== loginVersion) throw lastErr
+				if (attempt < LOGIN_MAX_ATTEMPTS) {
+					await new Promise(resolve => setTimeout(resolve, 1000 * attempt))
+				}
+			}
 		}
-		adapter = currentAdapter
-		setStatus('connected')
-		return currentUser
+		throw lastErr
 	})()
 	loginTask = task
 	task.then(() => {
@@ -345,7 +430,11 @@ export function ensureZimLogin() {
 	}, err => {
 		console.warn('[zim] login failed, fallback to local mode:', err && err.message)
 		if (loginTask === task) loginTask = null
-		if (version === loginVersion) setStatus('local')
+		if (version === loginVersion) {
+			setStatus('local')
+			// 登录失败不放弃：进入自动重连退避，恢复后聊天页通过状态监听自动刷新
+			scheduleReconnect(false)
+		}
 	})
 	return task
 }
@@ -383,6 +472,10 @@ export function leaveZimRoom(roomID) {
 /** 退出登录 / 销毁实例 */
 export function logoutZim() {
 	loginVersion++
+	// 手动登出后停止一切自动重连
+	manualLogout = true
+	clearReconnectTimer()
+	reconnectAttempts = 0
 	if (zim && adapter) {
 		try {
 			adapter.destroy(zim)

@@ -46,11 +46,11 @@
 		onSubtitle
 	} from '@/common/subtitle.js'
 	import {
-		ensureZimLogin,
-		enterZimRoom,
-		leaveZimRoom,
-		onZimMessage
-	} from '@/common/zim.js'
+		ensureImLogin,
+		enterImRoom,
+		leaveImRoom,
+		onImMessage
+	} from '@/common/im/index.js'
 	import {
 		getZegoToken,
 		startDigitalHuman,
@@ -631,16 +631,16 @@
 				if (this.zimSubtitleBound) return
 				this.zimSubtitleBound = true
 				try {
-					this.zimOffMessage = onZimMessage(msg => {
+					this.zimOffMessage = onImMessage(msg => {
 						if (msg.direction === 1) return
 						// 只解析字幕报文，普通聊天文本不会命中
 						this.handleSubtitlePayload(msg.message)
 						if (msg.extendedData) this.handleSubtitlePayload(msg.extendedData)
 					})
-					await ensureZimLogin()
+					await ensureImLogin()
 					this.zimConnected = true
 					if (this.roomId) {
-						await enterZimRoom(this.roomId)
+						await enterImRoom(this.roomId)
 						this.zimRoomJoined = true
 					}
 					this.log('🎬 ZIM 字幕通道已连接 | room:', this.roomId)
@@ -656,7 +656,7 @@
 					this.zimOffMessage = null
 				}
 				if (this.zimRoomJoined) {
-					leaveZimRoom(this.roomId)
+					leaveImRoom(this.roomId)
 					this.zimRoomJoined = false
 				}
 				this.zimSubtitleBound = false

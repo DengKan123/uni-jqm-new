@@ -160,8 +160,8 @@
 		updateLiveSettings, acceptLiveSession, rejectLiveSession, skipLiveQueue, leaveLiveHost
 	} from '@/api/live.js'
 	import {
-		ensureZimLogin, enterZimRoom, leaveZimRoom, onZimMessage, sendZimText, getZimUser, ZIM_CONV
-	} from '@/common/zim.js'
+		ensureImLogin, enterImRoom, leaveImRoom, onImMessage, sendImText, getImUser, IM_CONV
+	} from '@/common/im/index.js'
 
 	export default {
 		data() {
@@ -223,7 +223,7 @@
 		onLoad(options = {}) {
 			this.hostId = String(options.id || '')
 			this.isHost = String(options.host || '') === '1'
-			this.me = getZimUser()
+			this.me = getImUser()
 			this.load()
 			this.timer = setInterval(() => this.load(true), 4000)
 		},
@@ -233,7 +233,7 @@
 				leaveLiveHost(this.hostId).catch(() => {})
 			}
 			if (this.offMessage) this.offMessage()
-			if (this.zimRoomId) leaveZimRoom(this.zimRoomId)
+			if (this.zimRoomId) leaveImRoom(this.zimRoomId)
 			this.stopAudio()
 			if (this.isHost && this.host.id) {
 				updateLiveSettings(this.host.id, {
@@ -354,8 +354,8 @@
 				}
 				if (roomId === this.zimRoomId) return
 				this.leaveZim()
-				this.offMessage = onZimMessage(msg => {
-					if (msg.conversationType !== ZIM_CONV.ROOM || msg.conversationID !== roomId) return
+				this.offMessage = onImMessage(msg => {
+					if (msg.conversationType !== IM_CONV.ROOM || msg.conversationID !== roomId) return
 					const text = typeof msg.message === 'string' ? msg.message : ''
 					if (!text) return
 					const mine = msg.senderUserID === (this.me && this.me.userID)
@@ -365,14 +365,14 @@
 						mine
 					})
 				})
-				ensureZimLogin().then(() => enterZimRoom(roomId)).then(() => {
+				ensureImLogin().then(() => enterImRoom(roomId)).then(() => {
 					this.zimRoomId = roomId
 					this.connection = 'connected'
 				}).catch(() => { this.connection = 'local' })
 			},
 			leaveZim() {
 				if (this.offMessage) { this.offMessage(); this.offMessage = null }
-				if (this.zimRoomId) { leaveZimRoom(this.zimRoomId); this.zimRoomId = '' }
+				if (this.zimRoomId) { leaveImRoom(this.zimRoomId); this.zimRoomId = '' }
 			},
 			async loadMessages() {
 				try {
@@ -472,7 +472,7 @@
 				if (this.connection !== 'connected' || !this.zimRoomId) { uni.showToast({ title: '聊天连接中', icon: 'none' }); return }
 				this.sayText = ''
 				this.messages.push({ id: 'local_' + Date.now(), text: '我：' + text, mine: true })
-				sendZimText(text, this.zimRoomId, ZIM_CONV.ROOM).catch(() => {
+				sendImText(text, this.zimRoomId, IM_CONV.ROOM).catch(() => {
 					uni.showToast({ title: '发送失败', icon: 'none' })
 				})
 			},
@@ -484,9 +484,8 @@
 			sendGift() { uni.showToast({ title: '礼物面板开发中', icon: 'none' }) },
 			goBack() {
 				if (this.isHost) { this.endLive(); return }
-				const pages = getCurrentPages()
-				if (pages && pages.length > 1) uni.navigateBack()
-				else uni.reLaunch({ url: '/pages/live/live' })
+				// navigateTo 已覆写为 redirectTo（页面栈长度为 1），统一走 navigateBack 兜底回跳转来源页
+				uni.navigateBack()
 			}
 		}
 	}

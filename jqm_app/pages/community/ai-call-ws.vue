@@ -27,20 +27,29 @@
 				:style="{ height: bar.height + '%', animationDelay: bar.delay + 's' }"></view>
 		</view>
 		<text class="state-text">{{ stateText }}</text>
-		<view v-if="transcript" class="transcript-box">
-			<text class="transcript-text">{{ transcript }}</text>
-		</view>
+
+		<!-- 实时字幕：AI 在左侧、用户语音转写在右侧（气泡），悬浮于通话下半区 -->
+		<scroll-view class="msg-list" scroll-y :scroll-top="scrollTop">
+			<view class="msg-inner">
+				<view v-for="(msg, index) in messages" :key="index"
+					class="msg-row" :class="msg.role === 'user' ? 'row-user' : 'row-ai'">
+					<view class="bubble" :class="msg.role === 'user' ? 'bubble-user' : 'bubble-ai'">
+						<text class="bubble-text">{{ msg.text }}</text>
+					</view>
+				</view>
+			</view>
+		</scroll-view>
 
 		<!-- 底部操作 -->
 		<view class="controls">
-			<view class="ctrl" hover-class="hover-dim" @click="toggleMute">
-				<view class="mic" :class="{ muted: muted }"></view>
+			<view class="ctrl" :class="{ off: muted }" hover-class="hover-dim" @click="toggleMute">
+				<image class="ctrl-icon" src="/static/icon/jingyin.svg" mode="aspectFit"></image>
 			</view>
 			<view class="hangup" hover-class="hangup-hover" @click="hangup">
-				<image class="hangup-icon" src="/static/icon/phone.png" mode="aspectFit"></image>
+				<image class="hangup-icon" src="/static/icon/guaduan.svg" mode="aspectFit"></image>
 			</view>
 			<view class="ctrl" :class="{ off: !speaker }" hover-class="hover-dim" @click="toggleSpeaker">
-				<image class="speaker-icon" src="/static/community/vector_5.png" mode="aspectFit"></image>
+				<image class="ctrl-icon" src="/static/icon/mianti.svg" mode="aspectFit"></image>
 			</view>
 		</view>
 
@@ -69,6 +78,13 @@
 	let socketTask = null
 	let ending = false
 	let wsOpened = false
+	// 当前通话页实例：事件只派发给最新一通电话，防止上一通的残留监听继续播放音频
+	let activeCall = null
+	// 全局模式 connectWs 的 resolve，由一次性注册的 uni.onSocketOpen 调用
+	let wsOpener = null
+	// uni 全局 WS 监听（onSocketOpen/Message/Error/Close）重复注册会叠加，
+	// 必须整个应用生命周期只注册一次，否则挂断重拨后同一段开场白会被播放 N 次
+	let globalWsBound = false
 
 	// H5：采集与播放上下文
 	let micStream = null
@@ -196,7 +212,9 @@
 				timer: null,
 				muted: false,
 				speaker: true,
-				transcript: '',
+				messages: [],
+				scrollTop: 0,
+				aiStreaming: false,
 				bars: [{
 						height: 30,
 						delay: 0
@@ -243,6 +261,11 @@
 			}
 		},
 		onLoad(options = {}) {
+			// 模块级状态跨页面实例保留，新通话开始前必须重置，否则上一通挂断后 ending 恒为 true，
+			// 会导致再次拨打卡在"正在接通"且挂断/返回按钮无响应
+			ending = false
+			wsOpened = false
+			socketTask = null
 			this.characterId = String(options.id || options.characterId || '')
 			if (!this.characterId) {
 				uni.showToast({
@@ -261,7 +284,8 @@
 				endAiCall({
 					id: this.characterId,
 					callId: this.callId,
-					duration: this.seconds
+					duration: this.seconds,
+					transcripts: this.callTranscripts()
 				}).catch(() => {})
 			}
 		},
@@ -316,49 +340,66 @@
 					}
 					const url = BASE_URL.replace(/^http/, 'ws') + '/ws/community/ai-call?token=' +
 						encodeURIComponent(token) + '&roleId=' + encodeURIComponent(this.characterId)
+					activeCall = this
+					wsOpener = resolve
 					// uni-app 不同版本 connectSocket 返回值不一致：有 SocketTask 方法时用任务 API，
-					// 否则回退全局 uni.onSocketOpen/Message/Error/Close（单例连接）
+					// 否则回退全局 uni.onSocketOpen/Message/Error/Close（单例连接）。
+					// 全局监听重复注册会叠加（多次拨打后回调成倍累积，AI 开场白重复播报 N 次），
+					// 因此全局监听只注册一次，事件统一派发给当前通话实例 activeCall。
 					const task = uni.connectSocket({
 						url
 					})
 					const hasTaskApi = task && typeof task.onOpen === 'function'
 					if (hasTaskApi) {
 						socketTask = task
+						wsOpener = null
 						socketTask.onOpen(() => {
 							wsOpened = true
 							resolve()
 						})
 						socketTask.onMessage(res => {
+							if (activeCall !== this) return
 							try {
 								this.handleEvent(JSON.parse(typeof res.data === 'string' ? res.data : ''))
 							} catch (e) {}
 						})
 						socketTask.onError(err => {
+							if (activeCall !== this) return
 							console.warn('[ai-call-ws] ws error', err && err.errMsg)
 							this.onWsClosed('连接出错，通话已结束')
 						})
 						socketTask.onClose(() => {
+							if (activeCall !== this) return
 							this.onWsClosed('')
 						})
 					} else {
 						socketTask = null
-						uni.onSocketOpen(() => {
-							wsOpened = true
-							resolve()
-						})
-						uni.onSocketMessage(res => {
-							if (ending) return
-							try {
-								this.handleEvent(JSON.parse(typeof res.data === 'string' ? res.data : ''))
-							} catch (e) {}
-						})
-						uni.onSocketError(err => {
-							console.warn('[ai-call-ws] ws error', err && err.errMsg)
-							this.onWsClosed('连接出错，通话已结束')
-						})
-						uni.onSocketClose(() => {
-							this.onWsClosed('')
-						})
+						if (!globalWsBound) {
+							globalWsBound = true
+							uni.onSocketOpen(() => {
+								wsOpened = true
+								if (wsOpener) {
+									const resolveOpen = wsOpener
+									wsOpener = null
+									resolveOpen()
+								}
+							})
+							uni.onSocketMessage(res => {
+								if (ending || !activeCall) return
+								try {
+									activeCall.handleEvent(JSON.parse(typeof res.data === 'string' ? res.data : ''))
+								} catch (e) {}
+							})
+							uni.onSocketError(err => {
+								if (!activeCall) return
+								console.warn('[ai-call-ws] ws error', err && err.errMsg)
+								activeCall.onWsClosed('连接出错，通话已结束')
+							})
+							uni.onSocketClose(() => {
+								if (!activeCall) return
+								activeCall.onWsClosed('')
+							})
+						}
 					}
 				})
 			},
@@ -370,13 +411,25 @@
 						this.state = 'connected'
 						break
 					case 'response.created':
-						this.transcript = ''
+						this.aiStreaming = false
 						break
 					case 'response.audio_transcript.delta':
-						this.transcript = (this.transcript + (event.delta || '')).slice(-120)
+						this.appendAiTranscript(event.delta || '')
 						break
 					case 'response.audio.delta':
 						if (event.delta && !this.muted) this.playAudioChunk(event.delta)
+						break
+					case 'conversation.item.input_audio_transcription.completed':
+						if (event.transcript) {
+							const text = this.stripAudioMarker(event.transcript)
+							if (text) {
+								this.messages.push({
+									role: 'user',
+									text
+								})
+								this.scrollToLatest()
+							}
+						}
 						break
 					case 'input_audio_buffer.speech_started':
 						// 用户开口打断：丢弃尚未播放的 AI 音频
@@ -391,6 +444,34 @@
 					default:
 						break
 				}
+			},
+			/** AI 转写增量：同一轮回复追加到最后一条 AI 气泡，新回复开启新气泡 */
+			appendAiTranscript(delta) {
+				// 语音通话不该出现文本对话的 #audio# 转语音标记，实时剔除
+				const text = this.stripAudioMarker(delta || '')
+				if (!text) return
+				const last = this.messages[this.messages.length - 1]
+				if (this.aiStreaming && last && last.role === 'ai') {
+					last.text += text
+				} else {
+					this.messages.push({
+						role: 'ai',
+						text
+					})
+					this.aiStreaming = true
+				}
+				this.scrollToLatest()
+			},
+			/** 自动滚动到底部展示最新字幕：流式转写高频触发时 scroll-into-view 会被忽略/打断，
+			   改用 scroll-top 在两个超大值间来回切换，每次变化都重新滚到内容最底部 */
+			scrollToLatest() {
+				this.$nextTick(() => {
+					this.scrollTop = this.scrollTop === 9999999 ? 9999998 : 9999999
+				})
+			},
+			/** 剔除文本对话的 #audio# 转语音标记（大小写不敏感） */
+			stripAudioMarker(text) {
+				return String(text || '').replace(/#audio#/gi, '').trim()
 			},
 			/* ---------------- 上行：麦克风采集 ---------------- */
 			startCapture() {
@@ -723,6 +804,8 @@
 				this.stopCapture()
 				this.stopPlayback()
 				wsOpened = false
+				if (activeCall === this) activeCall = null
+				wsOpener = null
 				if (socketTask) {
 					try {
 						socketTask.close({
@@ -743,8 +826,23 @@
 				endAiCall({
 					id: this.characterId,
 					callId: this.callId,
-					duration
+					duration,
+					transcripts: this.callTranscripts()
 				}).catch(() => {})
+			},
+			/** 通话字幕归档：过滤空文本后作为转写列表上报，由后端写入 IM 聊天记录 */
+			callTranscripts() {
+				return (this.messages || [])
+					.map(m => ({
+						role: m.role === 'user' ? 'user' : 'ai',
+						text: this.stripAudioMarker(m && m.text)
+					}))
+					.filter(m => m.text)
+					.map(m => ({
+						role: m.role,
+						text: m.text.slice(0, 500)
+					}))
+					.slice(-200)
 			},
 			async hangup() {
 				if (ending) return
@@ -884,7 +982,8 @@
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: 62%;
+		/* 声波与状态文案整体上移，下方留给实时字幕，避免气泡堆叠后遮住「通话中」 */
+		top: 56%;
 		z-index: 3;
 		display: flex;
 		align-items: center;
@@ -923,7 +1022,7 @@
 		position: absolute;
 		left: 0;
 		right: 0;
-		top: calc(62% + 130rpx);
+		top: calc(56% + 120rpx);
 		z-index: 3;
 		text-align: center;
 		font-size: 22rpx;
@@ -931,22 +1030,76 @@
 		color: rgba(255, 255, 255, 0.7);
 	}
 
-	/* ---------- 实时转写 ---------- */
-	.transcript-box {
+	/* ---------- 实时字幕（下半区悬浮，AI 左 / 用户右侧气泡） ---------- */
+	.msg-list {
 		position: absolute;
-		left: 48rpx;
-		right: 48rpx;
-		top: calc(62% + 180rpx);
+		left: 40rpx;
+		right: 40rpx;
+		/* uni-scroll-view 内置样式带 width:100%，与 left/right 同时生效时按 width 取整屏宽，
+		   会把容器向右撑出屏幕导致用户气泡被裁切，这里显式改回 auto 由 left/right 约束宽度 */
+		width: auto;
+		/* 顶部从状态文案「通话中」下方起算，字幕只在其下方区域内向上堆叠/滚动 */
+		top: calc(56% + 180rpx);
+		bottom: calc(250rpx + env(safe-area-inset-bottom));
 		z-index: 3;
-		display: flex;
-		justify-content: center;
+		box-sizing: border-box;
 	}
 
-	.transcript-text {
-		font-size: 24rpx;
+	.msg-inner {
+		width: 100%;
+		max-width: 100%;
+		min-height: 100%;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		padding: 8rpx 0;
+		box-sizing: border-box;
+		overflow: hidden;
+	}
+
+	.msg-row {
+		display: flex;
+		max-width: 100%;
+		margin-bottom: 16rpx;
+	}
+
+	.msg-row.row-user {
+		justify-content: flex-end;
+	}
+
+	.msg-row.row-ai {
+		justify-content: flex-start;
+	}
+
+	.bubble {
+		max-width: 78%;
+		min-width: 0;
+		padding: 16rpx 24rpx;
+		border-radius: 28rpx;
+		box-sizing: border-box;
+		overflow: hidden;
+	}
+
+	.bubble-user {
+		background: rgba(255, 255, 255, 0.22);
+		-webkit-backdrop-filter: blur(12rpx);
+		backdrop-filter: blur(12rpx);
+		border-bottom-right-radius: 8rpx;
+	}
+
+	.bubble-ai {
+		background: rgba(0, 0, 0, 0.38);
+		border: 1rpx solid rgba(255, 255, 255, 0.12);
+		border-bottom-left-radius: 8rpx;
+	}
+
+	.bubble-text {
+		font-size: 26rpx;
 		line-height: 1.5;
-		color: rgba(255, 255, 255, 0.55);
-		text-align: center;
+		color: rgba(255, 255, 255, 0.92);
+		word-break: break-all;
+		overflow-wrap: anywhere;
+		white-space: pre-line;
 	}
 
 	/* ---------- 操作 ---------- */
@@ -979,42 +1132,7 @@
 		background: rgba(255, 255, 255, 0.08);
 	}
 
-	.mic {
-		position: relative;
-		width: 24rpx;
-		height: 40rpx;
-		border-radius: 14rpx;
-		background: #ffffff;
-	}
-
-	.mic::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		bottom: -14rpx;
-		width: 36rpx;
-		height: 22rpx;
-		margin-left: -18rpx;
-		border: 4rpx solid #ffffff;
-		border-top: none;
-		border-radius: 0 0 20rpx 20rpx;
-		box-sizing: border-box;
-	}
-
-	.mic.muted::before {
-		content: '';
-		position: absolute;
-		left: -14rpx;
-		top: 50%;
-		width: 52rpx;
-		height: 4rpx;
-		margin-top: -2rpx;
-		border-radius: 2rpx;
-		background: #ff5a6e;
-		transform: rotate(-45deg);
-	}
-
-	.speaker-icon {
+	.ctrl-icon {
 		width: 42rpx;
 		height: 42rpx;
 	}

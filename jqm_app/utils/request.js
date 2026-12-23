@@ -81,6 +81,10 @@ export function request(options) {
 				}
 				if (res.statusCode === 200 && body.success) {
 					resolve(body.data)
+				} else if (res.statusCode === 423) {
+					// 未成年人保护模式：今日使用时长已达上限，全局事件弹出锁定遮罩(不弹toast)
+					uni.$emit('minor-mode-limit', body || {})
+					reject(body)
 				} else {
 					uni.showToast({
 						title: body.message || '请求失败，请稍后再试',

@@ -30,14 +30,14 @@
 
 		<!-- 底部操作 -->
 		<view class="controls">
-			<view class="ctrl" hover-class="hover-dim" @click="toggleMute">
-				<view class="mic" :class="{ muted: muted }"></view>
+			<view class="ctrl" :class="{ off: muted }" hover-class="hover-dim" @click="toggleMute">
+				<image class="ctrl-icon" src="/static/icon/jingyin.svg" mode="aspectFit"></image>
 			</view>
 			<view class="hangup" hover-class="hangup-hover" @click="hangup">
-				<image class="hangup-icon" src="/static/icon/phone.png" mode="aspectFit"></image>
+				<image class="hangup-icon" src="/static/icon/guaduan.svg" mode="aspectFit"></image>
 			</view>
 			<view class="ctrl" :class="{ off: !speaker }" hover-class="hover-dim" @click="toggleSpeaker">
-				<image class="speaker-icon" src="/static/community/vector_5.png" mode="aspectFit"></image>
+				<image class="ctrl-icon" src="/static/icon/mianti.svg" mode="aspectFit"></image>
 			</view>
 		</view>
 
@@ -59,8 +59,8 @@
 		formatDuration
 	} from '@/common/format.js'
 	import {
-		getZimUser
-	} from '@/common/zim.js'
+		getImUser
+	} from '@/common/im/index.js'
 	// #ifdef APP-PLUS
 	import ZegoExpressEngine from '@/uni_modules/zego-ZegoExpressUniApp-JS/components/zego-ZegoExpressUniApp-JS/lib/ZegoExpressEngine'
 	// #endif
@@ -182,7 +182,7 @@
 				try {
 					const res = await startAiCall({
 						id: this.characterId,
-						zimUserId: getZimUser().userID
+						zimUserId: getImUser().userID
 					})
 					this.callId = (res && res.callId) || ''
 					if (this.ending) {
@@ -687,42 +687,7 @@
 		background: rgba(255, 255, 255, 0.08);
 	}
 
-	.mic {
-		position: relative;
-		width: 24rpx;
-		height: 40rpx;
-		border-radius: 14rpx;
-		background: #ffffff;
-	}
-
-	.mic::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		bottom: -14rpx;
-		width: 36rpx;
-		height: 22rpx;
-		margin-left: -18rpx;
-		border: 4rpx solid #ffffff;
-		border-top: none;
-		border-radius: 0 0 20rpx 20rpx;
-		box-sizing: border-box;
-	}
-
-	.mic.muted::before {
-		content: '';
-		position: absolute;
-		left: -14rpx;
-		top: 50%;
-		width: 52rpx;
-		height: 4rpx;
-		margin-top: -2rpx;
-		border-radius: 2rpx;
-		background: #ff5a6e;
-		transform: rotate(-45deg);
-	}
-
-	.speaker-icon {
+	.ctrl-icon {
 		width: 42rpx;
 		height: 42rpx;
 	}

@@ -401,7 +401,8 @@ export function startAiCall(params = {}) {
 
 /**
  * 结束 AI 通话
- * POST /community/ai/:id/call/stop  { callId, duration }
+ * POST /community/ai/:id/call/stop  { callId, duration, transcripts }
+ * transcripts：通话对话转写 [{role:'user'|'ai', text}]，后端归档为 IM 聊天记录
  */
 export function endAiCall(params = {}) {
 	return call({
@@ -409,7 +410,8 @@ export function endAiCall(params = {}) {
 		method: 'POST',
 		data: {
 			callId: params.callId,
-			duration: params.duration
+			duration: params.duration,
+			transcripts: params.transcripts
 		}
 	}, () => mock.endAiCall(params))
 }
@@ -554,20 +556,6 @@ export function collectAiCharacter(params = {}) {
 		url: '/community/ai/' + params.id + '/collect',
 		method: 'POST',
 		data: { collected: params.collected }
-	})
-}
-/** AI角色创作：生成角色形象图片 */
-export function generateAiCharacterImage(params = {}) {
-	return request({
-		url: '/community/ai/characters/generate-image',
-		method: 'POST',
-		timeout: 180000,
-		data: {
-			appearance: params.appearance,
-			style: params.style,
-			gender: params.gender,
-			background: params.background
-		}
 	})
 }
 
@@ -773,6 +761,60 @@ export function interpretAstrology(params = {}) {
 		},
 		timeout: 120000
 	})
+}
+
+/**
+ * 删除星盘档案（逻辑删除）
+ * DELETE /community/astrology/archive/:id
+ */
+export function deleteAstroArchive(id) {
+	return request({
+		url: '/community/astrology/archive/' + id,
+		method: 'DELETE'
+	})
+}
+
+/* ---------------- 星盘档案（我绑定的人） ---------------- */
+
+/**
+ * 我的星盘档案列表
+ * POST /community/astrology/archive/list
+ * 返回 [{ id, avatar, name, relation, gender, birthDate, birthTime, birthCity, birthLat, birthLng, residenceCity, timezone, mbti, createDate }]
+ */
+export function listAstroArchives() {
+	return call({
+		url: '/community/astrology/archive/list',
+		method: 'POST',
+		data: {}
+	}, () => [])
+}
+
+/**
+ * 保存星盘档案（新增或编辑；编辑时带 id）
+ * POST /community/astrology/archive/save
+ */
+export function saveAstroArchive(params = {}) {
+	return call({
+		url: '/community/astrology/archive/save',
+		method: 'POST',
+		data: {
+			id: params.id || null,
+			avatar: params.avatar || '',
+			name: params.name || '',
+			relation: params.relation || '',
+			gender: params.gender || '',
+			birthDate: params.birthDate || '',
+			birthTime: params.birthTime || '',
+			birthCity: params.birthCity || '',
+			birthLat: params.birthLat === undefined || params.birthLat === null || params.birthLat === ''
+				? null : Number(params.birthLat),
+			birthLng: params.birthLng === undefined || params.birthLng === null || params.birthLng === ''
+				? null : Number(params.birthLng),
+			residenceCity: params.residenceCity || '',
+			timezone: params.timezone || '',
+			mbti: params.mbti || ''
+		}
+	}, () => params)
 }
 
 /** 先进数据库查今天的基础解读；不调用模型，没有时返回 found=false：POST /community/astrology/basic-reading */

@@ -1,5 +1,6 @@
 <template>
-	<view class="wisdom-page" :class="{ 'hand-mode-on': isAppPlus && (handActive || handLoading) }"
+	<view class="wisdom-page" :class="{ 'hand-mode-on': handActive || handLoading }"
+		:style="{ '--hand-follow-ms': handFollowMs + 'ms' }"
 		:handrender="handRenderCmd" :change:handrender="handRender.onCmd">
 		<!-- 星云与星点背景 -->
 		<view class="cosmos" aria-hidden="true">
@@ -12,10 +13,9 @@
 		<!-- 自定义顶栏 -->
 		<view class="topbar">
 			<view class="topbar-side topbar-left">
-				<view v-if="stage !== 'home'" class="nav-back" hover-class="tap-dim" @click="goBack">
+				<view class="nav-back" hover-class="tap-dim" @click="goBack">
 					<view class="back-chevron"></view>
 				</view>
-				<view v-else class="brand-sigil"><text>☾</text></view>
 			</view>
 			<text class="topbar-title">{{ stageTitle }}</text>
 			<view class="topbar-side topbar-right">
@@ -233,8 +233,9 @@
 					<view class="hand-dot"></view>
 					<text>{{ handBadge }}</text>
 				</view>
-				<view v-if="handActive && handCursorVisible" class="hand-cursor"
-					:style="{ left: handCursorX + 'px', top: handCursorY + 'px' }">
+				<view v-if="handActive" class="hand-cursor"
+					:class="{ 'is-visible': handCursorVisible }"
+					:style="handCursorStyle">
 					<view class="hand-cursor-ring"></view>
 					<text class="hand-cursor-label">{{ handCursorPinching ? '捏合' : '指向' }}</text>
 				</view>
@@ -259,9 +260,10 @@
 		<scroll-view v-else-if="stage === 'reading' && currentReading" scroll-y class="stage-scroll reading-scroll">
 			<view class="reading-intro">
 				<text class="eyebrow">YOUR READING</text>
-				<text class="reading-title">{{ currentReading.interpretation ? currentReading.interpretation.title : '正在读取牌面…' }}</text>
+				<text class="reading-title">{{ readingContent ? readingContent.title : '正在读取牌面…' }}</text>
 				<view class="reading-question"><text class="quote-mark">“</text><text>{{ currentReading.question }}</text><text class="quote-mark">”</text></view>
 				<text class="reading-meta">{{ currentReading.spreadName }} · {{ currentReading.createDate }}</text>
+				<text v-if="!currentReading.interpretation && readingContent" class="reading-tag">基础解读 · 传统牌义</text>
 			</view>
 
 			<scroll-view scroll-x class="reading-cards-strip" :show-scrollbar="false">
@@ -288,15 +290,15 @@
 				<text class="loading-sub">把牌义、位置与你的问题轻轻放在一起</text>
 			</view>
 
-			<template v-else-if="currentReading.interpretation">
+			<template v-else-if="readingContent">
 				<view class="reading-block summary-block">
 					<text class="block-label">整体讯息</text>
-					<text class="block-text">{{ currentReading.interpretation.summary }}</text>
+					<text class="block-text">{{ readingContent.summary }}</text>
 				</view>
 
 				<view class="reading-block">
 					<text class="block-label">逐牌解读</text>
-					<view v-for="(item, index) in currentReading.interpretation.cards" :key="index" class="card-reading">
+					<view v-for="(item, index) in readingContent.cards" :key="index" class="card-reading">
 						<view class="card-reading-head">
 							<text class="cr-index">{{ index + 1 }}</text>
 							<text class="cr-position">{{ item.position }}</text>
@@ -308,13 +310,15 @@
 
 				<view class="reading-block advice-block">
 					<text class="block-label">牌给你的建议</text>
-					<text class="advice-text">{{ currentReading.interpretation.advice }}</text>
+					<text class="advice-text">{{ readingContent.advice }}</text>
 				</view>
 
-				<text class="reading-disclaimer">内容由 AI 生成，仅供自我反思与娱乐参考，不替代医疗、法律、财务等专业意见。</text>
-				<view class="reading-actions">
-					<view class="btn-gold" hover-class="tap-dim" @click="startNewReading"><text>再抽一次</text></view>
-					<view class="btn-ghost" hover-class="tap-dim" @click="returnToWisdomHome"><text>回到智慧卡</text></view>
+				<text v-if="currentReading.interpretation" class="reading-disclaimer">内容由 AI 生成，仅供自我反思与娱乐参考，不替代医疗、法律、财务等专业意见。</text>
+				<view v-else class="ai-upgrade">
+					<text class="ai-upgrade-tip">以上是基于传统牌义的基础解读。让 AI 结合牌阵位置、正逆位与你的提问综合分析，会更贴合你的处境。</text>
+					<view class="btn-gold ai-upgrade-btn" hover-class="tap-dim" @click="retryInterpret">
+						<text>✦ AI 解读</text>
+					</view>
 				</view>
 			</template>
 
@@ -323,6 +327,10 @@
 				<text class="failed-title">牌面已经翻开，解读还没抵达</text>
 				<text class="failed-sub">{{ revealError || '请检查网络后再试一次' }}</text>
 				<view class="btn-gold" hover-class="tap-dim" @click="retryInterpret"><text>重新解读</text></view>
+			</view>
+			<view v-if="!interpreting && readingContent" class="reading-actions">
+				<view class="btn-gold" hover-class="tap-dim" @click="startNewReading"><text>再抽一次</text></view>
+				<view class="btn-ghost" hover-class="tap-dim" @click="returnToWisdomHome"><text>回到智慧卡</text></view>
 			</view>
 			<view class="reading-bottom-space"></view>
 		</scroll-view>
@@ -519,7 +527,8 @@
 	import {
 		getHandTrackingHint,
 		getHandTrackingSupport,
-		startHandTracking
+		startHandTracking,
+		hitRingCardAtPoint
 	} from '@/common/tarotHand.js'
 	// App 端由视图层 handRender（renderjs）复用同一套手势检测代码。
 
@@ -565,10 +574,6 @@
 	function normalizeDegree(value) {
 		const num = Number(value) || 0
 		return ((num % 360) + 360) % 360
-	}
-
-	function wait(ms) {
-		return new Promise(resolve => setTimeout(resolve, ms))
 	}
 
 	export default {
@@ -619,6 +624,8 @@
 				handCursorX: 0,
 				handCursorY: 0,
 				handCursorPinching: false,
+				// 指针/牌环补间时长，随手势检测的实际颗粒度（cadenceMs）自适应，由根节点 CSS 变量下发
+				handFollowMs: 90,
 				showHandTutorial: false
 			}
 		},
@@ -650,12 +657,18 @@
 			canReveal() {
 				return !!this.currentReading && this.selectedCount >= this.slotCount
 			},
+			// 当前展示的解读内容：优先 AI 解读，未解读时展示基础解读（传统牌义）
+			readingContent() {
+				const reading = this.currentReading
+				if (!reading) return null
+				return reading.interpretation || reading.basicInterpretation || null
+			},
 			drawHint() {
 				if (this.revealAll) return '牌面已揭晓'
 				if (this.selectedCount >= this.slotCount) return '已选齐，点击下方按钮揭示你的解读'
 				if (this.handActive) {
 					return this.selectedCount === 0
-						? '指向卡牌并捏合选择，张开手掌左右挥动可旋转牌环'
+						? '指向卡牌并捏合选择，张开手掌左右挥动可旋转牌环，快速挥手可大幅转动'
 						: '继续指向卡牌并捏合，选出下一张'
 				}
 				if (this.selectedCount === 0) return '滑动旋转牌环，凭直觉轻点一张牌'
@@ -687,6 +700,14 @@
 						zIndex: 30 + Math.round(depth * 100)
 					}
 				})
+			},
+			handCursorStyle() {
+				// App 端光标高频坐标由 renderjs 直接写 transform（视图层），逻辑层不输出定位样式，
+				// 避免 Vue 响应式回写覆盖 renderjs 的跟随结果；H5 端在本层直接绑定 transform3d。
+				if (this.isAppPlus) return {}
+				return {
+					transform: 'translate3d(' + this.handCursorX + 'px,' + this.handCursorY + 'px,0) translate(-50%,-50%)'
+				}
 			},
 			libraryList() {
 				const keyword = String(this.librarySearch || '').trim().toLowerCase()
@@ -769,12 +790,8 @@
 					return
 				}
 				if (this.stage === 'home') {
-					const pages = getCurrentPages()
-					if (pages.length > 1) {
-						uni.navigateBack()
-					} else {
-						uni.reLaunch({ url: '/pages/community/community' })
-					}
+					// navigateTo 已覆写为 redirectTo（页面栈长度为 1），统一走 navigateBack 兜底回跳转来源页
+					uni.navigateBack()
 					return
 				}
 				if (this.stage === 'draw') {
@@ -888,34 +905,22 @@
 				this.revealError = ''
 				this.stage = 'setup'
 			},
-			async revealReading() {
+			revealReading() {
 				if (!this.currentReading || !this.canReveal || this.interpreting) return
-				if (!this.revealAll) {
-					this.revealAll = true
-					this.stopHandMode()
-					this.stopRingInertia()
-					this.detachMouseDrag()
-					this.haptic()
-				}
-				this.interpreting = true
+				this.revealAll = true
 				this.revealError = ''
-				const startedAt = Date.now()
-				const readingId = this.currentReading.id
-				try {
-					const reading = await interpretWisdomReading({ id: readingId })
-					const minWait = Math.max(0, 1300 - (Date.now() - startedAt))
-					if (minWait) await wait(minWait)
-					if (this.stage !== 'draw' || !this.currentReading || this.currentReading.id !== readingId) return
-					this.currentReading = reading
-					this.interpreting = false
-					this.revealError = ''
-					this.readingOrigin = 'draw'
-					this.stage = 'reading'
-				} catch (err) {
-					this.interpreting = false
-					this.revealError = (err && err.message) || '解读失败，请重试'
-					uni.showToast({ title: this.revealError, icon: 'none' })
-				}
+				this.stopHandMode()
+				this.stopRingInertia()
+				this.detachMouseDrag()
+				this.haptic()
+				// 揭示后先展示基础解读（后端随抽牌结果返回的本地牌义，无需等待 AI）；
+				// 稍作停顿保留翻牌仪式感，用户点「AI 解读」后才调大模型
+				setTimeout(() => {
+					if (this.stage === 'draw' && this.currentReading) {
+						this.readingOrigin = 'draw'
+						this.stage = 'reading'
+					}
+				}, 800)
 			},
 			async retryInterpret() {
 				if (!this.currentReading || this.interpreting) return
@@ -1230,6 +1235,12 @@
 					if (this.ringHoverIndex !== -1) this.ringHoverIndex = -1
 					return
 				}
+				if (frame.cadenceMs) {
+					// 补间时长贴着检测间隔走（约 1.15 倍）：检测稀疏时用稍长补间盖住跳变，
+					// 检测细密时缩短补间减少拖后；按 10ms 取整，避免响应式样式频繁更新。
+					const follow = Math.max(50, Math.min(160, Math.round(frame.cadenceMs * 1.15 / 10) * 10))
+					if (follow !== this.handFollowMs) this.handFollowMs = follow
+				}
 				const width = frame.viewWidth || (typeof window !== 'undefined' ? window.innerWidth : 375)
 				const height = frame.viewHeight || (typeof window !== 'undefined' ? window.innerHeight : 667)
 				const x = Math.max(0, Math.min(width, frame.pointer.x * width))
@@ -1251,34 +1262,22 @@
 					const delta = Math.max(-32, Math.min(32, frame.rotateDelta))
 					this.ringRotation = normalizeDegree(this.ringRotation + delta)
 				}
+				if (frame.wave) {
+					// 挥手横扫：复用触摸惯性动画，一次大幅转动约 150°，比逐帧增量更痛快。
+					this.startRingInertia(frame.wave * 9)
+					this.haptic()
+				}
 				if (frame.pinching) this.handBadge = '捏合选择'
+				else if (frame.wave) this.handBadge = '挥手大滑'
 				else if (frame.rotateDelta && Math.abs(frame.rotateDelta) > 0.5) this.handBadge = '挥动旋转'
 				else if (hovered !== -1) this.handBadge = '指向悬停'
 				else this.handBadge = '伸出手掌'
 				if (frame.pinched && hovered !== -1) this.selectRingCard(hovered)
 			},
 			hitTestRingCard(x, y) {
-				if (typeof document === 'undefined') return -1
-				let stack = []
-				try {
-					if (document.elementsFromPoint) stack = document.elementsFromPoint(x, y) || []
-					else if (document.elementFromPoint) {
-						const one = document.elementFromPoint(x, y)
-						if (one) stack = [one]
-					}
-				} catch (e) {
-					return -1
-				}
-				for (let i = 0; i < stack.length; i += 1) {
-					let node = stack[i]
-					while (node && node !== document.body) {
-						if (node.dataset && node.dataset.ringIndex !== undefined) {
-							return Number(node.dataset.ringIndex)
-						}
-						node = node.parentElement
-					}
-				}
-				return -1
+				// 手势虚拟指针统一走几何最近邻 + 吸附，保证远处/被遮挡的后排牌也能摸到，
+				// 不再受 elementsFromPoint 层叠顺序与小尺寸命中区限制。
+				return hitRingCardAtPoint(x, y)
 			},
 
 			/* ---------------- 历史记录 ---------------- */
@@ -1311,7 +1310,7 @@
 					this.revealError = ''
 					this.readingOrigin = 'history'
 					this.stage = 'reading'
-					if (!reading.interpretation) this.retryInterpret()
+					// 未做过 AI 解读的历史记录：直接展示基础解读，由用户点击「AI 解读」按需触发
 				} catch (err) {
 					uni.showToast({ title: (err && err.message) || '记录加载失败', icon: 'none' })
 				} finally {
@@ -1378,7 +1377,7 @@
 
 <!-- renderjs 运行在视图层 WebView，能拿到真实 DOM / 摄像头；App-vue 逻辑层不能。 -->
 <script module="handRender" lang="renderjs">
-	import { startHandTracking } from '../../common/tarotHand.js'
+	import { startHandTracking, hitRingCardAtPoint } from '../../common/tarotHand.js'
 
 	export default {
 		data() {
@@ -1400,25 +1399,15 @@
 		methods: {
 			stopTracker() {
 				this.handRenderSeq = 0
+				this._handCursorEl = null
 				if (this.handTrackerLocal) {
 					try { this.handTrackerLocal.stop() } catch (e) {}
 					this.handTrackerLocal = null
 				}
 			},
 			hitTestRingCard(x, y) {
-				try {
-					const stack = document.elementsFromPoint ? (document.elementsFromPoint(x, y) || []) : []
-					for (let i = 0; i < stack.length; i += 1) {
-						let node = stack[i]
-						while (node && node !== document.body) {
-							if (node.dataset && node.dataset.ringIndex !== undefined) {
-								return Number(node.dataset.ringIndex)
-							}
-							node = node.parentElement
-						}
-					}
-				} catch (e) {}
-				return -1
+				// 与 H5 逻辑层共用同一套几何吸附命中（含后排小牌热区补偿），保证双端手感一致。
+				return hitRingCardAtPoint(x, y, { viewWidth: window.innerWidth })
 			},
 			onCmd(cmd, oldCmd, ownerInstance) {
 				if (!cmd || !cmd.action) return
@@ -1449,7 +1438,8 @@
 					}
 					const tracker = await startHandTracking({
 						hostId,
-						// 手机 GPU 检测单帧约 40-50ms；留出 90ms 间隔给渲染线程，避免连续长任务把页面卡死。
+						// 90ms 是基准间隔，模块会按实测推理耗时与设备核心/内存自动在约 50~130ms 间调整：
+						// 高端机更细密、低端机更省主线程；指针补间时长由 cadenceMs 同步给 CSS 变量。
 						detectIntervalMs: 90,
 						videoWidth: 320,
 						videoHeight: 240,
@@ -1457,11 +1447,18 @@
 							if (this.handRenderSeq !== seq) return
 							let hoverIndex = -1
 							if (frame && frame.visible && frame.pointer) {
-								hoverIndex = this.hitTestRingCard(frame.pointer.x * window.innerWidth, frame.pointer.y * window.innerHeight)
-								const cursor = document.querySelector('.hand-cursor')
+								const px = frame.pointer.x * window.innerWidth
+								const py = frame.pointer.y * window.innerHeight
+								hoverIndex = this.hitTestRingCard(px, py)
+								// 缓存光标节点；v-if 重建或节点脱离文档时重新查询。
+								if (!this._handCursorEl || !this._handCursorEl.parentNode) {
+									this._handCursorEl = document.querySelector('.hand-cursor')
+								}
+								const cursor = this._handCursorEl
 								if (cursor) {
-									cursor.style.left = (frame.pointer.x * window.innerWidth) + 'px'
-									cursor.style.top = (frame.pointer.y * window.innerHeight) + 'px'
+									// 只写 transform（合成层属性），配合 CSS transition 补间，
+									// 不再写 left/top 触发每帧 layout，检测长任务期间补间仍可由合成线程推进。
+									cursor.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0) translate(-50%,-50%)'
 								}
 							}
 							send('onAppHandFrame', {
@@ -1474,7 +1471,9 @@
 								pinched: !!(frame && frame.pinched),
 								pinching: !!(frame && frame.pinching),
 								rotateDelta: (frame && frame.rotateDelta) || 0,
+								wave: (frame && frame.wave) || 0,
 								hoverIndex,
+								cadenceMs: (frame && frame.cadenceMs) || 0,
 								viewWidth: window.innerWidth,
 								viewHeight: window.innerHeight
 							})
@@ -1580,19 +1579,20 @@
 		position: relative;
 		z-index: 5;
 		flex-shrink: 0;
+		box-sizing: border-box;
+		height: calc(var(--status-bar-height, 0px) + 88rpx);
+		padding: var(--status-bar-height, 0px) 28rpx 0;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: calc(var(--status-bar-height, 0px) + 20rpx) 28rpx 18rpx;
-		box-sizing: border-box;
 	}
 
 	.topbar-side {
 		position: absolute;
-		bottom: 14rpx;
+		top: var(--status-bar-height, 0px);
+		bottom: 0;
 		display: flex;
 		align-items: center;
-		height: 76rpx;
 	}
 
 	.topbar-left {
@@ -1630,20 +1630,6 @@
 		border-left: 3rpx solid #f0deb8;
 		border-bottom: 3rpx solid #f0deb8;
 		transform: rotate(45deg);
-	}
-
-	.brand-sigil {
-		width: 62rpx;
-		height: 62rpx;
-		border-radius: 50%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: #e1c388;
-		font-size: 36rpx;
-		border: 1rpx solid rgba(225, 189, 112, 0.35);
-		background: radial-gradient(circle, rgba(151, 108, 225, 0.22) 0%, rgba(22, 14, 48, 0.2) 72%);
-		box-shadow: 0 0 28rpx rgba(159, 113, 228, 0.2);
 	}
 
 	.mini-pill {
@@ -2624,8 +2610,8 @@
 		position: absolute;
 		left: 50%;
 		top: 54%;
-		width: 100rpx;
-		height: 172rpx;
+		width: 132rpx;
+		height: 224rpx;
 		transform-origin: center center;
 		will-change: transform, opacity;
 		transition: opacity 0.22s ease;
@@ -2704,6 +2690,8 @@
 
 	.hand-cursor {
 		position: fixed;
+		left: 0;
+		top: 0;
 		z-index: 700;
 		display: flex;
 		align-items: center;
@@ -2711,7 +2699,14 @@
 		width: 64rpx;
 		height: 64rpx;
 		transform: translate(-50%, -50%);
+		will-change: transform;
+		/* 会话内常驻节点，未拿到有效坐标前隐藏，避免在 (0,0) 闪现；位置由 transform 控制 */
+		opacity: 0;
 		pointer-events: none;
+	}
+
+	.hand-cursor.is-visible {
+		opacity: 1;
 	}
 
 	.hand-cursor-ring {
@@ -2756,13 +2751,15 @@
 		opacity: 0.42;
 	}
 
-	/* 识别降到约 11fps 后，用补间让圆环和指针仍保持顺滑观感。 */
+	/* 检测帧率有限（约 8~20fps）时，用合成层 transform 补间让圆环和指针保持顺滑；
+	   补间时长随实际检测颗粒度通过 --hand-follow-ms 自适应，避免固定时长在稀疏帧下露跳变、
+	   在细密帧下又徒增拖后感。只用 transform/opacity，不触发 layout。 */
 	.wisdom-page.hand-mode-on .ring-card {
-		transition: transform 100ms linear, opacity 0.22s ease;
+		transition: transform var(--hand-follow-ms, 100ms) linear, opacity 0.22s ease;
 	}
 
 	.wisdom-page.hand-mode-on .hand-cursor {
-		transition: left 100ms linear, top 100ms linear;
+		transition: opacity 0.2s ease, transform var(--hand-follow-ms, 90ms) linear;
 	}
 
 	.draw-footer {
@@ -2877,6 +2874,45 @@
 		font-size: 20rpx;
 		letter-spacing: 1rpx;
 		color: rgba(228, 208, 172, 0.36);
+	}
+
+	/* 基础解读标识 */
+	.reading-tag {
+		display: inline-block;
+		align-self: flex-start;
+		margin-top: 14rpx;
+		padding: 6rpx 18rpx;
+		border-radius: 999rpx;
+		font-size: 20rpx;
+		color: #d7b46f;
+		background: rgba(219, 183, 106, 0.12);
+		border: 1rpx solid rgba(219, 183, 106, 0.3);
+	}
+
+	/* AI 解读升级引导 */
+	.ai-upgrade {
+		margin-top: 26rpx;
+		padding: 28rpx;
+		border-radius: 24rpx;
+		background: rgba(219, 183, 106, 0.08);
+		border: 1rpx solid rgba(219, 183, 106, 0.22);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.ai-upgrade-tip {
+		font-size: 22rpx;
+		line-height: 1.7;
+		text-align: center;
+		color: rgba(228, 208, 172, 0.7);
+	}
+
+	.ai-upgrade-btn {
+		margin-top: 22rpx;
+		min-width: 280rpx;
+		display: flex;
+		justify-content: center;
 	}
 
 	.reading-cards-strip {

@@ -101,12 +101,12 @@
 <script>
 	import { backOrFallback } from '@/common/nav-back.js'
 	import {
-		ZIM_CONV,
-		onZimMessage,
-		ensureZimLoginAs,
-		queryZimHistory,
-		markZimRead
-	} from '@/common/zim.js'
+		IM_CONV,
+		onImMessage,
+		ensureImLoginAs,
+		queryImHistory,
+		markImRead
+	} from '@/common/im/index.js'
 	import { followUser } from '@/api/community.js'
 	import { useUserStore } from '@/store/user.js'
 
@@ -201,8 +201,8 @@
 				this.statusBarHeight = Number(info.statusBarHeight || 0)
 			} catch (e) {}
 			// 实时监听：收到新的互动通知时插入列表头部
-			this.unsubMessage = onZimMessage(msg => {
-				if (msg.conversationID !== INTERACTION_BOT || msg.conversationType !== ZIM_CONV.PEER) return
+			this.unsubMessage = onImMessage(msg => {
+				if (msg.conversationID !== INTERACTION_BOT || msg.conversationType !== IM_CONV.PEER) return
 				const data = parsePayload(msg)
 				if (!data) return
 				const item = this.toItem(data, msg)
@@ -232,8 +232,8 @@
 				this.loading = true
 				try {
 					// 以真实用户ID登录 ZIM，与后端互动通知的接收方身份保持一致
-					await ensureZimLoginAs(String(info.id), info.nickname, info.avatar)
-					const list = await queryZimHistory(INTERACTION_BOT, ZIM_CONV.PEER, 50)
+					await ensureImLoginAs(String(info.id), info.nickname, info.avatar)
+					const list = await queryImHistory(INTERACTION_BOT, IM_CONV.PEER, 50)
 					const lastReadTs = this.getLastReadTs()
 					this.msgList = (list || [])
 						.map(msg => {
@@ -343,7 +343,7 @@
 				} catch (e) {}
 				// 全部已读同步通知 IM（发送已读回执）
 				const ids = this.msgList.map(item => item.msgID).filter(Boolean)
-				markZimRead(INTERACTION_BOT, ZIM_CONV.PEER, ids)
+				markImRead(INTERACTION_BOT, IM_CONV.PEER, ids)
 				this.saveEntrySummary()
 			},
 			// 点击消息即标记已读：记录消息ID + 发送单条已读回执
@@ -352,7 +352,7 @@
 				item.unread = false
 				this.saveReadId(item.id)
 				if (item.msgID) {
-					markZimRead(INTERACTION_BOT, ZIM_CONV.PEER, [item.msgID])
+					markImRead(INTERACTION_BOT, IM_CONV.PEER, [item.msgID])
 				}
 				this.saveEntrySummary()
 			},

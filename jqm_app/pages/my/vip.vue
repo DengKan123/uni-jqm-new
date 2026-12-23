@@ -120,6 +120,9 @@
 	import {
 		useUserStore
 	} from '@/store/user.js'
+	import {
+		assertPayAllowed
+	} from '@/common/minor-mode.js'
 
 	const toSrc = (svg) =>
 		'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
@@ -248,7 +251,7 @@
 					url: '/pages/my/vip-records'
 				})
 			},
-			onSubscribe() {
+			async onSubscribe() {
 				const plan = this.plans[this.planIndex]
 				if (this.isVip) {
 					uni.showToast({
@@ -272,6 +275,8 @@
 					})
 					return
 				}
+				// 未成年人保护/未实名预检(未实名跳实名页，保护模式期间无法充值)
+				if (!(await assertPayAllowed())) return
 				// 打开选择支付方式弹窗
 				this.payShow = true
 			},
