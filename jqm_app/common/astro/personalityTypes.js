@@ -60,6 +60,16 @@ export function personalityRoomMeta(dimension, typeKey) {
 			description: '同一个天象下，在这里分享你的感受、观察和此刻的状态。'
 		}
 	}
+	if ((dimension === 'sign' || dimension === 'house' || dimension === 'aspect') && typeKey) {
+		return {
+			dimension,
+			typeKey,
+			typeLabel: typeKey,
+			signLabel: '',
+			color: '#e3b995',
+			description: '和你拥有相同星盘配置的测友，在这里分享真实体验。'
+		}
+	}
 	return {
 		dimension: dimension || '',
 		typeKey: typeKey || '',

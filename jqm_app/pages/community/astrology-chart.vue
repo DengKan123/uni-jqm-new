@@ -447,8 +447,17 @@
 
 				<scroll-view scroll-y class="sheet-scroll" :show-scrollbar="false">
 					<view v-if="sheet === 'params'" class="sheet-body" :class="{ 'param-transit-mode': kind === 'transit' }">
+						<view v-if="kind === 'natal'" class="natal-param-tabs">
+							<view class="natal-param-tab" :class="{ active: natalParamTab === 'modern' }" hover-class="tap-dim"
+								@click="setNatalParamTab('modern')"><text>现代参数</text></view>
+							<view class="natal-param-tab" :class="{ active: natalParamTab === 'classical' }" hover-class="tap-dim"
+								@click="setNatalParamTab('classical')"><text>古典参数</text></view>
+							<view class="natal-param-tab" :class="{ active: natalParamTab === 'list' }" hover-class="tap-dim"
+								@click="setNatalParamTab('list')"><text>解读列表</text></view>
+						</view>
+						<template v-if="kind !== 'natal' || natalParamTab !== 'list'">
 						<view class="param-context">
-							<view class="param-context-chip"><text>{{ chartModeLabel }}盘参数</text></view>
+							<view class="param-context-chip"><text>{{ paramModeLabel }}盘参数</text></view>
 							<text class="param-context-text">{{ displayChart.houseSystemLabel }} · {{ displayChart.zodiacLabel }} · {{ paramSourceChart.utcOffsetText }}</text>
 						</view>
 
@@ -574,6 +583,56 @@
 							<text v-if="paramSnapshotSaving">正在保存行运参数快照…</text>
 							<text v-else-if="paramSnapshotError" class="param-snapshot-retry" @click="syncTransitParamSnapshot">快照保存失败：{{ paramSnapshotError }} · 点击重试</text>
 							<text v-else-if="paramSnapshotSavedAt" class="param-snapshot-ok">行运参数快照已保存 · {{ paramSnapshotTimeLabel }}</text>
+						</view>
+						</template>
+						<view v-else class="natal-reading-panel">
+							<view class="natal-reading-tabs">
+								<view v-for="category in natalInterpretCategories" :key="'natal-reading-tab-' + category.key"
+									class="natal-reading-tab" :class="{ active: natalInterpretCategory === category.key }"
+									hover-class="tap-dim" @click="setNatalInterpretCategory(category.key)">
+									<text>{{ category.label }}</text>
+								</view>
+							</view>
+
+							<view v-if="currentNatalInterpretState.loading" class="natal-reading-state glass">
+								<view class="natal-reading-spinner"></view>
+								<text class="natal-reading-state-title">AI 正在生成{{ natalInterpretCategoryLabel }}解读…</text>
+								<text class="natal-reading-state-sub">首次生成会稍慢；生成后会保存到解读库，下次直接读取</text>
+							</view>
+							<view v-else-if="currentNatalInterpretState.error" class="natal-reading-state glass">
+								<text class="natal-reading-error-text">{{ currentNatalInterpretState.error }}</text>
+								<view class="natal-reading-retry" hover-class="tap-dim" @click="ensureNatalInterpretationLoaded()"><text>重新加载</text></view>
+							</view>
+							<view v-else-if="!currentNatalInterpretItems.length" class="natal-reading-state glass">
+								<text>这张本命盘暂时没有可展示的{{ natalInterpretCategoryLabel }}解读条目。</text>
+							</view>
+							<view v-else class="natal-reading-list">
+								<view v-for="item in currentNatalInterpretItems" :key="'natal-reading-' + item.category + '-' + item.itemKey"
+									class="natal-reading-card glass">
+									<view class="natal-reading-card-head">
+										<view class="natal-reading-glyphs">
+											<template v-if="natalInterpretCategory === 'aspect'">
+												<text class="natal-reading-glyph" :style="{ color: item.p1Color }">{{ item.p1Glyph }}</text>
+												<text class="natal-reading-glyph" :style="{ color: item.p2Color }">{{ item.p2Glyph }}</text>
+											</template>
+											<text v-else class="natal-reading-glyph" :style="{ color: item.color }">{{ item.glyph }}</text>
+										</view>
+										<text class="natal-reading-title">{{ item.title }}</text>
+									</view>
+									<text v-if="item.guide && natalInterpretCategory !== 'aspect'" class="natal-reading-guide">{{ item.guide }}</text>
+									<view class="natal-reading-body">
+										<text class="natal-reading-text">{{ isNatalInterpretExpanded(item.itemKey) ? item.text : natalInterpretPreview(item.text) }}</text>
+										<text v-if="item.text.length > 92" class="natal-reading-more"
+											@click.stop="toggleNatalInterpretExpanded(item.itemKey)">{{ isNatalInterpretExpanded(item.itemKey) ? '收起' : '全文' }}</text>
+									</view>
+									<view class="natal-reading-community" hover-class="tap-dim" @click.stop="openNatalInterpretationComments(item)">
+										<text class="natal-reading-flame">🔥</text>
+										<text class="natal-reading-community-text">同类交流地 · {{ item.participantCount }} 测友正在讨论</text>
+										<text class="natal-reading-arrow">›</text>
+									</view>
+								</view>
+							</view>
+							<view class="natal-reading-bottom-space"></view>
 						</view>
 					</view>
 
@@ -800,7 +859,8 @@ import {
 } from '@/common/astro/settings.js'
 import {
 	interpretAstrology, getAstrologyBasicReadingCache, saveAstrologyTransitParamSnapshot,
-	syncAstrologyPersonality, syncAstrologyTransitCommentTypes, getAstrologyCommentParticipantCounts
+	syncAstrologyPersonality, syncAstrologyTransitCommentTypes, getAstrologyCommentParticipantCounts,
+	generateNatalInterpretations, syncNatalInterpretationMembership
 } from '@/api/community.js'
 import {
 	STRUCTURED_BASIC_KINDS, BASIC_INITIAL_VISIBLE,
@@ -809,6 +869,10 @@ import {
 import { buildSkyDayEvents } from '@/common/astro/skyEvents.js'
 import { asteroidPositionAtUtc, ASTEROID_NAMES } from '@/common/astro/asteroidPositions.js'
 import { savePersonalityCommentContext } from '@/common/astro/personalityTypes.js'
+import {
+	NATAL_INTERPRETATION_CATEGORIES, buildNatalSignItems, buildNatalHouseItems, buildNatalAspectItems,
+	natalInterpretationRequestItem, natalInterpretationSignature, natalInterpretationMembershipItem
+} from '@/common/astro/natalInterpretationList.js'
 import AstrologyPersonalityComments from './components/astrology-personality-comments.vue'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -955,6 +1019,10 @@ function freshBasicReadingState() {
 	}
 }
 
+function freshNatalInterpretState() {
+	return { loading: false, loaded: false, error: '', signature: '', items: [], counts: {}, seq: 0, countSeq: 0 }
+}
+
 export default {
 	components: { AstrologyPersonalityComments },
 	data() {
@@ -992,6 +1060,17 @@ export default {
 			paramSnapshotSaving: false,
 			paramSnapshotSavedAt: 0,
 			paramSnapshotError: '',
+			natalParamTab: 'modern',
+			natalInterpretCategory: 'sign',
+			natalInterpretCategories: NATAL_INTERPRETATION_CATEGORIES,
+			natalInterpret: {
+				sign: freshNatalInterpretState(),
+				house: freshNatalInterpretState(),
+				aspect: freshNatalInterpretState()
+			},
+			natalInterpretMembershipKey: '',
+			natalInterpretMembershipPromise: null,
+			natalInterpretExpandedKeys: [],
 			sheet: '',
 			synastryPickerVisible: false,
 			synastryDraftIds: [],
@@ -1102,6 +1181,27 @@ export default {
 		displayChart() {
 			return this.variant && this.variant.chart ? this.variant.chart : null
 		},
+		natalParamModernChart() {
+			if (this.kind !== 'natal' || !this.primaryProfile) return null
+			try {
+				const modernSettings = applyModePreset(this.settings, 'modern')
+				Object.keys(modernSettings.visible).forEach(key => { modernSettings.visible[key] = true })
+				return computeChart(this.primaryProfile, modernSettings)
+			} catch (e) {
+				return null
+			}
+		},
+		natalParamClassicalChart() {
+			if (this.kind !== 'natal' || !this.primaryProfile) return null
+			try {
+				return computeChart(this.primaryProfile, applyModePreset(this.settings, 'classical'))
+			} catch (e) {
+				return null
+			}
+		},
+		natalParamViewChart() {
+			return this.natalParamTab === 'classical' ? this.natalParamClassicalChart : this.natalParamModernChart
+		},
 		wheelDataUri() {
 			if (!this.variant || this.variant.error || !this.variant.chart) return ''
 			return getVariantWheelDataUri(this.variant)
@@ -1124,6 +1224,7 @@ export default {
 			if (this.kind === 'transit' && this.variant && this.variant.overlayChart) {
 				return this.variant.overlayChart
 			}
+			if (this.kind === 'natal') return this.natalParamViewChart || this.displayChart
 			return this.displayChart
 		},
 		isTransitParamView() {
@@ -1135,7 +1236,9 @@ export default {
 			if (!chart || !chart.allPlacements) return []
 			const byKey = {}
 			chart.allPlacements.forEach(item => { byKey[item.key] = item })
-			const rows = PARAM_PLANET_KEYS.map(key => byKey[key]).filter(Boolean)
+			const classical = this.kind === 'natal' && this.natalParamTab === 'classical'
+			const planetKeys = classical ? PARAM_PLANET_KEYS.slice(0, 7) : PARAM_PLANET_KEYS
+			const rows = planetKeys.map(key => byKey[key]).filter(Boolean)
 				.map(item => Object.assign({}, item))
 			if (chart.ascendant) rows.push(Object.assign({}, chart.ascendant, { name: '上升点' }))
 			if (chart.ascendant) {
@@ -1166,18 +1269,20 @@ export default {
 			const byKey = {}
 			chart.allPlacements.forEach(item => { byKey[item.key] = item })
 			const rows = []
-			if (byKey.chiron) rows.push(Object.assign({}, byKey.chiron))
-			rows.push(...paramAsteroidRows(chart))
+			const classical = this.kind === 'natal' && this.natalParamTab === 'classical'
+			const isVisible = key => !classical || !chart.settings || !chart.settings.visible || chart.settings.visible[key] !== false
+			if (byKey.chiron && isVisible('chiron')) rows.push(Object.assign({}, byKey.chiron))
+			if (!classical) rows.push(...paramAsteroidRows(chart))
 			;['northnode', 'southnode', 'lilith'].forEach(key => {
-				if (byKey[key]) rows.push(Object.assign({}, byKey[key]))
+				if (byKey[key] && isVisible(key)) rows.push(Object.assign({}, byKey[key]))
 			})
 			const fortune = paramPartOfFortune(chart)
 			if (fortune) rows.push(fortune)
-			if (Number.isFinite(chart.vertexLongitude)) {
+			if (!classical && Number.isFinite(chart.vertexLongitude)) {
 				rows.push(paramPointFromLongitude(chart, 'vertex', '宿命点',
 					chart.vertexLongitude, 'Vx', '#c4a9e3'))
 			}
-			if (Number.isFinite(chart.eastPointLongitude)) {
+			if (!classical && Number.isFinite(chart.eastPointLongitude)) {
 				rows.push(paramPointFromLongitude(chart, 'eastPoint', '东方点',
 					chart.eastPointLongitude, 'EP', '#dfc189'))
 			}
@@ -1190,11 +1295,13 @@ export default {
 			return this.paramPointRows.filter(item => item.retrograde).length
 		},
 		paramAspectRows() {
-			const chart = this.displayChart
+			const chart = this.kind === 'natal' ? this.paramSourceChart : this.displayChart
 			if (!chart || !chart.allPlacements) return []
 			const byKey = {}
 			chart.allPlacements.forEach(item => { byKey[item.key] = item })
-			const bodies = PARAM_GRID_KEYS.map(key => byKey[key]).filter(Boolean)
+			const classical = this.kind === 'natal' && this.natalParamTab === 'classical'
+			const gridKeys = classical ? PARAM_PLANET_KEYS.slice(0, 7).concat(['northnode', 'ascendant']) : PARAM_GRID_KEYS
+			const bodies = gridKeys.map(key => byKey[key]).filter(Boolean)
 			const aspectsByPair = {}
 			;(chart.aspects || []).forEach(aspect => {
 				const pair = [aspect.p1Key, aspect.p2Key].sort().join('|')
@@ -1284,7 +1391,7 @@ export default {
 			return PARAM_ASPECT_KEYS.map(key => ASPECTS.find(item => item.key === key)).filter(Boolean)
 		},
 		paramHouseRows() {
-			const chart = this.displayChart
+			const chart = this.kind === 'natal' ? this.paramSourceChart : this.displayChart
 			if (!chart || !chart.houses) return []
 			const rulerChart = this.paramSourceChart || chart
 			const byKey = {}
@@ -1310,7 +1417,48 @@ export default {
 			})
 		},
 		paramRulerModeLabel() {
+			if (this.kind === 'natal') return this.natalParamTab === 'classical' ? '古典守护' : '现代守护'
 			return this.settings.mode === 'classical' ? '古典守护' : '现代守护'
+		},
+		paramModeLabel() {
+			if (this.kind === 'natal') return this.natalParamTab === 'classical' ? '古典' : '现代'
+			return this.chartModeLabel
+		},
+		natalInterpretAllRows() {
+			const seen = {}
+			return this.paramPlanetRows.concat(this.paramPointRows).filter(row => {
+				if (!row || seen[row.key]) return false
+				seen[row.key] = true
+				return true
+			})
+		},
+		natalInterpretCandidates() {
+			return {
+				sign: buildNatalSignItems(this.natalInterpretAllRows),
+				house: buildNatalHouseItems(this.natalInterpretAllRows),
+				aspect: buildNatalAspectItems(this.natalParamModernChart ? this.natalParamModernChart.aspects : [])
+			}
+		},
+		currentNatalInterpretState() {
+			return this.natalInterpret[this.natalInterpretCategory] || freshNatalInterpretState()
+		},
+		natalInterpretCategoryLabel() {
+			const found = this.natalInterpretCategories.find(item => item.key === this.natalInterpretCategory)
+			return found ? found.label : ''
+		},
+		currentNatalInterpretItems() {
+			const candidates = this.natalInterpretCandidates[this.natalInterpretCategory] || []
+			const state = this.natalInterpret[this.natalInterpretCategory]
+			const byKey = {}
+			;((state && state.items) || []).forEach(item => { byKey[item.itemKey] = item })
+			return candidates.map(item => {
+				const content = byKey[item.itemKey] || {}
+				return Object.assign({}, item, {
+					guide: content.guide || '',
+					text: content.text || '',
+					participantCount: Number(state && state.counts && state.counts[item.itemKey]) || 0
+				})
+			})
 		},
 		paramSnapshotCacheKey() {
 			if (this.kind !== 'transit') return ''
@@ -1676,6 +1824,7 @@ export default {
 		sheetTitle() {
 			if (this.sheet === 'params') {
 				if (this.kind === 'transit') return '行运盘参数'
+				if (this.kind === 'natal') return '本命盘参数'
 				const base = this.variant && this.variant.title ? this.variant.title.replace('[单盘]', '') : '星盘'
 				return base + (this.kind === 'sky' ? '参数' : ' · 参数')
 			}
@@ -1733,6 +1882,9 @@ export default {
 		// 不能因为页面里还留着上一次的数据就直接跳过数据库。
 		this.commentPreviewVersion++
 		if (this.kind === 'transit' && this.transitCommentTypes.length) this.refreshTransitDiscussionCounts()
+		if (this.kind === 'natal' && this.sheet === 'params' && this.natalParamTab === 'list') {
+			this.refreshNatalInterpretationCounts()
+		}
 		this.$nextTick(() => { this.scheduleBasicReading(250, true) })
 	},
 	onUnload() {
@@ -2305,6 +2457,164 @@ export default {
 		},
 		openSheet(name) {
 			this.sheet = name
+			if (name === 'params' && this.kind === 'natal') {
+				this.natalParamTab = 'modern'
+				this.natalInterpretExpandedKeys = []
+			}
+		},
+		setNatalParamTab(tab) {
+			if (this.kind !== 'natal') return
+			if (tab !== 'modern' && tab !== 'classical' && tab !== 'list') return
+			this.natalParamTab = tab
+			this.natalInterpretExpandedKeys = []
+			if (tab === 'list') this.ensureNatalInterpretationLoaded()
+		},
+		setNatalInterpretCategory(category) {
+			if (category !== 'sign' && category !== 'house' && category !== 'aspect') return
+			this.natalInterpretCategory = category
+			this.natalInterpretExpandedKeys = []
+			this.ensureNatalInterpretationLoaded(category)
+		},
+		natalInterpretCandidatesOf(category) {
+			const candidates = this.natalInterpretCandidates || {}
+			return candidates[category || this.natalInterpretCategory] || []
+		},
+		natalInterpretAllCandidateItems() {
+			const candidates = this.natalInterpretCandidates || {}
+			return [].concat(candidates.sign || [], candidates.house || [], candidates.aspect || [])
+		},
+		natalInterpretMembershipSignature(allItems) {
+			return (allItems || []).map(item => item.category + ':' + item.itemKey + ':' + item.title).join('|')
+		},
+		async syncNatalInterpretationMembershipTypes(allItems) {
+			const key = this.natalInterpretMembershipSignature(allItems)
+			if (this.natalInterpretMembershipKey === key) return true
+			if (this.natalInterpretMembershipPromise) {
+				try { await this.natalInterpretMembershipPromise } catch (e) {}
+				if (this.natalInterpretMembershipKey === key) return true
+			}
+			const requestItems = allItems.map(natalInterpretationMembershipItem)
+			const requestPromise = syncNatalInterpretationMembership({ items: requestItems })
+			this.natalInterpretMembershipPromise = requestPromise
+			try {
+				await requestPromise
+				if (this.natalInterpretMembershipSignature(this.natalInterpretAllCandidateItems()) === key) {
+					this.natalInterpretMembershipKey = key
+				}
+				return true
+			} finally {
+				if (this.natalInterpretMembershipPromise === requestPromise) this.natalInterpretMembershipPromise = null
+			}
+		},
+		async ensureNatalInterpretationLoaded(category) {
+			if (this.kind !== 'natal' || this.natalParamTab !== 'list') return
+			const target = category || this.natalInterpretCategory
+			const state = this.natalInterpret[target]
+			if (!state) return
+			const candidates = this.natalInterpretCandidatesOf(target)
+			const signature = natalInterpretationSignature(candidates)
+			if (state.loading && state.signature === signature) return
+			if (state.loaded && state.signature === signature) {
+				if (!state.counts || !Object.keys(state.counts).length) this.refreshNatalInterpretationCounts(target)
+				return
+			}
+			const seq = ++state.seq
+			state.loading = true
+			state.loaded = false
+			state.error = ''
+			state.signature = signature
+			state.items = []
+			state.counts = {}
+			if (!candidates.length) {
+				state.loading = false
+				state.loaded = true
+				return
+			}
+			if (!this.hasLoginToken()) {
+				state.loading = false
+				state.error = '登录后查看 AI 解读'
+				return
+			}
+			try {
+				const allItems = this.natalInterpretAllCandidateItems()
+				await this.syncNatalInterpretationMembershipTypes(allItems)
+				if (seq !== state.seq) return
+				const data = await generateNatalInterpretations({
+					category: target,
+					items: candidates.map(natalInterpretationRequestItem)
+				})
+				if (seq !== state.seq) return
+				const returned = (data && data.items) || []
+				const byKey = {}
+				returned.forEach(item => { if (item && item.itemKey) byKey[item.itemKey] = item })
+				const missing = candidates.filter(item => !byKey[item.itemKey] || !String(byKey[item.itemKey].text || '').trim())
+				if (missing.length) throw new Error('AI 解读内容不完整，请重试')
+				state.items = returned
+				state.loaded = true
+				state.loading = false
+				this.refreshNatalInterpretationCounts(target)
+			} catch (e) {
+				if (seq !== state.seq) return
+				state.loading = false
+				state.error = (e && (e.message || e.msg)) || '解读生成失败，请重试'
+			}
+		},
+		async refreshNatalInterpretationCounts(category) {
+			const target = category || this.natalInterpretCategory
+			const state = this.natalInterpret[target]
+			if (!state || state.loading) return
+			const candidates = this.natalInterpretCandidatesOf(target)
+			const keys = candidates.map(item => item.itemKey)
+			if (!keys.length) return
+			const countSeq = ++state.countSeq
+			const signature = state.signature
+			try {
+				const counts = {}
+				for (let from = 0; from < keys.length; from += 30) {
+					const part = keys.slice(from, from + 30)
+					const data = await getAstrologyCommentParticipantCounts({ dimension: target, typeKeys: part })
+					if (state.countSeq !== countSeq || state.signature !== signature) return
+					Object.keys(data || {}).forEach(key => { counts[key] = Number(data[key]) || 0 })
+				}
+				if (state.countSeq !== countSeq || state.signature !== signature) return
+				state.counts = counts
+			} catch (e) {
+				// 人数加载失败不影响解读列表；下次返回或切换分类会重新刷新。
+			}
+		},
+		hasLoginToken() {
+			try {
+				return !!uni.getStorageSync('token')
+			} catch (e) {
+				return false
+			}
+		},
+		natalInterpretPreview(text) {
+			const value = String(text || '')
+			return value.length > 92 ? value.slice(0, 92) + '…' : value
+		},
+		isNatalInterpretExpanded(key) {
+			return this.natalInterpretExpandedKeys.indexOf(key) !== -1
+		},
+		toggleNatalInterpretExpanded(key) {
+			const index = this.natalInterpretExpandedKeys.indexOf(key)
+			if (index === -1) this.natalInterpretExpandedKeys.push(key)
+			else this.natalInterpretExpandedKeys.splice(index, 1)
+		},
+		openNatalInterpretationComments(item) {
+			if (!item) return
+			const category = this.natalInterpretCategory
+			savePersonalityCommentContext({
+				dimension: category,
+				typeKey: item.itemKey,
+				typeLabel: item.title,
+				signLabel: '',
+				summary: item.text || item.guide || item.title
+			})
+			uni.navigateTo({
+				url: '/pages/community/astrology-personality-comments?dimension=' + category +
+					'&typeKey=' + encodeURIComponent(item.itemKey)
+			})
 		},
 		closeSheet() {
 			if (this.sheet === 'form' && this.formBackTo === 'profiles') {
@@ -6115,6 +6425,225 @@ export default {
 	margin-left: 16rpx;
 	color: #f0d2a1;
 	text-decoration: underline;
+}
+
+/* ---------------- 本命盘参数 · 现代 / 古典 / 解读列表 ---------------- */
+
+.natal-param-tabs {
+	display: flex;
+	align-items: center;
+	margin: 0 0 22rpx;
+	border-bottom: 1rpx solid rgba(211, 193, 222, 0.15);
+}
+
+.natal-param-tab {
+	position: relative;
+	flex: 1;
+	padding: 12rpx 0 21rpx;
+	text-align: center;
+	font-size: 27rpx;
+	line-height: 1.3;
+	color: #9d8fba;
+}
+
+.natal-param-tab.active {
+	font-weight: 600;
+	color: #f4e4c7;
+}
+
+.natal-param-tab.active::after {
+	content: '';
+	position: absolute;
+	left: 24%;
+	right: 24%;
+	bottom: -1rpx;
+	height: 5rpx;
+	border-radius: 999rpx;
+	background: #72d0cc;
+	box-shadow: 0 0 16rpx rgba(114, 208, 204, 0.45);
+}
+
+.natal-reading-tabs {
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
+	margin: 4rpx 0 20rpx;
+	padding: 8rpx;
+	border-radius: 22rpx;
+	background: rgba(255, 255, 255, 0.045);
+}
+
+.natal-reading-tab {
+	flex: 1;
+	padding: 14rpx 0;
+	text-align: center;
+	border-radius: 16rpx;
+	font-size: 25rpx;
+	line-height: 1.3;
+	color: #a99bbb;
+}
+
+.natal-reading-tab.active {
+	font-weight: 600;
+	color: #f0d6a6;
+	background: rgba(222, 187, 118, 0.16);
+}
+
+.natal-reading-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: 14rpx 0;
+	padding: 68rpx 34rpx;
+	border-radius: 28rpx;
+	text-align: center;
+	font-size: 25rpx;
+	line-height: 1.7;
+	color: #b8abc9;
+}
+
+.natal-reading-spinner {
+	width: 43rpx;
+	height: 43rpx;
+	margin-bottom: 21rpx;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 3rpx solid rgba(232, 206, 163, 0.2);
+	border-top-color: #e4c385;
+	animation: natal-reading-spin 1s linear infinite;
+}
+
+@keyframes natal-reading-spin {
+	to { transform: rotate(360deg); }
+}
+
+.natal-reading-state-title {
+	font-size: 28rpx;
+	font-weight: 600;
+	color: #eadbc0;
+}
+
+.natal-reading-state-sub {
+	display: block;
+	margin-top: 8rpx;
+	font-size: 21rpx;
+	line-height: 1.65;
+	color: #9587ad;
+}
+
+.natal-reading-error-text {
+	color: #e5b3a7;
+}
+
+.natal-reading-retry {
+	margin-top: 22rpx;
+	padding: 9rpx 32rpx;
+	border-radius: 999rpx;
+	border: 1rpx solid rgba(235, 195, 130, 0.38);
+	font-size: 24rpx;
+	color: #efd3a6;
+}
+
+.natal-reading-list {
+	display: flex;
+	flex-direction: column;
+	gap: 17rpx;
+}
+
+.natal-reading-card {
+	padding: 25rpx 25rpx 0;
+	border-radius: 26rpx;
+	background: linear-gradient(160deg, rgba(39, 29, 66, 0.92), rgba(16, 12, 34, 0.94));
+}
+
+.natal-reading-card-head {
+	display: flex;
+	align-items: center;
+	gap: 13rpx;
+}
+
+.natal-reading-glyphs {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 5rpx;
+}
+
+.natal-reading-glyph {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 43rpx;
+	height: 43rpx;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.075);
+	font-size: 25rpx;
+	line-height: 1;
+}
+
+.natal-reading-title {
+	flex: 1;
+	min-width: 0;
+	font-size: 30rpx;
+	font-weight: 600;
+	line-height: 1.45;
+	color: #eed9b2;
+}
+
+.natal-reading-guide {
+	display: block;
+	margin-top: 12rpx;
+	font-size: 21rpx;
+	line-height: 1.7;
+	color: #8e82a7;
+}
+
+.natal-reading-body {
+	margin-top: 16rpx;
+	font-size: 26rpx;
+	line-height: 1.85;
+	color: #d0c2de;
+}
+
+.natal-reading-text {
+	color: #d0c2de;
+}
+
+.natal-reading-more {
+	margin-left: 12rpx;
+	font-size: 23rpx;
+	color: #76c6c5;
+}
+
+.natal-reading-community {
+	display: flex;
+	align-items: center;
+	gap: 9rpx;
+	margin-top: 19rpx;
+	padding: 17rpx 0 20rpx;
+	border-top: 1rpx solid rgba(213, 194, 224, 0.14);
+}
+
+.natal-reading-flame {
+	font-size: 25rpx;
+	line-height: 1.2;
+}
+
+.natal-reading-community-text {
+	flex: 1;
+	font-size: 23rpx;
+	line-height: 1.4;
+	color: #e0c398;
+}
+
+.natal-reading-arrow {
+	font-size: 33rpx;
+	line-height: 1;
+	color: #9e8fb6;
+}
+
+.natal-reading-bottom-space {
+	height: 18rpx;
 }
 
 </style>

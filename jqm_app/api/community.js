@@ -850,6 +850,28 @@ export function getAstrologyCommentParticipantCounts(params = {}) {
 	})
 }
 
+/** 本命盘参数 → 解读列表：生成/读取某一分类的 AI 解读（配置级缓存）：POST /community/astrology/natal-interpretations */
+export function generateNatalInterpretations(params = {}) {
+	return request({
+		url: '/community/astrology/natal-interpretations',
+		method: 'POST',
+		data: {
+			category: params.category || 'sign',
+			items: params.items || []
+		},
+		timeout: 240000
+	})
+}
+
+/** 同步当前本命盘解读列表的评论类型与本人准入：POST /community/astrology/natal-interpretations/sync-membership */
+export function syncNatalInterpretationMembership(params = {}) {
+	return request({
+		url: '/community/astrology/natal-interpretations/sync-membership',
+		method: 'POST',
+		data: { items: params.items || [] }
+	})
+}
+
 /** 读取某个性格/人格房间的评论：GET /community/astrology/personality/comments */
 export function getAstrologyPersonalityComments(params = {}) {
 	return request({

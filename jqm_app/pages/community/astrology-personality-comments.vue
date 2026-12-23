@@ -174,6 +174,9 @@
 			this.typeKey = safeDecode(options && options.typeKey)
 			this.roomMeta = personalityRoomMeta(this.dimension, this.typeKey)
 			const context = readPersonalityCommentContext(this.dimension, this.typeKey)
+			if (context && context.typeLabel) {
+				this.roomMeta = Object.assign({}, this.roomMeta, { typeLabel: context.typeLabel })
+			}
 			this.summary = (context && context.summary) || this.roomMeta.description
 			this.loadComments(true)
 		},
