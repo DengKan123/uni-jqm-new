@@ -907,3 +907,31 @@ export function toggleAstrologyPersonalityCommentLike(params = {}) {
 		method: 'POST'
 	})
 }
+
+/** MBTI：16 型静态资料（中文名 / 分组） */
+export function getMbtiTypes() {
+	return request({ url: '/community/mbti/types' })
+}
+
+/** MBTI：当前用户最新有效记录；没有时 result.found = false */
+export function getMyMbti() {
+	return request({ url: '/community/mbti/me' })
+}
+
+/** MBTI：手动选择人格类型并保存（旧记录逻辑删除） */
+export function saveMbtiManual(typeCode) {
+	return request({
+		url: '/community/mbti/manual',
+		method: 'POST',
+		data: { typeCode }
+	})
+}
+
+/** MBTI：提交 24 题答案；3:3 的维度会先返回 tieDimensions，补答 tie-xx 后再提交 */
+export function submitMbtiTest(answers) {
+	return request({
+		url: '/community/mbti/test/submit',
+		method: 'POST',
+		data: { answers }
+	})
+}
