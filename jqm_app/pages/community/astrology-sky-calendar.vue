@@ -36,7 +36,8 @@
 							<view v-for="day in week.days" :key="day.date" class="skc-day"
 								:class="{ 'skc-day-muted': !day.inMonth, 'skc-day-selected': day.date === selectedDate, 'skc-day-today': day.date === today }"
 								hover-class="tap-dim" @click="selectDay(day)">
-								<text class="skc-day-lunar">{{ day.lunarShort }}</text>
+								<text v-if="day.markLabel" class="skc-day-mark" :class="'skc-day-mark-' + day.markKind">{{ day.markLabel }}</text>
+								<text v-else class="skc-day-lunar">{{ day.lunarShort }}</text>
 								<text class="skc-day-number">{{ day.day }}</text>
 								<text class="skc-day-moon">{{ day.moonShort }}</text>
 							</view>
@@ -60,7 +61,8 @@
 					<text class="skc-now-label">{{ selectedDate === today ? '今天是' : '这一天是' }}</text>
 					<view class="skc-now-tags">
 						<text v-if="selectedSunSign" class="skc-now-tag">{{ selectedSunSign }}座</text>
-						<text v-if="selectedSolarTerm" class="skc-now-tag skc-now-term">{{ selectedSolarTerm }}</text>
+						<text v-for="mark in selectedMarks" :key="'now-mark-' + mark.name" class="skc-now-tag"
+							:class="'skc-now-mark-' + mark.kind">{{ mark.name }}</text>
 						<text v-if="!selectedSunSign" class="skc-now-tag">正在换算星位</text>
 					</view>
 				</view>
@@ -124,6 +126,7 @@
 	import {
 		buildSkyReadingInput, buildSkyReadingCacheKey, mergeSkyReadingResponse, isSkyFeaturedEvent
 	} from '@/common/astro/skyReadings.js'
+	import { lunarDateInfo, calendarMarksForDate } from '@/common/astro/skyCalendarMarks.js'
 	import { savePersonalityCommentContext } from '@/common/astro/personalityTypes.js'
 
 	const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -131,8 +134,6 @@
 	const SETTINGS_KEY = 'rikalm_astro_chart_settings_v1'
 	const WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六']
 	const SIGN_SHORT = { 白羊: '羊', 金牛: '牛', 双子: '双', 巨蟹: '蟹', 狮子: '狮', 处女: '处', 天秤: '秤', 天蝎: '蝎', 射手: '射', 摩羯: '摩', 水瓶: '瓶', 双鱼: '鱼' }
-	const SOLAR_TERMS_BY_SIGN = { 摩羯: '冬至', 水瓶: '大寒', 双鱼: '雨水', 白羊: '春分', 金牛: '谷雨', 双子: '小满', 巨蟹: '夏至', 狮子: '大暑', 处女: '处暑', 天秤: '秋分', 天蝎: '霜降', 射手: '小雪' }
-	const LUNAR_DAY_NAMES = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十', '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十']
 
 	function pad2(value) {
 		return String(value).padStart(2, '0')
@@ -154,24 +155,6 @@
 		return dateToKey(date)
 	}
 
-	function lunarInfo(dateKey) {
-		const date = parseDate(dateKey)
-		try {
-			const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year: 'numeric', month: 'long', day: 'numeric' }).formatToParts(date)
-			const valueOf = type => {
-				const found = parts.find(item => item.type === type)
-				return found ? found.value : ''
-			}
-			const month = valueOf('month')
-			const dayNumber = Number(valueOf('day'))
-			const yearName = valueOf('yearName')
-			const monthName = month === '十一月' ? '冬月' : month === '十二月' ? '腊月' : month === '一月' ? '正月' : month
-			return { month: monthName, day: LUNAR_DAY_NAMES[dayNumber] || '', full: monthName + (LUNAR_DAY_NAMES[dayNumber] || ''), yearName }
-		} catch (e) {
-			return { month: '', day: '', full: dateKey, yearName: '' }
-		}
-	}
-
 	export default {
 		data() {
 			return {
@@ -179,7 +162,7 @@
 				today: todayParts().date,
 				selectedDate: todayParts().date,
 				displayMonth: todayParts().date.slice(0, 7),
-				calendarExpanded: true,
+				calendarExpanded: false,
 				monthWeeks: [],
 				monthLoading: true,
 				monthSeq: 0,
@@ -209,7 +192,7 @@
 				return this.monthWeeks.filter(week => week.days.some(day => day.date === this.selectedDate))
 			},
 			selectedLunar() {
-				return lunarInfo(this.selectedDate)
+				return lunarDateInfo(this.selectedDate)
 			},
 			selectedDayInfo() {
 				for (let i = 0; i < this.monthWeeks.length; i++) {
@@ -218,15 +201,18 @@
 				}
 				return null
 			},
+			selectedMarks() {
+				if (this.selectedDayInfo && Array.isArray(this.selectedDayInfo.marks)) return this.selectedDayInfo.marks
+				return calendarMarksForDate(this.selectedDate)
+			},
 			selectedSunSign() {
 				if (this.selectedDayInfo && this.selectedDayInfo.sunSign) return this.selectedDayInfo.sunSign.replace('座', '')
 				const ingress = this.selectedEvents.find(event => event.type === 'ingress' && event.key === 'sun')
 				return ingress ? ingress.title.replace('太阳进入', '').replace('座', '') : ''
 			},
 			selectedSolarTerm() {
-				const ingress = this.selectedEvents.find(event => event.type === 'ingress' && event.key === 'sun')
-				if (!ingress) return ''
-				return SOLAR_TERMS_BY_SIGN[ingress.title.replace('太阳进入', '').replace('座', '')] || ''
+				const mark = this.selectedMarks.find(item => item.isTerm)
+				return mark ? mark.name : ''
 			},
 			decoratedEvents() {
 				return this.selectedEvents.map(event => {
@@ -289,7 +275,9 @@
 			},
 			buildDayPreview(dateKey, month) {
 				const date = parseDate(dateKey)
-				const lunar = lunarInfo(dateKey)
+				const lunar = lunarDateInfo(dateKey)
+				const marks = calendarMarksForDate(dateKey)
+				const primaryMark = marks[0] || null
 				let sunSign = ''
 				let moonShort = ''
 				try {
@@ -306,7 +294,10 @@
 					inMonth: dateKey.slice(0, 7) === month,
 					lunarShort: lunar.day,
 					moonShort,
-					sunSign
+					sunSign,
+					marks,
+					markLabel: primaryMark ? primaryMark.name : '',
+					markKind: primaryMark ? primaryMark.kind : ''
 				}
 			},
 			buildMonthWeeks(month) {
@@ -700,6 +691,28 @@
 		color: #9184a8;
 	}
 
+	.skc-day-mark {
+		max-width: 100%;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 18rpx;
+		font-weight: 500;
+		line-height: 1.25;
+	}
+
+	.skc-day-mark-holiday {
+		color: #ff929c;
+	}
+
+	.skc-day-mark-term {
+		color: #72d3cd;
+	}
+
+	.skc-day-mark-festival {
+		color: #ffb69f;
+	}
+
 	.skc-day-number {
 		margin: 2rpx 0 4rpx;
 		font-size: 39rpx;
@@ -725,6 +738,7 @@
 	}
 
 	.skc-day-selected .skc-day-lunar,
+	.skc-day-selected .skc-day-mark,
 	.skc-day-selected .skc-day-number,
 	.skc-day-selected .skc-day-moon {
 		color: #ffffff;
@@ -794,7 +808,9 @@
 	.skc-now-tags {
 		display: flex;
 		align-items: center;
-		gap: 12rpx;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 8rpx 10rpx;
 	}
 
 	.skc-now-tag {
@@ -809,6 +825,21 @@
 	.skc-now-term {
 		color: #ff9e9d;
 		background: rgba(239, 135, 137, 0.12);
+	}
+
+	.skc-now-mark-holiday {
+		color: #ffaeb1;
+		background: rgba(239, 135, 137, 0.14);
+	}
+
+	.skc-now-mark-term {
+		color: #99ded8;
+		background: rgba(93, 197, 193, 0.12);
+	}
+
+	.skc-now-mark-festival {
+		color: #ffd0b4;
+		background: rgba(245, 193, 120, 0.12);
 	}
 
 	.skc-section-head {
