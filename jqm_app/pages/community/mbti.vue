@@ -588,6 +588,8 @@
 	.mb-question-block {
 		margin-top: 38rpx;
 		padding: 0 4rpx;
+		/* 固定预留两行题目的高度：长题缩字号后变成一行时，选项和按钮的位置也不上移 */
+		min-height: 143rpx;
 	}
 
 	.mb-question-line {
