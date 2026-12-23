@@ -18,11 +18,11 @@
 						<image class="entry-avatar entry-avatar-sm" src="/static/role/role1.png" mode="aspectFill"></image>
 					</view>
 					<view class="entry-add" hover-class="hover-dim" @click="onQuickAdd">
-						<image class="entry-add-img" src="/static/community/btn_add_silver.png" mode="aspectFit"></image>
+						<view class="entry-add-plus"></view>
 					</view>
 					<view class="capsule-search" hover-class="hover-dim" @click="onSearch">
-						<image class="capsule-search-icon" src="/static/community/btn_search_silver.png" mode="aspectFit"></image>
-						<image class="capsule-plus" src="/static/community/btn_add_gold.png" mode="aspectFit"></image>
+						<view class="capsule-search-icon"></view>
+						<view class="capsule-plus"></view>
 					</view>
 				</view>
 			</view>
@@ -42,9 +42,20 @@
 							<text class="checkin-text">签到</text>
 						</view>
 						<text class="mood-title">今日心情</text>
-					</view>
-					<image class="mood-cat" src="/static/xp/image 8069.png" mode="aspectFit"></image>
-					<view class="mood-main">
+						<view class="mood-bars">
+							<view class="mood-bar-item" v-for="(bar, index) in mood.bars" :key="index">
+								<view class="bar-track">
+									<view class="bar-fill" :class="'bar-color-' + index" :style="{ height: bar.value + '%' }">
+										<!-- 闪电图标容器：素材待补 -->
+										<view class="bar-bolt"></view>
+									</view>
+								</view>
+								<text class="bar-num">{{ bar.value }}</text>
+								<text class="bar-label">{{ bar.label }}</text>
+							</view>
+						</view>
+						<!-- 吉祥物 IP 形象：挥手动画 GIF -->
+						<view class="mood-mascot"></view>
 						<view class="mood-score-wrap">
 							<view class="mood-score-row">
 								<view class="mood-score">
@@ -61,18 +72,21 @@
 						</view>
 					</view>
 
-				<!-- 占卜功能宫格：配置加载中展示骨架屏，加载完成后按后端配置渲染，无配置不展示 -->
-				<view v-if="configLoading" class="func-grid">
-					<view class="grid-item" v-for="i in 8" :key="i">
-						<view class="grid-icon skeleton"></view>
-						<view class="skeleton skeleton-label"></view>
-					</view>
-				</view>
-				<view v-else-if="displayFunctions.length" class="func-grid">
-					<view class="grid-item" v-for="item in displayFunctions" :key="item.id" hover-class="hover-dim"
-						@click="onFuncClick(item)">
-						<image class="grid-icon grid-icon-art" :src="imgSrc(item.icon)" mode="aspectFit"></image>
-						<text class="grid-label">{{ item.label }}</text>
+					<!-- 毛玻璃功能面板：占卜功能宫格（后台配置，加载中展示骨架屏；无配置时按设计稿展示 8 个占位容器） -->
+					<view class="func-panel">
+						<view v-if="configLoading" class="func-grid">
+							<view class="grid-item" v-for="i in 8" :key="i">
+								<view class="grid-icon skeleton"></view>
+								<view class="skeleton skeleton-label"></view>
+							</view>
+						</view>
+						<view v-else class="func-grid">
+							<view class="grid-item" v-for="item in displayFuncs" :key="item.id" hover-class="hover-dim"
+								@click="onFuncClick(item)">
+								<view class="grid-icon" :class="{ placeholder: !item.icon }" :style="gridIconStyle(item)"></view>
+								<text class="grid-label">{{ item.label }}</text>
+							</view>
+						</view>
 					</view>
 				</view>
 
@@ -94,10 +108,9 @@
 				</view>
 			</view>
 		</view>
-	</view>
 
-	<!-- 下半部分：白色圆角面板（凹口+把手背景），tabs 与信息流都在面板上 -->
-	<view class="sheet">
+		<!-- 下半部分：白色圆角面板（凹口+把手背景），tabs 与信息流都在面板上 -->
+		<view class="sheet">
 			<!-- 面板顶部形状层（圆角+凹口+把手）：上滑临近吸顶时淡出，模拟参考稿凹口压平合并 -->
 			<view class="sheet-cap" :style="{ opacity: capFade }"></view>
 			<!-- 吸顶频道栏：上滑后停靠在固定页头下方，信息流从其下方继续滚动 -->
@@ -186,19 +199,19 @@
 	}
 
 	// 今日心情 / 五维条为前端展示数据，TODO 待接入心情评估接口
-	const MOOD_DATA = {
-		score: 93,
-		tip: '今天适合主动推进，而不是反复等反馈。把想法说出口，机会往往藏在一次表达里。',
+	const MOOD_DATA = {		score: 93,
+		tip: '今天适合主动推进而不是反复等反馈，把想法说出口，机会往往藏在一次直…',
 		bars: [
-			{ label: '爱情', value: 96, height: '116rpx' },
-			{ label: '财富', value: 80, height: '100rpx' },
-			{ label: '事业', value: 50, height: '68rpx' },
-			{ label: '学习', value: 70, height: '86rpx' },
-			{ label: '人际', value: 30, height: '54rpx' }
+			{ label: '爱情', value: 96 },
+			{ label: '财富', value: 80 },
+			{ label: '事业', value: 50 },
+			{ label: '学习', value: 70 },
+			{ label: '人际', value: 30 }
 		]
 	}
 
-	// 占卜功能宫格：后台无配置时回退设计稿 8 项（保留远端兜底能力）
+	// 占卜功能宫格：优先后台配置数据(icon 为图片地址)；后台无配置时回退设计稿 8 项，
+	// 此时只展示图标容器，图标素材与跳转路径后续补充
 	const FUNC_PLACEHOLDERS = [
 		{ id: 'ph-xingpan', label: '星盘', icon: '', jumpPath: '' },
 		{ id: 'ph-yaoyiyao', label: '摇一摇', icon: '', jumpPath: '' },
@@ -209,23 +222,6 @@
 		{ id: 'ph-ziwei', label: '紫薇', icon: '', jumpPath: '' },
 		{ id: 'ph-zhihuika', label: '智慧卡', icon: '', jumpPath: '' }
 	]
-
-	// 新设计的八个功能入口：按设计稿重排、换文案并改用 static/community 的插画图标；
-	// 后台有配置时优先使用其跳转路径；未匹配到的新增配置会按原顺序追加在后面。
-	const COMMUNITY_FUNC_SKINS = [
-		{ label: '星盘', icon: '/static/community/feature_xingpan_icon.png', aliases: ['星盘'] },
-		{ label: '摇一摇', icon: '/static/community/Frame 1410113031.png', aliases: ['答案之书', '摇一摇'] },
-		{ label: '生辰', icon: '/static/community/image-4 3.png', aliases: ['生辰'] },
-		{ label: '合盘', icon: '/static/community/Frame 1410113031 (1).png', aliases: ['缘分合盘', '合盘'] },
-		{ label: '星座', icon: '/static/community/Frame 1410113031 (2).png', aliases: ['星座'] },
-		{ label: 'Mbti', icon: '/static/community/image-4 3 (1).png', aliases: ['i人e人', 'mbti'] },
-		{ label: '紫薇', icon: '/static/community/image-4 3 (2).png', aliases: ['紫薇', '紫微'] },
-		{ label: '智慧卡', icon: '/static/community/image-4 3 (3).png', aliases: ['智慧卡', '智能卡'] }
-	]
-
-	function normalizeFuncLabel(label) {
-		return String(label || '').replace(/\s+/g, '').toLowerCase()
-	}
 
 	import {
 		useUserStore
@@ -409,23 +405,6 @@
 		computed: {
 			pageStyle() {
 				return `--dock-fade:${this.dockFade}`
-			},
-			displayFunctions() {
-				const remaining = (this.funcList.length ? this.funcList : FUNC_PLACEHOLDERS).slice()
-				const display = []
-				COMMUNITY_FUNC_SKINS.forEach(skin => {
-					const aliases = skin.aliases.map(normalizeFuncLabel)
-					const index = remaining.findIndex(item => aliases.indexOf(normalizeFuncLabel(item && item.label)) !== -1)
-					if (index === -1) return
-					const raw = remaining.splice(index, 1)[0]
-					display.push(Object.assign({}, raw, {
-						label: skin.label,
-						icon: skin.icon,
-						sourceLabel: raw.label
-					}))
-				})
-				remaining.forEach(raw => display.push(raw))
-				return display
 			},
 			columns() {
 				const left = []
@@ -755,13 +734,6 @@
 				if (item && item.label === '星盘') {
 					uni.navigateTo({
 						url: '/pages/community/astrology-chart'
-					})
-					return
-				}
-				// MBTI 入口：展示与 MbtiMotion 原型一致的动效首页与第 1 题
-				if (item && (item.label === 'Mbti' || item.sourceLabel === 'i人e人')) {
-					uni.navigateTo({
-						url: '/pages/community/mbti'
 					})
 					return
 				}
@@ -1319,9 +1291,9 @@
 		margin: 0 28rpx 27rpx;
 		padding: 30rpx 6rpx 8rpx;
 		border-radius: 36rpx;
-		background: rgba(255, 255, 255, 0.82);
-		-webkit-backdrop-filter: blur(20rpx);
-		backdrop-filter: blur(20rpx);
+		background: rgba(255, 255, 255, 0.6);
+		-webkit-backdrop-filter: blur(16rpx);
+		backdrop-filter: blur(16rpx);
 	}
 
 	.func-grid {
@@ -1695,504 +1667,4 @@
 	.hover-dim {
 		opacity: 0.75;
 	}
-
-	/* ================= 新社区顶部：天空漫游 / 云朵黑猫 / 白色功能面板 ================= */
-
-	.head-fixed {
-		background: #f7f9fc;
-	}
-
-	.top-zone {
-		background:
-			radial-gradient(ellipse at 50% 20%, rgba(200, 229, 253, 0.72) 0%, rgba(234, 245, 253, 0.35) 48%, rgba(245, 246, 249, 0) 75%),
-			linear-gradient(180deg, #f2f8fd 0%, #dceefc 290rpx, #f0f7fd 660rpx, #f5f6f8 820rpx);
-		background-size: 100% 820rpx;
-		background-position: top center;
-		background-repeat: no-repeat;
-		padding-bottom: 22rpx;
-	}
-
-	.header {
-		padding: 10rpx 30rpx 22rpx;
-	}
-
-	.head-capsule {
-		gap: 12rpx;
-		padding: 11rpx 14rpx;
-		border-radius: 999rpx;
-		background: #fff;
-		box-shadow: 0 10rpx 26rpx rgba(64, 86, 120, 0.11);
-	}
-
-	.avatar-entry {
-		gap: 12rpx;
-	}
-
-	.entry-avatar {
-		width: 82rpx;
-		height: 82rpx;
-		box-sizing: border-box;
-		border: 4rpx solid #25252d;
-		background: #f2f3f6;
-	}
-
-	.entry-avatar-sm {
-		width: 64rpx;
-		height: 64rpx;
-		border: 2rpx solid #fff;
-		box-shadow: 0 3rpx 8rpx rgba(33, 42, 60, 0.12);
-	}
-
-	.entry-name {
-		font-size: 31rpx;
-		font-weight: 600;
-		letter-spacing: 0.5rpx;
-		color: #17171f;
-	}
-
-	.caret-down {
-		width: 14rpx;
-		height: 14rpx;
-		border-left: 3rpx solid #1c1c24;
-		border-bottom: 3rpx solid #1c1c24;
-	}
-
-	.entry-add {
-		width: 56rpx;
-		height: 56rpx;
-		box-sizing: border-box;
-		background: radial-gradient(circle at 35% 26%, #e8edf3 0%, #b7c2ce 48%, #8e9baa 100%);
-		box-shadow: inset 0 4rpx 8rpx rgba(255, 255, 255, 0.8), 0 5rpx 10rpx rgba(74, 88, 110, 0.18);
-	}
-
-	.entry-add-plus {
-		font-size: 34rpx;
-		line-height: 34rpx;
-		font-weight: 500;
-		color: #727f8d;
-	}
-
-	.capsule-search {
-		position: relative;
-		width: 172rpx;
-		height: 78rpx;
-		margin-left: auto;
-		padding: 0;
-		border-radius: 0;
-		background: transparent;
-		display: block;
-		flex-shrink: 0;
-	}
-
-	.capsule-search::before {
-		content: '';
-		position: absolute;
-		right: 10rpx;
-		top: 9rpx;
-		width: 138rpx;
-		height: 60rpx;
-		border-radius: 999rpx;
-		background: linear-gradient(180deg, #262a32 0%, #14161b 55%, #2f333c 100%);
-	}
-
-	.capsule-search::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		top: 0;
-		z-index: 1;
-		width: 78rpx;
-		height: 78rpx;
-		border-radius: 50%;
-		background: radial-gradient(circle at 35% 26%, #eef2f6 0%, #bcc7d2 48%, #8f9dac 100%);
-		box-shadow: inset 0 4rpx 9rpx rgba(255, 255, 255, 0.8), inset 0 -4rpx 8rpx rgba(110, 125, 145, 0.22), 0 5rpx 10rpx rgba(60, 73, 92, 0.18);
-	}
-
-	.capsule-search-icon {
-		position: absolute;
-		left: 22rpx;
-		top: 22rpx;
-		z-index: 2;
-		width: 34rpx;
-		height: 34rpx;
-		box-sizing: border-box;
-		border-radius: 50%;
-		border: 4rpx solid #7c8997;
-		background-image: none;
-		background-color: transparent;
-		box-shadow: none;
-	}
-
-	.capsule-search-icon::after {
-		content: '';
-		position: absolute;
-		right: -11rpx;
-		bottom: -4rpx;
-		width: 15rpx;
-		height: 4rpx;
-		border-radius: 2rpx;
-		background: #7c8997;
-		transform: rotate(45deg);
-	}
-
-	.capsule-plus {
-		position: absolute;
-		right: 0;
-		top: 0;
-		z-index: 2;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 78rpx;
-		height: 78rpx;
-		border-radius: 50%;
-		background: radial-gradient(circle at 35% 26%, #ffe55f 0%, #ffd214 48%, #e8a900 100%);
-		box-shadow: inset 0 4rpx 9rpx rgba(255, 255, 255, 0.72), inset 0 -5rpx 8rpx rgba(189, 125, 0, 0.28), 0 6rpx 12rpx rgba(131, 92, 8, 0.2);
-		font-size: 38rpx;
-		line-height: 1;
-		font-weight: 500;
-		color: #bb8400;
-	}
-
-	/* 今日心情：天空 + 云朵 + 玻璃试管条 */
-	.mood-card {
-		position: relative;
-		min-height: 536rpx;
-		padding: 26rpx 28rpx 30rpx;
-		box-sizing: border-box;
-		overflow: hidden;
-		border-radius: 36rpx;
-		background:
-			radial-gradient(190rpx 70rpx at 90% 68%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.42) 52%, rgba(255, 255, 255, 0) 100%),
-			radial-gradient(230rpx 96rpx at 58% 96%, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0) 100%),
-			radial-gradient(240rpx 88rpx at 98% 34%, rgba(255, 255, 255, 0.77) 0%, rgba(255, 255, 255, 0.25) 57%, rgba(255, 255, 255, 0) 100%),
-			linear-gradient(180deg, #68afe2 0%, #84c0ed 34%, #aed7f4 65%, #d9ecfa 100%);
-		box-shadow: 0 16rpx 36rpx rgba(65, 123, 180, 0.2);
-	}
-
-	.mood-card::before {
-		content: '';
-		position: absolute;
-		right: -120rpx;
-		bottom: 60rpx;
-		width: 460rpx;
-		height: 210rpx;
-		border-radius: 50%;
-		background: rgba(255, 255, 255, 0.45);
-		box-shadow: -180rpx 48rpx 0 -10rpx rgba(255, 255, 255, 0.31), -410rpx 84rpx 0 -30rpx rgba(255, 255, 255, 0.36);
-		pointer-events: none;
-		z-index: 0;
-	}
-
-	.mood-head {
-		position: relative;
-		z-index: 3;
-		margin-bottom: 0;
-	}
-
-	.checkin-pill {
-		border: 2rpx solid rgba(255, 255, 255, 0.55);
-		background: rgba(255, 255, 255, 0.09);
-		padding: 7rpx 19rpx;
-	}
-
-	.checkin-icon {
-		filter: brightness(0) invert(1);
-		opacity: 0.92;
-	}
-
-	.checkin-text {
-		font-weight: 500;
-		color: #fff;
-		text-shadow: 0 1rpx 6rpx rgba(28, 88, 139, 0.25);
-	}
-
-	.mood-title {
-		margin-top: 13rpx;
-		font-size: 30rpx;
-		font-weight: 500;
-		color: #fff;
-		letter-spacing: 1rpx;
-		text-shadow: 0 1rpx 7rpx rgba(28, 88, 139, 0.3);
-	}
-
-	.mood-cat {
-		position: absolute;
-		left: -12rpx;
-		bottom: -10rpx;
-		z-index: 2;
-		width: 236rpx;
-		height: 208rpx;
-		pointer-events: none;
-		filter: drop-shadow(0 12rpx 14rpx rgba(16, 29, 61, 0.25));
-	}
-
-	.mood-main {
-		display: block;
-	}
-
-	.mood-bars {
-		position: absolute;
-		top: 31rpx;
-		right: 28rpx;
-		z-index: 3;
-		display: flex;
-		align-items: flex-end;
-		gap: 15rpx;
-	}
-
-	.mood-bar-item {
-		gap: 5rpx;
-	}
-
-	.bar-track {
-		width: 29rpx;
-		height: 130rpx;
-		padding: 3rpx;
-		box-sizing: border-box;
-		border: 2rpx solid rgba(255, 255, 255, 0.7);
-		border-radius: 999rpx;
-		background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.26));
-		box-shadow: inset 0 3rpx 10rpx rgba(255, 255, 255, 0.45), 0 5rpx 12rpx rgba(37, 100, 157, 0.13);
-	}
-
-	.bar-fill {
-		position: relative;
-		border-radius: 999rpx;
-		box-shadow: inset 0 0 10rpx rgba(255, 255, 255, 0.6);
-	}
-
-	.bar-fill::after {
-		content: 'ϟ';
-		position: absolute;
-		left: 50%;
-		top: 41%;
-		transform: translate(-50%, -50%);
-		font-size: 22rpx;
-		font-weight: 700;
-		line-height: 1;
-		color: rgba(255, 255, 255, 0.95);
-		text-shadow: 0 0 7rpx rgba(255, 255, 255, 0.7);
-	}
-
-	.bar-num {
-		font-size: 25rpx;
-		font-weight: 600;
-		color: #fff;
-	}
-
-	.bar-label {
-		font-size: 20rpx;
-		color: rgba(255, 255, 255, 0.9);
-	}
-
-	.mood-score-wrap {
-		position: absolute;
-		right: 40rpx;
-		bottom: 99rpx;
-		z-index: 3;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 0;
-	}
-
-	.mood-score-row {
-		align-items: center;
-		justify-content: center;
-	}
-
-	.score-num {
-		font-size: 96rpx;
-		font-weight: 800;
-		color: #fff;
-		text-shadow: 0 3rpx 14rpx rgba(33, 97, 151, 0.22);
-	}
-
-	.score-unit {
-		margin-left: 4rpx;
-		font-size: 27rpx;
-		font-weight: 500;
-		color: #fff;
-	}
-
-	.mood-face-wrap {
-		margin-left: 16rpx;
-	}
-
-	.mood-face,
-	.mood-spark {
-		filter: brightness(0) invert(1);
-		opacity: 0.94;
-	}
-
-	.score-underline {
-		margin-top: -2rpx;
-	}
-
-	.mood-divider {
-		display: none;
-	}
-
-	.mood-footer {
-		position: absolute;
-		left: 34%;
-		right: 26rpx;
-		bottom: 22rpx;
-		z-index: 3;
-		align-items: flex-end;
-		justify-content: flex-start;
-	}
-
-	.mood-tip {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		white-space: normal;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		font-size: 21rpx;
-		line-height: 1.55;
-		font-weight: 400;
-		color: rgba(255, 255, 255, 0.94);
-		text-shadow: 0 1rpx 5rpx rgba(33, 97, 151, 0.22);
-	}
-
-	.mood-arrow {
-		margin-left: 8rpx;
-		font-size: 26rpx;
-		color: rgba(255, 255, 255, 0.92);
-	}
-
-	/* 八宫格：覆盖在天空上的白色磨砂面板 */
-	.func-grid {
-		position: relative;
-		z-index: 4;
-		margin-top: -8rpx;
-		padding: 28rpx 10rpx 8rpx;
-		border-radius: 32rpx 32rpx 0 0;
-		background: rgba(255, 255, 255, 0.93);
-		box-shadow: 0 12rpx 36rpx rgba(88, 132, 178, 0.1);
-		backdrop-filter: blur(18rpx);
-	}
-
-	.grid-item {
-		margin-bottom: 26rpx;
-	}
-
-	.grid-icon {
-		width: 94rpx;
-		height: 94rpx;
-		border-radius: 0;
-		background-color: transparent;
-		overflow: visible;
-	}
-
-	.grid-icon-art {
-		display: block;
-		filter: drop-shadow(0 9rpx 12rpx rgba(56, 70, 112, 0.16));
-	}
-
-	.grid-label {
-		margin-top: 8rpx;
-		font-size: 24rpx;
-		font-weight: 500;
-		line-height: 1.35;
-		color: #20212a;
-	}
-
-	/* 下方信息流导航保持轻量白底，不再使用深色胶囊按钮 */
-	.tabs-row {
-		padding: 16rpx 30rpx 22rpx;
-		background: #f5f6f8;
-	}
-
-	.tabs-row.stuck {
-		background: #f7f8fc;
-		box-shadow: 0 6rpx 18rpx rgba(58, 67, 96, 0.05);
-	}
-
-	.tabs {
-		gap: 36rpx;
-	}
-
-	.tab-item {
-		font-size: 31rpx;
-		color: #9999a3;
-	}
-
-	.tab-item.active {
-		color: #16161c;
-	}
-
-	.publish-entry {
-		gap: 4rpx;
-		padding: 10rpx 0 10rpx 14rpx;
-		border-radius: 0;
-		background: transparent;
-	}
-
-	.publish-plus {
-		font-size: 31rpx;
-		font-weight: 600;
-		color: #1c1c23;
-	}
-
-	.publish-text {
-		font-size: 25rpx;
-		font-weight: 600;
-		color: #1c1c23;
-	}
-
-	/* 顶部快捷入口的三个圆形按钮：使用 static/community 下提供的切图，不再用 CSS 绘制 */
-	.entry-add {
-		background: transparent;
-		box-shadow: none;
-		overflow: visible;
-	}
-
-	.entry-add-img {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	.capsule-search::after {
-		display: none;
-	}
-
-	.capsule-search-icon {
-		left: 0;
-		top: 0;
-		width: 78rpx;
-		height: 78rpx;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		box-shadow: none;
-		filter: none;
-		display: block;
-	}
-
-	.capsule-search-icon::after {
-		display: none;
-	}
-
-	.capsule-plus {
-		display: block;
-		width: 78rpx;
-		height: 78rpx;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		box-shadow: none;
-		font-size: 0;
-		color: transparent;
-	}
-
-	.capsule-plus::before,
-	.capsule-plus::after {
-		display: none;
-	}
-
 </style>
