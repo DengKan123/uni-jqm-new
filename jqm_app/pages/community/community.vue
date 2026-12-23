@@ -641,6 +641,13 @@
 					})
 					return
 				}
+				// MBTI 入口：展示与 MbtiMotion 原型一致的动效首页与第 1 题
+				if (item && (item.label === 'Mbti' || item.sourceLabel === 'i人e人')) {
+					uni.navigateTo({
+						url: '/pages/community/mbti'
+					})
+					return
+				}
 				uni.showToast({
 					title: (item && item.label ? item.label : '该') + '功能开发中',
 					icon: 'none'

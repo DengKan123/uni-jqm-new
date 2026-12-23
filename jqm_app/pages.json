@@ -158,6 +158,16 @@
 			}
 		},
 		{
+			"path": "pages/community/mbti",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black",
+				"backgroundColor": "#FFFBF4",
+				"disableScroll": true
+			}
+		},
+		{
 			"path": "pages/my/my",
 			"style": {
 				"navigationBarTitleText": "",
