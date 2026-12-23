@@ -19,6 +19,37 @@ const MAJOR_ASPECTS = [
 ]
 const EVENT_ORDER = { aspect: 10, vocStart: 20, vocEnd: 30, ingress: 40 }
 const dayCache = new Map()
+const SKY_DAY_STORAGE_KEY = 'rikalm_astro_sky_day_events_v1'
+const SKY_DAY_STORAGE_LIMIT = 24
+
+function readDayCacheFromStorage(cacheKey) {
+	try {
+		if (typeof uni === 'undefined') return null
+		const saved = uni.getStorageSync(SKY_DAY_STORAGE_KEY)
+		const entry = saved && saved.entries ? saved.entries[cacheKey] : null
+		return entry && Array.isArray(entry.events) ? entry.events : null
+	} catch (e) {
+		return null
+	}
+}
+
+function saveDayCacheToStorage(cacheKey, events) {
+	try {
+		if (typeof uni === 'undefined') return
+		const saved = uni.getStorageSync(SKY_DAY_STORAGE_KEY)
+		const entries = Object.assign({}, saved && saved.entries ? saved.entries : {})
+		entries[cacheKey] = { events, savedAt: Date.now() }
+		const keys = Object.keys(entries)
+		if (keys.length > SKY_DAY_STORAGE_LIMIT) {
+			keys.sort((a, b) => ((entries[a] && entries[a].savedAt) || 0) -
+				((entries[b] && entries[b].savedAt) || 0))
+			keys.slice(0, keys.length - SKY_DAY_STORAGE_LIMIT).forEach(key => {
+				delete entries[key]
+			})
+		}
+		uni.setStorageSync(SKY_DAY_STORAGE_KEY, { entries })
+	} catch (e) {}
+}
 
 function normalizeDegrees(value) {
 	return ((value % 360) + 360) % 360
@@ -72,6 +103,12 @@ export function buildSkyDayEvents(options) {
 	const settings = normalizeSettings(options.settings)
 	const cacheKey = cacheKeyFor(profile, targetDate, settings)
 	if (dayCache.has(cacheKey)) return dayCache.get(cacheKey)
+	const stored = readDayCacheFromStorage(cacheKey)
+	if (stored) {
+		dayCache.set(cacheKey, stored)
+		if (dayCache.size > 24) dayCache.delete(dayCache.keys().next().value)
+		return stored
+	}
 
 	let result = []
 	try {
@@ -80,6 +117,7 @@ export function buildSkyDayEvents(options) {
 		result = []
 	}
 	dayCache.set(cacheKey, result)
+	saveDayCacheToStorage(cacheKey, result)
 	if (dayCache.size > 24) dayCache.delete(dayCache.keys().next().value)
 	return result
 }

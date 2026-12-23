@@ -283,7 +283,7 @@ export function buildBasicCommon(variant) {
 // 行运：过宫 / 行运与本命形成相位
 // ---------------------------------------------------------------------------
 
-function buildTransitInput(variant) {
+function buildTransitInput(variant, includeWindows = true) {
 	const chart = variant.chart
 	const settings = normalizeSettings(chart.settings)
 	const overlay = variant.overlayChart
@@ -389,9 +389,10 @@ function buildTransitInput(variant) {
 		if (!next) break
 		take(next)
 	}
-	const hits = selected.slice(0, 4).map(item =>
-		attachWindow(item.hit, item.active, targetStamp, item.initialDays, MAX_YEARS)
-	)
+	const hits = selected.slice(0, 4).map(item => includeWindows
+		? attachWindow(item.hit, item.active, targetStamp, item.initialDays, MAX_YEARS)
+		// 读取今日服务端缓存时先把内容显示出来，不再为进度条重跑多年时间窗搜索。
+		: Object.assign({}, item.hit, { timeLabel: '', progress: null }))
 	return Object.assign(buildBasicCommon(variant), {
 		layout: 'basic-cards',
 		hits
@@ -425,7 +426,7 @@ function polarityOfAspect(aspect) {
 	return aspect.short
 }
 
-function buildProgressedInput(variant) {
+function buildProgressedInput(variant, includeWindows = true) {
 	const chart = variant.chart
 	const settings = normalizeSettings(chart.settings)
 	const prefix = variant.kind === 'secondary' ? '次限' : '三限'
@@ -472,6 +473,7 @@ function buildProgressedInput(variant) {
 				? '这是次限盘内部正在发挥作用的阶段相位。'
 				: '这是三限盘内部正在起作用的月度节奏相位。'
 		}
+		if (!includeWindows) return Object.assign({}, hit, { timeLabel: '', progress: null })
 		return attachWindow(hit, active, targetStamp, variant.kind === 'secondary' ? 30 : 7,
 			variant.kind === 'secondary' ? 80 : 30)
 	})
@@ -590,18 +592,21 @@ function buildReturnInput(variant) {
  * 生成发给后端 /community/astrology/interpret（scene = basic-cards 或 natal-elements）的输入。
  * 输入 JSON 只包含当前盘式的真实命中项，AI 不能凭空新增。
  */
-export function buildBasicReadingInput(variant) {
+export function buildBasicReadingInput(variant, options = {}) {
 	if (!variant || !variant.chart) throw new Error('当前星盘尚未计算完成')
+	// 当后端已经命中了今天的解读缓存，只需触发/事实文字即可把已有内容渲染出来。
+	// 行运/推运的多年时间窗搜索需要数百毫秒，留到真正需要生成新解读时再算。
+	const includeWindows = !options || options.includeWindows !== false
 	if (variant.kind === 'natal') {
 		const input = buildNatalInput(variant)
 		return { scene: 'natal-elements', input }
 	}
 	if (variant.kind === 'transit') {
-		const input = buildTransitInput(variant)
+		const input = buildTransitInput(variant, includeWindows)
 		return { scene: 'basic-cards', input }
 	}
 	if (variant.kind === 'secondary' || variant.kind === 'tertiary') {
-		const input = buildProgressedInput(variant)
+		const input = buildProgressedInput(variant, includeWindows)
 		return { scene: 'basic-cards', input }
 	}
 	if (variant.kind === 'solarReturn' || variant.kind === 'lunarReturn') {

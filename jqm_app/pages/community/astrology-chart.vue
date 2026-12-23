@@ -306,10 +306,10 @@
 													@click.stop="openTransitCommentRoom(tag, card)">{{ tag }}</text>
 											</view>
 										</view>
-										<view class="reading-card-progress"><view class="reading-card-progress-fill" :style="{ width: Math.round((card.progress || 0) * 100) + '%' }"></view></view>
+										<view v-if="typeof card.progress === 'number'" class="reading-card-progress"><view class="reading-card-progress-fill" :style="{ width: Math.round((card.progress || 0) * 100) + '%' }"></view></view>
 										<view class="reading-card-meta">
 											<text class="reading-card-trigger">{{ card.trigger }}</text>
-											<text class="reading-card-time">{{ card.timeLabel }}</text>
+											<text v-if="card.timeLabel" class="reading-card-time">{{ card.timeLabel }}</text>
 										</view>
 										<view class="reading-card-body">
 											<text class="reading-card-text">{{ expandedTextFor(card.id, card.text) }}</text>
@@ -915,6 +915,43 @@ import AstrologyPersonalityComments from './components/astrology-personality-com
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
 const SETTINGS_KEY = 'rikalm_astro_chart_settings_v1'
+const BASIC_READING_DISK_KEY = 'rikalm_astro_basic_reading_cache_v1'
+const BASIC_READING_DISK_LIMIT = 24
+
+// 当天的结构化基础解读在服务端是不可变缓存；本机再留一份已解析的展示数据，
+// 切换盘式/重新进入页面时先展示它，不用等接口，也不用重新跑时间窗搜索。
+function basicReadingScopeHash() {
+	let token = ''
+	try {
+		token = uni.getStorageSync('token') || ''
+	} catch (e) {}
+	const text = typeof token === 'string' ? token : JSON.stringify(token || '')
+	let hash = 2166136261
+	for (let i = 0; i < text.length; i++) {
+		hash ^= text.charCodeAt(i)
+		hash = Math.imul(hash, 16777619)
+	}
+	return (hash >>> 0).toString(36)
+}
+
+function readBasicReadingDiskCache() {
+	try {
+		const saved = uni.getStorageSync(BASIC_READING_DISK_KEY)
+		if (!saved || saved.scope !== basicReadingScopeHash()) return {}
+		return saved.entries && typeof saved.entries === 'object' ? saved.entries : {}
+	} catch (e) {
+		return {}
+	}
+}
+
+function writeBasicReadingDiskCache(entries) {
+	try {
+		uni.setStorageSync(BASIC_READING_DISK_KEY, {
+			scope: basicReadingScopeHash(),
+			entries
+		})
+	} catch (e) {}
+}
 
 function newProfileForm() {
 	return {
@@ -1128,6 +1165,8 @@ export default {
 			aiRequestSeq: 0,
 			basicReading: freshBasicReadingState(),
 			basicRequestSeq: 0,
+			basicReadingMemo: {},
+			basicReadingDiskCache: {},
 			basicExpanded: false,
 			expandedBasicCards: [],
 			basicTimer: null,
@@ -1743,13 +1782,21 @@ export default {
 		showStructuredReader() {
 			return this.isStructuredBasicKind && (this.kind !== 'natal' || this.readingMode === 'basic')
 		},
+		basicReadingSlot() {
+			return this.readingCacheDate() + '\n' + this.dailyReadingCacheKey
+		},
 		basicReadyData() {
 			const state = this.basicReading
-			return state.dataSignature === this.aiSignature ? state.data : null
+			if (state.dataSignature === this.aiSignature && state.data) return state.data
+			const slot = this.basicReadingSlot
+			if (this.basicReadingMemo[slot]) return this.basicReadingMemo[slot]
+			const saved = this.basicReadingDiskCache[slot]
+			return saved && saved.data ? saved.data : null
 		},
 		basicLoading() {
 			const state = this.basicReading
-			return state.loading && state.loadingSignature === this.aiSignature
+			// 本机已有当天内容时，后台校验期间也不把解读替换成 loading 占位。
+			return state.loading && state.loadingSignature === this.aiSignature && !this.basicReadyData
 		},
 		basicError() {
 			const state = this.basicReading
@@ -1966,8 +2013,10 @@ export default {
 		}
 	},
 	watch: {
-		aiSignature() {
-			this.scheduleBasicReading()
+		aiSignature(newSignature, oldSignature) {
+			// 同一个盘式内改时间仍保留防抖；切换盘式时立即读取当天已有解读。
+			const kindChanged = this.signatureKind(oldSignature) !== this.signatureKind(newSignature)
+			this.scheduleBasicReading(kindChanged ? 0 : 650)
 			if (this.kind === 'transit') this.prefetchTransitFortune()
 		},
 		personalityIdentityKey() {
@@ -1987,6 +2036,7 @@ export default {
 	},
 	onLoad(options) {
 		this.pendingView = (options && options.view) || ''
+		this.basicReadingDiskCache = readBasicReadingDiskCache()
 		if (options && options.kind && (options.kind === 'synastry' || CHART_TYPE_BY_KEY[options.kind])) {
 			this.kind = options.kind
 		}
@@ -2287,10 +2337,64 @@ export default {
 			if (!this.activeProfile) return
 			if (this.synastryPickerVisible) return
 			if (this.basicTimer) clearTimeout(this.basicTimer)
+			if (delay <= 0) {
+				// 切换盘式不等待防抖：先同步进入读取/加载态，再渲染目标盘，避免先闪一下“生成”占位。
+				this.basicTimer = null
+				this.generateBasicReading(force)
+				return
+			}
 			this.basicTimer = setTimeout(() => {
 				this.basicTimer = null
 				this.generateBasicReading(force)
 			}, delay)
+		},
+		signatureKind(signature) {
+			if (!signature) return ''
+			try {
+				return JSON.parse(signature).kind || ''
+			} catch (e) {
+				return ''
+			}
+		},
+		localBasicReading(slot) {
+			if (!slot) return null
+			if (this.basicReadingMemo[slot]) return this.basicReadingMemo[slot]
+			const saved = this.basicReadingDiskCache[slot]
+			return saved && saved.data ? saved.data : null
+		},
+		rememberBasicReading(slot, data) {
+			if (!slot || !data) return
+			const memo = Object.assign({}, this.basicReadingMemo)
+			memo[slot] = data
+			this.basicReadingMemo = memo
+			const entries = Object.assign({}, this.basicReadingDiskCache)
+			entries[slot] = { data, savedAt: Date.now() }
+			const keys = Object.keys(entries)
+			if (keys.length > BASIC_READING_DISK_LIMIT) {
+				keys.sort((a, b) => ((entries[a] && entries[a].savedAt) || 0) -
+					((entries[b] && entries[b].savedAt) || 0))
+				keys.slice(0, keys.length - BASIC_READING_DISK_LIMIT).forEach(key => {
+					delete entries[key]
+				})
+			}
+			this.basicReadingDiskCache = entries
+			writeBasicReadingDiskCache(entries)
+		},
+		enrichBasicReadingCards(data, previous) {
+			if (!data || data.layout !== 'basic-cards' || !previous || previous.layout !== 'basic-cards' ||
+				!Array.isArray(data.cards) || !Array.isArray(previous.cards)) return data
+			const previousById = {}
+			previous.cards.forEach(card => {
+				if (card && card.id) previousById[card.id] = card
+			})
+			data.cards.forEach(card => {
+				const old = card && card.id ? previousById[card.id] : null
+				if (!old) return
+				if (!card.timeLabel && old.timeLabel) card.timeLabel = old.timeLabel
+				if ((card.progress === null || card.progress === undefined) &&
+					typeof old.progress === 'number') card.progress = old.progress
+			})
+			return data
 		},
 		readingCacheDate() {
 			// 本命没有时间盘，按生成当天缓存；推运/行运/返照按用户所选日期缓存。
@@ -2444,7 +2548,9 @@ export default {
 			const variant = this.variant
 			if (!variant || !variant.chart || variant.error) return
 			const signature = this.aiSignature
+			const slot = this.basicReadingSlot
 			const state = this.basicReading
+			if (!force && this.localBasicReading(slot)) return
 			if (!force && state.dataSignature === signature) return
 			if (state.loading && state.loadingSignature === signature) return
 			const requestId = ++this.basicRequestSeq
@@ -2455,26 +2561,34 @@ export default {
 			state.error = ''
 			state.errorSignature = ''
 			try {
-				// 先让 loading 状态渲染出来，再执行可能数百毫秒的命中时间窗搜索。
+				// 先让 loading 状态渲染出来，再读取缓存。
 				await this.$nextTick()
 				if (state.requestSeq !== requestId || this.aiSignature !== signature) return
-				const request = buildBasicReadingInput(variant)
 				const cacheDate = this.readingCacheDate()
 				const cacheKey = this.dailyReadingCacheKey
+				const scene = this.kind === 'natal' ? 'natal-elements' : 'basic-cards'
 				// 第一步只查今天数据库里是否已有当前用户的基础解读，不调用模型。
 				const cached = await getAstrologyBasicReadingCache({
 					kind: this.kind,
-					scene: request.scene,
+					scene,
 					cacheDate,
 					cacheKey
 				})
 				if (state.requestSeq !== requestId || this.aiSignature !== signature) return
 				let result = null
+				let request = null
+				let cacheHit = false
 				if (cached && cached.found && cached.reading) {
 					result = cached.reading
+					cacheHit = true
 				} else {
 					// 今天还没有这份盘面指纹的基础解读，才调用生成接口。
 					state.cacheChecking = false
+					request = buildBasicReadingInput(variant)
+					if (state.requestSeq !== requestId || this.aiSignature !== signature) return
+					if (request.scene !== scene) {
+						throw new Error('基础解读场景与当前盘式不匹配，请稍后再试')
+					}
 					result = await interpretAstrology({
 						kind: this.kind,
 						title: variant.title,
@@ -2484,16 +2598,25 @@ export default {
 						cacheKey
 					})
 				}
-				if (state.requestSeq !== requestId) return
+				if (state.requestSeq !== requestId || this.aiSignature !== signature) return
+				let previous = null
+				if (cacheHit) {
+					// 服务端已缓存：用不含时间窗搜索的轻量输入把标题/正文/标签先合出来。
+					// 已保存过完整展示数据时，用旧的时间进度补齐这些附加信息。
+					previous = this.localBasicReading(slot)
+					request = buildBasicReadingInput(variant, { includeWindows: false })
+				}
 				if (result && result.scene && result.scene !== request.scene) {
 					throw new Error('基础解读接口还是旧版本，请重启后端服务后再试')
 				}
 				const raw = typeof result === 'string' ? result : ((result && result.text) || '')
 				const parsed = mergeBasicReadingResponse(request.input, raw)
+				if (cacheHit) this.enrichBasicReadingCards(parsed, previous)
 				state.data = parsed
 				state.dataSignature = signature
 				state.meta = result && typeof result === 'object' ? result : null
 				state.metaSignature = signature
+				this.rememberBasicReading(slot, parsed)
 				this.basicExpanded = false
 				this.expandedBasicCards = []
 			} catch (e) {
@@ -2558,8 +2681,16 @@ export default {
 			if (this.transitFortunePrefetchTimer) clearTimeout(this.transitFortunePrefetchTimer)
 			this.transitFortunePrefetchTimer = setTimeout(async () => {
 				try {
-					const request = buildBasicReadingInput(variant)
-					const hits = request.input.hits || []
+					// 已展示基础解读时直接复用其中的命中项（标题、触发、事实等），
+					// 不再在后台重新跑一遍行运的多年窗口搜索，避免切到“行运”后卡顿半秒。
+					const liveData = this.aiSignature === signature && this.kind === 'transit'
+						? this.basicReadyData : null
+					let hits = liveData && liveData.layout === 'basic-cards' && Array.isArray(liveData.cards)
+						? liveData.cards : null
+					if (!hits) {
+						const request = buildBasicReadingInput(variant)
+						hits = request.input.hits || []
+					}
 					const input = buildTransitFortuneInput(period, hits)
 					const mindInput = buildTransitMindInput(period, hits)
 					await Promise.all([
