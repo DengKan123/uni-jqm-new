@@ -16,11 +16,11 @@
 						<image class="entry-avatar entry-avatar-sm" src="/static/role/role1.png" mode="aspectFill"></image>
 					</view>
 					<view class="entry-add" hover-class="hover-dim" @click="onQuickAdd">
-						<text class="entry-add-plus">+</text>
+						<image class="entry-add-img" src="/static/community/btn_add_silver.png" mode="aspectFit"></image>
 					</view>
 					<view class="capsule-search" hover-class="hover-dim" @click="onSearch">
-						<view class="capsule-search-icon"></view>
-						<text class="capsule-plus">+</text>
+						<image class="capsule-search-icon" src="/static/community/btn_search_silver.png" mode="aspectFit"></image>
+						<image class="capsule-plus" src="/static/community/btn_add_gold.png" mode="aspectFit"></image>
 					</view>
 				</view>
 			</view>
@@ -1765,6 +1765,50 @@
 		font-size: 25rpx;
 		font-weight: 600;
 		color: #1c1c23;
+	}
+
+	/* 顶部快捷入口的三个圆形按钮：使用 static/community 下提供的切图，不再用 CSS 绘制 */
+	.entry-add {
+		background: transparent;
+		box-shadow: none;
+		overflow: visible;
+	}
+
+	.entry-add-img {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.capsule-search::after {
+		display: none;
+	}
+
+	.capsule-search-icon {
+		left: 0;
+		top: 0;
+		width: 78rpx;
+		height: 78rpx;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+		display: block;
+	}
+
+	.capsule-search-icon::after {
+		display: none;
+	}
+
+	.capsule-plus {
+		display: block;
+		width: 78rpx;
+		height: 78rpx;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+		font-size: 0;
+		color: transparent;
 	}
 
 </style>
