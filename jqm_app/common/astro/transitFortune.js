@@ -104,10 +104,10 @@ export function buildTransitFortuneInput(period, hits) {
  * 运势按「周期」缓存，不把生成时的具体分钟放进 key：
  * 同一个用户同一天（或同一周 / 月 / 年）无论早上还是晚上点开，都复用同一份结果。
  */
-export function transitFortuneCacheKey(period, profile, settings) {
+export function transitFortuneCacheKey(period, profile, settings, scene = 'transit-fortune') {
 	const p = profile || {}
 	return JSON.stringify({
-		scene: 'transit-fortune',
+		scene,
 		periodType: period.type,
 		periodKey: period.key,
 		profile: [p.id, p.name, p.birthDate, p.birthTime, p.city, p.lat, p.lng],

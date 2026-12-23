@@ -109,26 +109,51 @@
 
 					<text class="ftn-disclaimer">当前内容为免费内容，仅供娱乐与自我探索，不代表价值评判，也不构成现实指导。</text>
 
-					<view v-if="mindCards.length" class="ftn-mind">
+					<view class="ftn-mind">
 						<view class="ftn-mind-head">
 							<text class="ftn-mind-title">心理解读</text>
 							<view class="ftn-mind-badge"><text>✦ 专属AI解读</text></view>
 							<text class="ftn-mind-right">影响力</text>
 						</view>
-						<view v-for="card in mindCards" :key="'ftn-mind-' + card.id" class="ftn-mind-card glass">
-							<view class="ftn-mind-card-head">
-								<text class="ftn-mind-card-title">{{ card.title }}</text>
-								<view class="ftn-mind-tags"><text v-for="tag in card.tags" :key="card.id + '-' + tag">{{ tag }}</text></view>
-							</view>
-							<view class="ftn-mind-body">
-								<text class="ftn-mind-text">{{ isMindExpanded(card.id) ? card.text : mindPreview(card.text) }}</text>
-								<text v-if="card.text && card.text.length > 86" class="ftn-mind-more"
-									@click.stop="toggleMindCard(card.id)">{{ isMindExpanded(card.id) ? '收起' : '全文' }}</text>
-							</view>
-							<view class="ftn-mind-foot">
-								<text>{{ card.trigger }}</text><text>{{ card.timeLabel }}</text>
-							</view>
+						<view class="ftn-mind-sub">
+							<text class="ftn-mind-sub-copy">与行运解读同源 · 换一个内在视角</text>
+							<text class="ftn-mind-link" hover-class="tap-dim" @click.stop="viewChart"><text>对照行运解读 ›</text></text>
 						</view>
+						<view v-if="mindLoading" class="ftn-mind-state glass">
+							<view class="ftn-mind-state-dot"></view>
+							<text>正在生成心理解读…</text>
+						</view>
+						<view v-else-if="mindError" class="ftn-mind-state glass">
+							<text class="ftn-mind-state-error">{{ mindError }}</text>
+							<text class="ftn-mind-retry" hover-class="tap-dim" @click.stop="retryMindReading">重新加载</text>
+						</view>
+						<template v-else>
+							<view v-for="card in mindCards" :key="card.id" class="ftn-mind-card glass">
+								<view class="ftn-mind-card-head">
+									<text class="ftn-mind-card-title">{{ card.title }}</text>
+									<view class="ftn-mind-tags"><text v-for="tag in card.tags" :key="card.id + '-' + tag">{{ tag }}</text></view>
+								</view>
+								<view v-if="mindSourceTitle(card)" class="ftn-mind-source" hover-class="tap-dim" @click.stop="viewChart">
+									<text class="ftn-mind-source-label">对应行运解读</text>
+									<text class="ftn-mind-source-title">{{ mindSourceTitle(card) }}</text>
+									<text class="ftn-mind-source-arrow">›</text>
+								</view>
+								<view class="ftn-mind-body">
+									<text class="ftn-mind-text">{{ isMindExpanded(card.id) ? card.text : mindPreview(card.text) }}</text>
+									<text v-if="card.text && card.text.length > 96" class="ftn-mind-more"
+										@click.stop="toggleMindCard(card.id)">{{ isMindExpanded(card.id) ? '收起' : '全文' }}</text>
+								</view>
+								<view class="ftn-mind-foot ftn-mind-foot-link" hover-class="tap-dim" @click.stop="viewChart">
+									<view class="ftn-mind-foot-origin">
+										<text class="ftn-mind-origin-chip">同源行运</text>
+										<text>{{ card.sourceTrigger }}</text>
+									</view>
+									<view class="ftn-mind-foot-time">
+										<text>{{ card.sourceTimeLabel }}</text><text class="ftn-mind-foot-arrow">›</text>
+									</view>
+								</view>
+							</view>
+						</template>
 					</view>
 					<view class="ftn-bottom-space"></view>
 				</template>
@@ -147,6 +172,7 @@
 		readTransitFortuneContext, periodInfo, periodChoices, shiftPeriodAnchor,
 		buildTransitFortuneInput, parseTransitFortuneResponse, transitFortuneCacheKey, shareTransitFortuneRequest
 	} from '@/common/astro/transitFortune.js'
+	import { transitMindCacheKey, buildTransitMindInput, parseTransitMindResponse } from '@/common/astro/transitMind.js'
 
 	const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 	const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
@@ -173,6 +199,12 @@
 				fortune: null,
 				seq: 0,
 				fortuneWarmupTimer: null,
+				mindLoading: false,
+				mindError: '',
+				mindSeq: 0,
+				mindKey: '',
+				sourceContextDate: '',
+				sourceCards: [],
 				taskDone: [],
 				mindCards: [],
 				expandedMindCards: []
@@ -258,7 +290,8 @@
 			this.targetTime = time
 			this.periodType = type
 			const context = readTransitFortuneContext()
-			this.mindCards = context && Array.isArray(context.cards) ? context.cards.slice(0, 4) : []
+			this.sourceContextDate = context && context.date ? context.date : ''
+			this.sourceCards = context && Array.isArray(context.cards) ? context.cards.slice(0, 4) : []
 			this.loadFortune()
 		},
 		onUnload() {
@@ -285,6 +318,7 @@
 				this.error = ''
 				this.fortune = null
 				this.taskDone = []
+				this.loadMindCards(periodInfo('day', this.anchorDate))
 				try {
 					const parsed = await this.requestFortune(this.period)
 					if (seq !== this.seq) return
@@ -297,19 +331,25 @@
 					this.error = (e && (e.message || e.msg)) || '运势解读加载失败，请稍后重试'
 				}
 			},
+			transitPeriodData(period) {
+				const requestTime = period.type === 'day' ? this.targetTime : '12:00'
+				const variant = buildChartVariant({
+					profile: this.profile,
+					kind: 'transit',
+					targetDate: period.baseDate,
+					targetTime: requestTime,
+					settings: this.settings
+				})
+				if (!variant || variant.error) throw new Error((variant && variant.error) || '行运盘计算失败')
+				const basicRequest = buildBasicReadingInput(variant)
+				if (!basicRequest || !basicRequest.input) throw new Error('行运数据格式异常')
+				return { variant, hits: basicRequest.input.hits || [] }
+			},
 			requestFortune(period) {
 				const cacheKey = transitFortuneCacheKey(period, this.profile, this.settings)
 				return shareTransitFortuneRequest(cacheKey, () => {
-					const requestTime = period.type === 'day' ? this.targetTime : '12:00'
-					const variant = buildChartVariant({
-						profile: this.profile,
-						kind: 'transit',
-						targetDate: period.baseDate,
-						targetTime: requestTime,
-						settings: this.settings
-					})
-					if (!variant || variant.error) throw new Error((variant && variant.error) || '行运盘计算失败')
-					const input = buildTransitFortuneInput(period, buildBasicReadingInput(variant).input.hits || [])
+					const data = this.transitPeriodData(period)
+					const input = buildTransitFortuneInput(period, data.hits)
 					return interpretAstrology({
 						kind: 'transit',
 						title: '行运运势 · ' + period.rangeLabel,
@@ -319,6 +359,49 @@
 						cacheKey
 					}).then(response => parseTransitFortuneResponse(response && response.text))
 				})
+			},
+			requestMind(period) {
+				const cacheKey = transitMindCacheKey(period, this.profile, this.settings)
+				return shareTransitFortuneRequest(cacheKey, () => {
+					const data = this.transitPeriodData(period)
+					const input = buildTransitMindInput(period, data.hits)
+					return interpretAstrology({
+						kind: 'transit',
+						title: '行运心理解读 · ' + period.rangeLabel,
+						summary: JSON.stringify(input),
+						scene: 'transit-mind',
+						cacheDate: period.start,
+						cacheKey
+					}).then(response => parseTransitMindResponse(response && response.text, data.hits))
+				})
+			},
+			async loadMindCards(period) {
+				const key = transitMindCacheKey(period, this.profile, this.settings)
+				if (key === this.mindKey && this.mindCards.length && !this.mindLoading) return
+				this.mindKey = key
+				const seq = ++this.mindSeq
+				this.mindLoading = true
+				this.mindError = ''
+				this.mindCards = []
+				this.expandedMindCards = []
+				try {
+					const cards = await this.requestMind(period)
+					if (seq !== this.mindSeq) return
+					this.mindCards = cards
+					this.mindLoading = false
+				} catch (e) {
+					if (seq !== this.mindSeq) return
+					this.mindLoading = false
+					this.mindError = (e && (e.message || e.msg)) || '心理解读加载失败，请稍后重试'
+				}
+			},
+			retryMindReading() {
+				this.loadMindCards(periodInfo('day', this.anchorDate))
+			},
+			mindSourceTitle(card) {
+				if (!card || this.sourceContextDate !== this.anchorDate) return ''
+				const match = this.sourceCards.find(item => item && String(item.id) === String(card.sourceId))
+				return match ? match.title : ''
 			},
 			scheduleFortuneWarmup(anchorDate) {
 				if (this.fortuneWarmupTimer) clearTimeout(this.fortuneWarmupTimer)
@@ -358,7 +441,7 @@
 			},
 			mindPreview(text) {
 				const value = String(text || '')
-				return value.length > 86 ? value.slice(0, 86) + '…' : value
+				return value.length > 96 ? value.slice(0, 96) + '…' : value
 			},
 			isMindExpanded(id) {
 				return this.expandedMindCards.indexOf(id) !== -1
@@ -958,6 +1041,66 @@
 		color: #8d81a4;
 	}
 
+	.ftn-mind-sub {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10rpx;
+		margin: -3rpx 3rpx 15rpx;
+	}
+
+	.ftn-mind-sub-copy {
+		font-size: 20rpx;
+		line-height: 1.5;
+		color: #8d81a4;
+	}
+
+	.ftn-mind-link {
+		flex-shrink: 0;
+		font-size: 21rpx;
+		color: #78d4d0;
+		white-space: nowrap;
+	}
+
+	.ftn-mind-state {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 12rpx;
+		padding: 34rpx 24rpx;
+		border-radius: 25rpx;
+		font-size: 23rpx;
+		color: #b8a8cb;
+	}
+
+	.ftn-mind-state-dot {
+		width: 18rpx;
+		height: 18rpx;
+		flex-shrink: 0;
+		border-radius: 50%;
+		background: #72d0cc;
+		animation: ftn-mind-pulse 1.2s ease-in-out infinite;
+	}
+
+	@keyframes ftn-mind-pulse {
+		0%, 100% { opacity: 0.3; transform: scale(0.8); }
+		50% { opacity: 1; transform: scale(1); }
+	}
+
+	.ftn-mind-state-error {
+		font-size: 23rpx;
+		color: #e2b5aa;
+	}
+
+	.ftn-mind-retry {
+		flex-shrink: 0;
+		padding: 5rpx 16rpx;
+		border: 1rpx solid rgba(235, 195, 130, 0.35);
+		border-radius: 999rpx;
+		font-size: 22rpx;
+		color: #efd3a6;
+	}
+
 	.ftn-mind-card {
 		margin-top: 15rpx;
 		padding: 24rpx 25rpx 19rpx;
@@ -994,6 +1137,40 @@
 		background: rgba(95, 195, 189, 0.11);
 	}
 
+	.ftn-mind-source {
+		display: flex;
+		align-items: center;
+		gap: 8rpx;
+		margin-top: 13rpx;
+		padding: 9rpx 12rpx;
+		border-radius: 10rpx;
+		background: rgba(102, 127, 208, 0.1);
+	}
+
+	.ftn-mind-source-label {
+		flex-shrink: 0;
+		font-size: 18rpx;
+		color: #8e86b9;
+	}
+
+	.ftn-mind-source-title {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		font-size: 21rpx;
+		font-weight: 600;
+		color: #cbbce4;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.ftn-mind-source-arrow {
+		flex-shrink: 0;
+		font-size: 24rpx;
+		line-height: 1;
+		color: #7ccfcb;
+	}
+
 	.ftn-mind-body {
 		margin-top: 13rpx;
 		font-size: 25rpx;
@@ -1021,6 +1198,43 @@
 		font-size: 20rpx;
 		line-height: 1.45;
 		color: #897ca4;
+	}
+
+	.ftn-mind-foot-link {
+		align-items: center;
+	}
+
+	.ftn-mind-foot-origin {
+		display: flex;
+		align-items: center;
+		gap: 8rpx;
+		min-width: 0;
+	}
+
+	.ftn-mind-origin-chip {
+		flex-shrink: 0;
+		padding: 2rpx 8rpx;
+		border-radius: 7rpx;
+		font-size: 17rpx;
+		line-height: 1.5;
+		color: #9cded6;
+		background: rgba(95, 195, 189, 0.12);
+		white-space: nowrap;
+	}
+
+	.ftn-mind-foot-time {
+		display: flex;
+		align-items: center;
+		gap: 5rpx;
+		min-width: 0;
+		text-align: right;
+	}
+
+	.ftn-mind-foot-arrow {
+		flex-shrink: 0;
+		font-size: 25rpx;
+		line-height: 1;
+		color: #7bd3cf;
 	}
 
 	.ftn-bottom-space {

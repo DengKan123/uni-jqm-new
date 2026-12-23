@@ -882,6 +882,9 @@ import {
 	saveTransitFortuneContext, periodInfo as transitFortunePeriodInfo,
 	buildTransitFortuneInput, transitFortuneCacheKey, shareTransitFortuneRequest, parseTransitFortuneResponse
 } from '@/common/astro/transitFortune.js'
+import {
+	transitMindCacheKey, buildTransitMindInput, parseTransitMindResponse
+} from '@/common/astro/transitMind.js'
 import AstrologyPersonalityComments from './components/astrology-personality-comments.vue'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -2445,6 +2448,7 @@ export default {
 			if (!variant || variant.error) return
 			const period = transitFortunePeriodInfo('day', this.targetDate)
 			const cacheKey = transitFortuneCacheKey(period, this.primaryProfile, this.settings)
+			const mindKey = transitMindCacheKey(period, this.primaryProfile, this.settings)
 			if (this.transitFortunePrefetchKey === cacheKey) return
 			this.transitFortunePrefetchKey = cacheKey
 			const signature = this.aiSignature
@@ -2452,8 +2456,11 @@ export default {
 			this.transitFortunePrefetchTimer = setTimeout(async () => {
 				try {
 					const request = buildBasicReadingInput(variant)
-					const input = buildTransitFortuneInput(period, request.input.hits || [])
-					await shareTransitFortuneRequest(cacheKey, () => {
+					const hits = request.input.hits || []
+					const input = buildTransitFortuneInput(period, hits)
+					const mindInput = buildTransitMindInput(period, hits)
+					await Promise.all([
+						shareTransitFortuneRequest(cacheKey, () => {
 						return interpretAstrology({
 							kind: 'transit',
 							title: '行运运势 · ' + period.rangeLabel,
@@ -2462,7 +2469,18 @@ export default {
 							cacheDate: period.start,
 							cacheKey
 						}).then(response => parseTransitFortuneResponse(response && response.text))
-					})
+						}),
+						shareTransitFortuneRequest(mindKey, () => {
+							return interpretAstrology({
+								kind: 'transit',
+								title: '行运心理解读 · ' + period.rangeLabel,
+								summary: JSON.stringify(mindInput),
+								scene: 'transit-mind',
+								cacheDate: period.start,
+								cacheKey: mindKey
+							}).then(response => parseTransitMindResponse(response && response.text, hits))
+						})
+					])
 				} catch (e) {
 					if (this.aiSignature === signature && this.transitFortunePrefetchKey === cacheKey) {
 						this.transitFortunePrefetchKey = ''
