@@ -16,8 +16,10 @@
 				</view>
 			</view>
 			<view class="topbar-center">
-				<text class="topbar-kicker">RIKALM · ASTROLOGY</text>
-				<text class="topbar-title">星盘</text>
+				<view class="topbar-profile-line" hover-class="tap-dim" @click="onProfileSwitch">
+					<text class="topbar-title">{{ profileDisplayName }}</text>
+					<text class="topbar-profile-caret">⌄</text>
+				</view>
 			</view>
 			<view class="topbar-side topbar-side-right">
 				<view v-if="profiles.length" class="topbar-pill" hover-class="tap-dim" @click="openProfiles">
@@ -70,12 +72,14 @@
 							<text v-if="variant.locationLabel" class="chart-subtitle">{{ variant.locationLabel }}</text>
 						</view>
 						<view class="chart-head-right">
-							<view class="mode-pill">
-								<view class="mode-name" @click="chooseMode"><text>{{ chartModeLabel }}</text></view>
-								<view class="mode-pill-rule"></view>
-								<view class="settings-trigger" @click="openSettings">
-									<view class="sliders-icon"><view></view><view></view><view></view></view>
-								</view>
+							<view class="mode-switch">
+								<view class="mode-switch-option" :class="{ active: chartModeLabel === '现代' }"
+									hover-class="tap-dim" @click="applyMode('modern')"><text>现代</text></view>
+								<view class="mode-switch-option" :class="{ active: chartModeLabel === '古典' }"
+									hover-class="tap-dim" @click="applyMode('classical')"><text>古典</text></view>
+							</view>
+							<view class="settings-trigger" hover-class="tap-dim" @click="openSettings">
+								<view class="sliders-icon"><view></view><view></view><view></view></view>
 							</view>
 						</view>
 					</view>
@@ -110,17 +114,27 @@
 						</view>
 
 						<view v-if="showDateBar" class="date-bar">
-							<view class="date-arrow" hover-class="tap-dim" @click="stepTarget(-1)"><text>‹</text></view>
-							<view class="date-main">
-								<picker mode="date" :value="targetDate" start="1900-01-01" end="2100-12-31" @change="onTargetDateChange">
-									<text class="date-part">{{ targetDate }}</text>
-								</picker>
-								<picker mode="time" :value="targetTime" @change="onTargetTimeChange">
-									<text class="date-part">{{ targetTime }}</text>
-								</picker>
-								<view class="date-unit"><text>{{ dateUnitLabel }}</text></view>
+							<view class="date-bar-top">
+								<view class="date-arrow" hover-class="tap-dim" @click="stepTarget(-1)"><text>‹</text></view>
+								<view class="date-main">
+									<view class="date-calendar-icon"></view>
+									<picker mode="date" :value="targetDate" start="1900-01-01" end="2100-12-31" @change="onTargetDateChange">
+										<text class="date-part date-part-day">{{ targetDateLabel }}</text>
+									</picker>
+									<picker mode="time" :value="targetTime" @change="onTargetTimeChange">
+										<text class="date-part date-part-time">{{ targetTime }}</text>
+									</picker>
+									<view class="date-unit"><text>{{ dateUnitLabel }}</text></view>
+								</view>
+								<view class="date-arrow" hover-class="tap-dim" @click="stepTarget(1)"><text>›</text></view>
 							</view>
-							<view class="date-arrow" hover-class="tap-dim" @click="stepTarget(1)"><text>›</text></view>
+							<view v-if="dateUnit === 'day'" class="date-week-strip">
+								<view v-for="day in dateWeekStrip" :key="'date-week-' + day.dateKey" class="date-week-cell"
+									:class="{ active: day.selected }" hover-class="tap-dim" @click="selectDateKey(day.dateKey)">
+									<text class="date-week-name">{{ day.weekday }}</text>
+									<text class="date-week-day">{{ day.day }}</text>
+								</view>
+							</view>
 						</view>
 
 						<view v-if="kind === 'relocation'" class="relocation-bar">
@@ -149,7 +163,8 @@
 
 						<view class="quick-placement-row">
 							<view v-for="item in quickPlacements" :key="'quick-' + item.key" class="quick-placement">
-								<text class="quick-glyph" :class="{ 'quick-glyph-axis': item.kind === 'angle' }" :style="{ color: item.color }">{{ item.glyph }}</text>
+								<image v-if="paramBodyIcon(item.key)" class="quick-icon" :src="paramBodyIcon(item.key)" mode="aspectFit"></image>
+								<text v-else class="quick-glyph" :class="{ 'quick-glyph-axis': item.kind === 'angle' }" :style="{ color: item.color }">{{ item.glyph }}</text>
 								<view class="quick-main">
 									<text class="quick-label">{{ item.name }}</text>
 									<text class="quick-sign">{{ item.signName }}</text>
@@ -217,6 +232,8 @@
 								<view class="structured-head-left">
 									<view class="structured-head-icon"><text>✦</text></view>
 									<text class="structured-head-title">{{ currentTypeName }}解读</text>
+									<image v-if="kind === 'transit'" class="structured-mascot"
+										src="/static/xp/image 8069.png" mode="aspectFit"></image>
 								</view>
 								<view v-if="showStructuredMore" class="structured-more-btn" hover-class="tap-dim" @click="handleStructuredMore">
 									<text>{{ structuredMoreLabel }}</text>
@@ -447,7 +464,7 @@
 						<text class="sheet-kicker">{{ sheetKicker }}</text>
 						<text class="sheet-title">{{ sheetTitle }}</text>
 					</view>
-					<view class="sheet-close" hover-class="tap-dim" @click="closeSheet"><text>×</text></view>
+					<view class="sheet-close" hover-class="tap-dim" @click="closeSheet"><text>{{ sheet === 'params' ? '‹' : '×' }}</text></view>
 				</view>
 
 				<scroll-view scroll-y class="sheet-scroll" :show-scrollbar="false">
@@ -468,23 +485,25 @@
 
 						<view class="param-card glass param-card-planets">
 							<view class="param-card-head">
-								<text class="param-card-title">{{ kind === 'transit' ? '行星信息' : '行星与四轴' }}</text>
+								<text class="param-card-title">行星与四轴</text>
 								<text class="param-card-count">{{ paramPlanetRows.length }} 项 · {{ paramPlanetRetroCount }} 项逆行</text>
 							</view>
 							<view class="param-grid-table">
 								<view class="param-grid-row param-grid-head param-grid-main">
 									<text>星体</text>
-									<text>{{ kind === 'transit' ? '星座度数' : '星座与度数' }}</text>
+									<text>星座与度数</text>
 									<text class="param-center">宫位</text>
 									<text class="param-center">逆行</text>
 								</view>
 								<view v-for="p in paramPlanetRows" :key="'param-planet-' + p.key" class="param-grid-row param-grid-main">
 									<view class="param-cell param-main-name">
-										<text class="param-glyph" :class="{ 'param-glyph-axis': p.kind === 'angle' }" :style="{ color: p.color }">{{ p.glyph }}</text>
+										<image v-if="paramBodyIcon(p.key)" class="param-body-icon" :src="paramBodyIcon(p.key)" mode="aspectFit"></image>
+										<text v-else class="param-glyph" :class="{ 'param-glyph-axis': p.kind === 'angle' }" :style="{ color: p.color }">{{ p.glyph }}</text>
 										<text class="param-name-text">{{ p.name }}</text>
 									</view>
 									<view class="param-cell">
-										<text class="param-sign-glyph" :style="{ color: p.signColor }">{{ p.signGlyph }}</text>
+										<image v-if="paramSignIcon(p.signKey)" class="param-sign-icon" :src="paramSignIcon(p.signKey)" mode="aspectFit"></image>
+										<text v-else class="param-sign-glyph" :style="{ color: p.signColor }">{{ p.signGlyph }}</text>
 										<text class="param-position-text">{{ p.signName }} {{ p.degreeText }}</text>
 									</view>
 									<text class="param-cell param-center">{{ p.houseId ? p.houseId + '宫' : '—' }}</text>
@@ -495,23 +514,25 @@
 
 						<view class="param-card glass param-card-points">
 							<view class="param-card-head">
-								<text class="param-card-title">{{ kind === 'transit' ? '小行星信息' : '小行星与虚点' }}</text>
+								<text class="param-card-title">小行星与虚点</text>
 								<text class="param-card-count">{{ paramPointRows.length }} 项 · {{ paramPointRetroCount }} 项逆行</text>
 							</view>
 							<view class="param-grid-table">
 								<view class="param-grid-row param-grid-head param-grid-main">
-									<text>{{ kind === 'transit' ? '小行星' : '星体' }}</text>
-									<text>{{ kind === 'transit' ? '星座度数' : '星座与度数' }}</text>
+									<text>星体</text>
+									<text>星座与度数</text>
 									<text class="param-center">宫位</text>
 									<text class="param-center">逆行</text>
 								</view>
 								<view v-for="p in paramPointRows" :key="'param-point-' + p.key" class="param-grid-row param-grid-main">
 									<view class="param-cell param-main-name">
-										<text class="param-glyph param-glyph-point" :style="{ color: p.color }">{{ p.glyph }}</text>
+										<image v-if="paramBodyIcon(p.key)" class="param-body-icon" :src="paramBodyIcon(p.key)" mode="aspectFit"></image>
+										<text v-else class="param-glyph param-glyph-point" :style="{ color: p.color }">{{ p.glyph }}</text>
 										<text class="param-name-text">{{ p.name }}</text>
 									</view>
 									<view class="param-cell">
-										<text class="param-sign-glyph" :style="{ color: p.signColor }">{{ p.signGlyph }}</text>
+										<image v-if="paramSignIcon(p.signKey)" class="param-sign-icon" :src="paramSignIcon(p.signKey)" mode="aspectFit"></image>
+										<text v-else class="param-sign-glyph" :style="{ color: p.signColor }">{{ p.signGlyph }}</text>
 										<text class="param-position-text">{{ p.signName }} {{ p.degreeText }}</text>
 									</view>
 									<text class="param-cell param-center">{{ p.houseId ? p.houseId + '宫' : '—' }}</text>
@@ -521,15 +542,16 @@
 						</view>
 
 						<view class="param-card glass param-card-aspects">
-							<view class="param-card-head">
-								<text class="param-card-title">相位表</text>
-								<text class="param-card-count">{{ paramAspectCount }} 组相位</text>
-							</view>
+								<view class="param-card-head">
+									<text class="param-card-title">相位表</text>
+									<text class="param-card-count">{{ paramAspectCount }} 组相位</text>
+								</view>
+								<text v-if="kind === 'transit'" class="param-aspect-hint">左侧为行运星体，底部为本命星体</text>
 							<view v-if="kind === 'transit'" class="param-transit-aspect-matrix">
 								<view v-for="row in paramTransitAspectRows" :key="'param-transit-aspect-row-' + row.key" class="param-transit-aspect-row">
 									<view class="param-transit-axis-label param-transit-row-label"><text>{{ row.label }}</text></view>
 									<view v-for="cell in row.cells" :key="'param-transit-aspect-cell-' + cell.key" class="param-aspect-cell"
-										:class="{ 'has-aspect': !!cell.text }" :style="cell.style">
+										:class="[{ 'has-aspect': !!cell.text }, cell.aspectClass]" :style="cell.style">
 										<text v-if="cell.text" class="param-aspect-text">{{ cell.text }}</text>
 									</view>
 								</view>
@@ -541,7 +563,7 @@
 							<view v-else class="param-aspect-matrix">
 								<view v-for="row in paramAspectRows" :key="'param-aspect-row-' + row.key" class="param-aspect-row">
 									<view v-for="cell in row.cells" :key="'param-aspect-cell-' + row.key + '-' + cell.key" class="param-aspect-cell"
-										:class="{ 'is-self': cell.self, 'has-aspect': !!cell.text && !cell.self }" :style="cell.style">
+										:class="[{ 'is-self': cell.self, 'has-aspect': !!cell.text && !cell.self }, cell.aspectClass]" :style="cell.style">
 										<text v-if="cell.text" class="param-aspect-text">{{ cell.text }}</text>
 									</view>
 								</view>
@@ -569,15 +591,18 @@
 								<view v-for="h in paramHouseRows" :key="'param-house-' + h.id" class="param-grid-row param-grid-house">
 									<text class="param-cell param-house-id">{{ h.id }}宫</text>
 									<view class="param-cell">
-										<text class="param-sign-glyph" :style="{ color: h.cuspSignColor }">{{ h.cuspSignGlyph }}</text>
+										<image v-if="paramSignIcon(h.cuspSignKey)" class="param-sign-icon" :src="paramSignIcon(h.cuspSignKey)" mode="aspectFit"></image>
+										<text v-else class="param-sign-glyph" :style="{ color: h.cuspSignColor }">{{ h.cuspSignGlyph }}</text>
 										<text class="param-position-text">{{ h.cuspSignName }} {{ h.cuspDegreeText }}</text>
 									</view>
 									<view class="param-cell">
-										<text class="param-ruler-glyph" :style="{ color: h.rulerColor }">{{ h.rulerGlyph }}</text>
+										<image v-if="paramBodyIcon(h.rulerKey)" class="param-body-icon param-ruler-body-icon" :src="paramBodyIcon(h.rulerKey)" mode="aspectFit"></image>
+										<text v-else class="param-ruler-glyph" :style="{ color: h.rulerColor }">{{ h.rulerGlyph }}</text>
 										<text class="param-ruler-text">{{ h.rulerName }}</text>
 									</view>
 									<view class="param-cell">
-										<text class="param-sign-glyph" :style="{ color: h.rulerSignColor }">{{ h.rulerSignGlyph }}</text>
+										<image v-if="paramSignIcon(h.rulerSignKey)" class="param-sign-icon" :src="paramSignIcon(h.rulerSignKey)" mode="aspectFit"></image>
+										<text v-else class="param-sign-glyph" :style="{ color: h.rulerSignColor }">{{ h.rulerSignGlyph }}</text>
 										<text class="param-ruler-text">{{ h.rulerSignName }} {{ h.rulerHouseId ? h.rulerHouseId + '宫' : '—' }}</text>
 									</view>
 								</view>
@@ -921,13 +946,60 @@ const PARAM_GRID_SHORT = {
 	sun: '日', moon: '月', mercury: '水', venus: '金', mars: '火', jupiter: '木',
 	saturn: '土', uranus: '天', neptune: '海', pluto: '冥', northnode: '北交', ascendant: '上升'
 }
+// 用户新设计的彩色星体/虚点图标（static/xp）。图片缺失双子与水瓶两枚星座图标，暂用字体符号兜底。
+const PARAM_BODY_ICONS = {
+	sun: '/static/xp/Group (1).png',
+	moon: '/static/xp/Group (2).png',
+	mercury: '/static/xp/Group (3).png',
+	venus: '/static/xp/Group (4).png',
+	mars: '/static/xp/Group (5).png',
+	jupiter: '/static/xp/Group (6).png',
+	saturn: '/static/xp/Group (7).png',
+	uranus: '/static/xp/Group (8).png',
+	neptune: '/static/xp/Group (9).png',
+	pluto: '/static/xp/Group (10).png',
+	ascendant: '/static/xp/Group (11).png',
+	descendant: '/static/xp/Group (12).png',
+	imumCoeli: '/static/xp/Group (13).png',
+	midheaven: '/static/xp/Group (14).png',
+	chiron: '/static/xp/Group (15).png',
+	ceres: '/static/xp/Group (16).png',
+	pallas: '/static/xp/Group (17).png',
+	juno: '/static/xp/Group (18).png',
+	vesta: '/static/xp/Group (19).png',
+	northnode: '/static/xp/Group (20).png',
+	southnode: '/static/xp/Group (21).png',
+	lilith: '/static/xp/Group (22).png',
+	fortune: '/static/xp/Group (23).png',
+	vertex: '/static/xp/Group (24).png',
+	eastPoint: '/static/xp/Group (25).png'
+}
+const PARAM_SIGN_ICONS = {
+	aries: '/static/xp/Vector (21).png',
+	taurus: '/static/xp/Vector (25).png',
+	cancer: '/static/xp/Vector (23).png',
+	leo: '/static/xp/Vector (24).png',
+	virgo: '/static/xp/Vector (18).png',
+	libra: '/static/xp/Vector (22).png',
+	scorpio: '/static/xp/Vector (17).png',
+	sagittarius: '/static/xp/Vector (19).png',
+	capricorn: '/static/xp/Vector (16).png',
+	pisces: '/static/xp/Vector (20).png'
+}
 const PARAM_ASPECT_KEYS = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 const PARAM_ASPECT_BG = {
-	conjunction: 'rgba(221, 184, 106, 0.18)',
-	sextile: 'rgba(105, 207, 193, 0.16)',
-	square: 'rgba(229, 104, 126, 0.17)',
-	trine: 'rgba(112, 194, 158, 0.18)',
-	opposition: 'rgba(164, 130, 224, 0.18)'
+	conjunction: '#fff1d5',
+	sextile: '#dbf3ed',
+	square: '#fde3e8',
+	trine: '#dcf2e6',
+	opposition: '#ebe2fb'
+}
+const PARAM_ASPECT_TEXT = {
+	conjunction: '#b3872d',
+	sextile: '#2c978e',
+	square: '#d25a6e',
+	trine: '#348c7a',
+	opposition: '#785bb5'
 }
 const PARAM_ASTEROID_INFO = {
 	ceres: { name: '谷神星', glyph: '谷', color: '#e2b67c' },
@@ -1330,8 +1402,10 @@ export default {
 						key: other.key + '-' + body.key,
 						self: false,
 						text: aspect ? aspect.short : '',
+						aspectKey: aspect ? aspect.aspectKey : '',
+						aspectClass: aspect ? 'aspect-' + aspect.aspectKey : '',
 						style: aspect ? {
-							color: aspect.color,
+							color: PARAM_ASPECT_TEXT[aspect.aspectKey] || aspect.color,
 							backgroundColor: PARAM_ASPECT_BG[aspect.aspectKey] || 'rgba(255, 255, 255, 0.055)'
 						} : null
 					})
@@ -1383,8 +1457,9 @@ export default {
 						colKey: other.key,
 						text: aspect ? aspect.short : '',
 						aspectKey: aspect ? aspect.aspectKey : '',
+						aspectClass: aspect ? 'aspect-' + aspect.aspectKey : '',
 						style: aspect ? {
-							color: aspect.color,
+							color: PARAM_ASPECT_TEXT[aspect.aspectKey] || aspect.color,
 							backgroundColor: PARAM_ASPECT_BG[aspect.aspectKey] || 'rgba(255, 255, 255, 0.055)'
 						} : null
 					}
@@ -1403,6 +1478,7 @@ export default {
 		},
 		paramAspectLegend() {
 			return PARAM_ASPECT_KEYS.map(key => ASPECTS.find(item => item.key === key)).filter(Boolean)
+				.map(item => Object.assign({}, item, { color: PARAM_ASPECT_TEXT[item.key] || item.color }))
 		},
 		paramHouseRows() {
 			const chart = this.kind === 'natal' ? this.paramSourceChart : this.displayChart
@@ -1416,13 +1492,16 @@ export default {
 					id: house.id,
 					cuspSignGlyph: house.signGlyph,
 					cuspSignColor: house.signColor,
+					cuspSignKey: house.signKey,
 					cuspSignName: house.signName,
 					cuspDegreeText: house.degreeText,
 					rulerGlyph: house.rulerGlyph,
 					rulerColor: house.rulerColor,
+					rulerKey: house.rulerKey,
 					rulerName: house.rulerName,
 					rulerSignGlyph: ruler ? ruler.signGlyph : '',
 					rulerSignColor: ruler ? ruler.signColor : '#9c8fb5',
+					rulerSignKey: ruler ? ruler.signKey : '',
 					rulerSignName: ruler ? ruler.signName : '—',
 					rulerHouseId: ruler
 						? (this.kind === 'transit' ? houseIdForLongitude(chart, ruler.longitude) : ruler.houseId)
@@ -1556,6 +1635,24 @@ export default {
 		},
 		showDateBar() {
 			return !!this.dateUnit
+		},
+		targetDateLabel() {
+			return String(this.targetDate || '').replace(/-/g, '.')
+		},
+		dateWeekStrip() {
+			const parts = String(this.targetDate || '').split('-').map(Number)
+			if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return []
+			const selectedDate = new Date(parts[0], parts[1] - 1, parts[2], 12)
+			const start = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - selectedDate.getDay(), 12)
+			const names = ['日', '一', '二', '三', '四', '五', '六']
+			return names.map((name, index) => {
+				const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index, 12)
+				const year = date.getFullYear()
+				const month = String(date.getMonth() + 1).padStart(2, '0')
+				const day = String(date.getDate()).padStart(2, '0')
+				const key = year + '-' + month + '-' + day
+				return { weekday: name, day: String(date.getDate()), dateKey: key, selected: key === this.targetDate }
+			})
 		},
 		skyDayEvents() {
 			if (this.kind !== 'sky') return []
@@ -2097,6 +2194,12 @@ export default {
 				confirmText: '知道了'
 			})
 		},
+		paramBodyIcon(key) {
+			return PARAM_BODY_ICONS[key] || ''
+		},
+		paramSignIcon(key) {
+			return PARAM_SIGN_ICONS[key] || ''
+		},
 		chooseMode() {
 			uni.showActionSheet({
 				itemList: ['现代模式', '古典模式'],
@@ -2151,6 +2254,10 @@ export default {
 		},
 		onTargetDateChange(event) {
 			this.targetDate = event.detail.value
+		},
+		selectDateKey(dateKey) {
+			if (!dateKey || dateKey === this.targetDate) return
+			this.targetDate = dateKey
 		},
 		onTargetTimeChange(event) {
 			this.targetTime = event.detail.value
@@ -6759,6 +6866,1350 @@ export default {
 	font-size: 26rpx;
 	line-height: 1;
 	color: #9285b0;
+}
+
+/* ================= 新设计：浅色粉白主题（保留原布局/功能） ================= */
+
+.astro-page {
+	color: #262431;
+	background-color: #f7f6fa;
+	background-image: linear-gradient(180deg, #fbfafc 0%, #f7f5f9 52%, #f5f3f7 100%);
+}
+
+.sky {
+	display: none;
+}
+
+.topbar {
+	padding: calc(var(--status-bar-height, 0px) + 22rpx) 22rpx 8rpx;
+}
+
+.topbar-side {
+	width: 92rpx;
+}
+
+.topbar-side-right {
+	width: 102rpx;
+}
+
+.nav-btn {
+	width: 62rpx;
+	color: #24222d;
+}
+
+.nav-chevron {
+	margin-top: -5rpx;
+	font-size: 56rpx;
+	font-weight: 300;
+}
+
+.topbar-center {
+	align-items: flex-start;
+	text-align: left;
+}
+
+.topbar-profile-line {
+	display: flex;
+	align-items: center;
+	gap: 10rpx;
+	padding: 6rpx 0;
+}
+
+.topbar-title {
+	margin-top: 0;
+	font-family: inherit;
+	font-size: 35rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.25;
+	color: #22202b;
+}
+
+.topbar-profile-caret {
+	margin-top: -5rpx;
+	font-size: 30rpx;
+	font-weight: 600;
+	line-height: 1;
+	color: #2d2a37;
+}
+
+.topbar-pill {
+	padding: 10rpx 4rpx;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-size: 21rpx;
+	letter-spacing: 0;
+	line-height: 1.2;
+	color: #6f6b79;
+}
+
+.profile-head {
+	display: none;
+}
+
+.content-inner {
+	padding: 2rpx 22rpx 0;
+}
+
+.chart-tabs-shell {
+	height: 73rpx;
+	margin-top: 4rpx;
+	border-bottom: 1rpx solid #ebe7f0;
+}
+
+.chart-tab-pin-line {
+	height: 24rpx;
+	margin: 0 4rpx 0 14rpx;
+	background: #e2ddea;
+}
+
+.chart-tabs-scroll,
+.chart-tabs-row,
+.chart-tab {
+	height: 73rpx;
+}
+
+.chart-tab {
+	padding: 0 17rpx;
+	font-size: 27rpx;
+	line-height: 1.4;
+	color: #797483;
+}
+
+.chart-tab.active {
+	font-weight: 600;
+	color: #22202a;
+}
+
+.chart-tab.active::after {
+	bottom: 0;
+	width: 26rpx;
+	height: 5rpx;
+	background: #f383b1;
+	box-shadow: none;
+}
+
+.chart-tabs-more {
+	width: 45rpx;
+	color: #8e8998;
+}
+
+.chart-head {
+	align-items: center;
+	padding: 18rpx 3rpx 0;
+}
+
+.chart-title {
+	font-size: 30rpx;
+	font-weight: 500;
+	letter-spacing: 0;
+	line-height: 1.4;
+	color: #33303c;
+}
+
+.help-dot {
+	width: 32rpx;
+	height: 32rpx;
+	margin-left: 9rpx;
+	border: 1rpx solid #c9c4d3;
+	font-size: 20rpx;
+	color: #a29daa;
+}
+
+.chart-subtitle {
+	display: none;
+}
+
+.chart-head-right {
+	display: flex;
+	align-items: center;
+	gap: 8rpx;
+	margin-left: 12rpx;
+}
+
+.mode-switch {
+	display: flex;
+	align-items: center;
+	padding: 4rpx;
+	border-radius: 999rpx;
+	background: #f3e8f4;
+	box-sizing: border-box;
+}
+
+.mode-switch-option {
+	padding: 9rpx 19rpx;
+	border-radius: 999rpx;
+	font-size: 24rpx;
+	line-height: 1.25;
+	color: #7b7587;
+	white-space: nowrap;
+}
+
+.mode-switch-option.active {
+	background: #ffd1e5;
+	color: #292531;
+	font-weight: 600;
+	box-shadow: 0 3rpx 10rpx rgba(242, 125, 174, 0.13);
+}
+
+.settings-trigger {
+	width: 50rpx;
+	height: 52rpx;
+	margin-left: 4rpx;
+}
+
+.sliders-icon view {
+	background: #534e5c;
+}
+
+.wheel-wrap {
+	margin-top: 4rpx;
+}
+
+.wheel-halo {
+	background: radial-gradient(circle, rgba(255, 156, 197, 0.2) 0%, rgba(255, 156, 197, 0) 67%);
+}
+
+.wheel-demo-chip {
+	border: 1rpx solid #f0dbe6;
+	background: rgba(255, 255, 255, 0.9);
+	color: #8c6d88;
+}
+
+.chart-meta-line {
+	margin-top: -4rpx;
+	font-size: 19rpx;
+	letter-spacing: 0;
+	color: #a09ca9;
+}
+
+.quick-placement-row {
+	gap: 12rpx;
+	margin-top: 22rpx;
+}
+
+.quick-placement {
+	margin-right: 0;
+	padding: 17rpx 12rpx;
+	border: 1rpx solid #f0ebf4;
+	border-radius: 24rpx;
+	background: #fff;
+	box-shadow: 0 8rpx 24rpx rgba(67, 45, 91, 0.045);
+}
+
+.quick-glyph,
+.quick-icon {
+	flex-shrink: 0;
+	width: 54rpx;
+	height: 54rpx;
+	margin-right: 10rpx;
+	font-size: 42rpx;
+}
+
+.quick-label {
+	font-size: 18rpx;
+	letter-spacing: 0;
+	color: #9c98a8;
+}
+
+.quick-sign {
+	font-size: 25rpx;
+	font-weight: 600;
+	color: #282632;
+}
+
+.quick-degree {
+	color: #8f8b9b;
+}
+
+.wheel-actions-row {
+	min-height: 64rpx;
+	margin-top: 10rpx;
+}
+
+.variant-date-caption {
+	display: none;
+}
+
+.param-btn {
+	padding: 13rpx 25rpx;
+	border: 1rpx solid #f0e5ec;
+	border-radius: 999rpx;
+	background: #fff;
+	font-size: 24rpx;
+	color: #4e4a59;
+	box-shadow: 0 8rpx 22rpx rgba(66, 41, 87, 0.06);
+}
+
+.param-grid-icon view {
+	background: #6c6777;
+	opacity: 0.86;
+}
+
+.reading-mode-tabs {
+	margin-top: 18rpx;
+	border-bottom: 1rpx solid #ece8f1;
+}
+
+.reading-mode-tab {
+	margin-right: 33rpx;
+	padding: 17rpx 2rpx 19rpx;
+	font-size: 28rpx;
+	color: #817d8d;
+}
+
+.reading-mode-tab.active {
+	font-weight: 600;
+	color: #24222d;
+}
+
+.reading-mode-tab.active::after {
+	width: 30rpx;
+	height: 5rpx;
+	background: #f383b1;
+	box-shadow: none;
+}
+
+.reading-mode-spark {
+	color: #e88aae;
+}
+
+/* 日期卡片 + 一周日期条 */
+.date-bar {
+	display: block;
+	height: auto;
+	margin-top: 18rpx;
+	padding: 16rpx 17rpx 10rpx;
+	border: 1rpx solid #f0ebf4;
+	border-radius: 28rpx;
+	background: #fff;
+	box-shadow: 0 12rpx 34rpx rgba(70, 46, 91, 0.06);
+}
+
+.date-bar-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 70rpx;
+}
+
+.date-arrow {
+	width: 52rpx;
+	height: 56rpx;
+	font-size: 42rpx;
+	font-weight: 300;
+	color: #5d5869;
+}
+
+.date-main {
+	gap: 11rpx;
+}
+
+.date-calendar-icon {
+	position: relative;
+	width: 30rpx;
+	height: 29rpx;
+	flex-shrink: 0;
+	box-sizing: border-box;
+	border: 3rpx solid #ed8db5;
+	border-top-width: 8rpx;
+	border-radius: 6rpx;
+}
+
+.date-calendar-icon::before,
+.date-calendar-icon::after {
+	content: '';
+	position: absolute;
+	top: -12rpx;
+	width: 3rpx;
+	height: 9rpx;
+	border-radius: 2rpx;
+	background: #ed8db5;
+}
+
+.date-calendar-icon::before { left: 5rpx; }
+.date-calendar-icon::after { right: 5rpx; }
+
+.date-part {
+	padding: 8rpx 0;
+	font-size: 30rpx;
+	font-weight: 600;
+	letter-spacing: 0.5rpx;
+	line-height: 1.4;
+	color: #24212c;
+}
+
+.date-part-time {
+	margin-left: 3rpx;
+}
+
+.date-unit {
+	width: 42rpx;
+	height: 42rpx;
+	margin-left: 2rpx;
+	border-radius: 14rpx;
+	background: #ff89b6;
+	box-shadow: 0 5rpx 14rpx rgba(255, 126, 173, 0.24);
+	font-size: 23rpx;
+	color: #fff;
+}
+
+.date-week-strip {
+	display: flex;
+	align-items: stretch;
+	justify-content: space-between;
+	margin-top: 10rpx;
+	padding-top: 14rpx;
+	border-top: 1rpx solid #f2edf4;
+}
+
+.date-week-cell {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 8rpx 0 11rpx;
+	border-radius: 20rpx;
+}
+
+.date-week-name {
+	font-size: 21rpx;
+	font-weight: 400;
+	line-height: 1.3;
+	color: #9e99a8;
+}
+
+.date-week-day {
+	margin-top: 5rpx;
+	font-size: 29rpx;
+	font-weight: 600;
+	line-height: 1.2;
+	color: #292633;
+}
+
+.date-week-cell.active {
+	background: #413a55;
+	box-shadow: 0 8rpx 18rpx rgba(51, 40, 74, 0.18);
+}
+
+.date-week-cell.active .date-week-name,
+.date-week-cell.active .date-week-day {
+	color: #fff;
+}
+
+/* 通用浅色卡片 */
+.astro-page .glass {
+	border: 1rpx solid #f0ebf4;
+	background: #fff;
+	box-shadow: 0 12rpx 36rpx rgba(62, 42, 86, 0.055);
+}
+
+/* 行运解读 / 今日天象 / 行运卡片 */
+.structured-head {
+	padding: 11rpx 2rpx 0;
+}
+
+.structured-head-left {
+	gap: 0;
+}
+
+.structured-head-icon {
+	width: 47rpx;
+	height: 47rpx;
+	border-radius: 16rpx;
+	background: #f4eafc;
+	color: #a779ce;
+	font-size: 23rpx;
+}
+
+.structured-head-title {
+	margin-left: 12rpx;
+	font-family: inherit;
+	font-size: 35rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.35;
+	color: #22202b;
+}
+
+.structured-mascot {
+	width: 103rpx;
+	height: 91rpx;
+	margin-left: 8rpx;
+}
+
+.structured-more-btn {
+	margin-left: auto;
+	padding: 8rpx 23rpx;
+	border: 1.5rpx solid #83cbd3;
+	border-radius: 999rpx;
+	background: #fff;
+	font-size: 23rpx;
+	font-weight: 500;
+	color: #42aab5;
+}
+
+.structured-disclaimer {
+	margin-top: 9rpx;
+	padding: 0 2rpx 2rpx;
+	font-size: 20rpx;
+	line-height: 1.75;
+	color: #a09caa;
+}
+
+.basic-loading-card .ai-loading {
+	padding: 20rpx 0;
+	color: #777382;
+}
+
+.ai-loading {
+	color: #777382;
+}
+
+.ai-loading-dot {
+	background: #f08bb5;
+	box-shadow: 0 0 0 6rpx rgba(240, 139, 181, 0.13);
+}
+
+.basic-empty-card .ai-reading-note {
+	color: #8d8998;
+}
+
+.ai-generate-btn {
+	height: 80rpx;
+	border: 1rpx solid #ffd1e4;
+	border-radius: 999rpx;
+	background: linear-gradient(135deg, #fff0f7 0%, #ffe4f1 100%);
+	font-size: 26rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	color: #c2538e;
+}
+
+.ai-error-text {
+	color: #c15b82;
+}
+
+.ai-reading-note {
+	color: #8e8a99;
+}
+
+.reading-card {
+	margin-top: 18rpx;
+	padding: 29rpx 25rpx 0;
+	border-radius: 30rpx;
+	background: #fff;
+}
+
+.reading-card-title {
+	font-family: inherit;
+	font-size: 35rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.4;
+	color: #25232e;
+}
+
+.reading-card-tag {
+	margin-left: 8rpx;
+	padding: 5rpx 14rpx;
+	border: 0;
+	border-radius: 999rpx;
+	font-size: 20rpx;
+	line-height: 1.35;
+	color: #7b87c4;
+	background: #edf1ff;
+}
+
+.reading-card-tag:nth-child(3n + 2) {
+	color: #42a69b;
+	background: #e8f8f1;
+}
+
+.reading-card-tag:nth-child(3n) {
+	color: #c77da4;
+	background: #fceef5;
+}
+
+.reading-card-progress {
+	height: 15rpx;
+	margin-top: 18rpx;
+	background: #edf0f4;
+}
+
+.reading-card-progress-fill {
+	background: linear-gradient(90deg, #8ae3e8 0%, #54d2dc 100%);
+}
+
+.reading-card-meta {
+	align-items: center;
+	margin-top: 14rpx;
+}
+
+.reading-card-trigger {
+	font-size: 23rpx;
+	color: #777382;
+}
+
+.reading-card-time {
+	font-size: 22rpx;
+	color: #3daab7;
+}
+
+.reading-card-body {
+	margin-top: 17rpx;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.reading-card-text {
+	font-size: 26rpx;
+	line-height: 1.85;
+	color: #3f3c47;
+}
+
+.basic-card-more,
+.reading-card-more {
+	font-size: 23rpx;
+	color: #3daab7;
+}
+
+.reading-card-community {
+	margin-top: 14rpx;
+	padding: 18rpx 0 19rpx;
+	border-top: 1rpx solid #f0edf4;
+	font-size: 22rpx;
+	font-weight: 500;
+	color: #65616e;
+}
+
+.reading-card-community-arrow {
+	color: #3daab7;
+}
+
+.transit-all-cards-link {
+	color: #7e7a89;
+}
+
+.transit-all-cards-arrow {
+	color: #a19cab;
+}
+
+.element-card {
+	margin-top: 18rpx;
+	padding: 28rpx 25rpx 25rpx;
+}
+
+.element-card-title {
+	font-family: inherit;
+	font-size: 34rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	color: #24222e;
+}
+
+.element-donut-hole {
+	border-color: #f0edf4;
+	background: #fff;
+	box-shadow: none;
+}
+
+.element-legend-main {
+	font-size: 22rpx;
+	color: #55515e;
+}
+
+.element-legend-type {
+	color: #9a96a5;
+}
+
+.element-divider {
+	background: #f0edf4;
+}
+
+.element-summary-text {
+	font-size: 25rpx;
+	line-height: 1.9;
+	color: #504d5a;
+}
+
+/* AI 深度解读 */
+.ai-reading-panel {
+	margin-top: 18rpx;
+	padding: 28rpx 25rpx 26rpx;
+}
+
+.ai-reading-orb {
+	background: #fbeaf5;
+	color: #d476ae;
+}
+
+.ai-reading-title {
+	font-size: 30rpx;
+	font-weight: 600;
+	color: #25232e;
+}
+
+.ai-reading-sub {
+	color: #9a96a5;
+}
+
+.ai-section-tabs {
+	border-bottom: 1rpx solid #f0edf4;
+}
+
+.ai-section-tab {
+	border: 1rpx solid #eee9f3;
+	background: #f8f6fa;
+	color: #777382;
+}
+
+.ai-section-tab.active {
+	border-color: #ffcfe2;
+	background: #fff0f7;
+	color: #bb4e88;
+}
+
+.ai-result-text {
+	color: #484551;
+}
+
+.ai-meta-row {
+	border-top: 1rpx solid #f0edf4;
+}
+
+.ai-meta-main {
+	color: #9a96a4;
+}
+
+.ai-meta-cost {
+	color: #7a7588;
+}
+
+.ai-again-btn {
+	border: 1rpx solid #ecdae5;
+	background: #fff;
+	color: #bd719a;
+}
+
+.ai-reading-note {
+	color: #8e8a99;
+}
+
+.signal-index {
+	color: #de8ab4;
+}
+
+.signal-title {
+	color: #25232e;
+}
+
+.signal-text {
+	color: #55515e;
+}
+
+.relocation-note-kicker {
+	color: #d68bb2;
+}
+
+.relocation-note-title {
+	color: #292633;
+}
+
+.relocation-note-text {
+	color: #605c6c;
+}
+
+.astro-disclaimer {
+	margin: 30rpx 4rpx 0;
+	font-size: 19rpx;
+	line-height: 1.7;
+	color: #9d99a8;
+}
+
+/* 今日星象 */
+.sky-events-block {
+	margin-top: 18rpx;
+	padding: 25rpx 24rpx 20rpx;
+	border: 1rpx solid #f0ebf4;
+	border-radius: 28rpx;
+	background: #fff;
+	box-shadow: 0 12rpx 36rpx rgba(62, 42, 86, 0.055);
+}
+
+.sky-events-head {
+	margin: 0 0 5rpx;
+}
+
+.sky-events-icon {
+	width: 44rpx;
+	height: 44rpx;
+	margin-right: 12rpx;
+	border: 1rpx solid #f0c9dc;
+	border-radius: 13rpx;
+	background: #fff0f7;
+	color: #e27fa9;
+}
+
+.sky-events-title {
+	font-family: inherit;
+	font-size: 35rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	color: #23212c;
+}
+
+.sky-events-count {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-size: 21rpx;
+	color: #9692a1;
+}
+
+.sky-events-sub {
+	margin: 0 2rpx 12rpx;
+	font-size: 20rpx;
+	color: #9c98a8;
+}
+
+.sky-events-card {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.sky-event-row {
+	min-height: 78rpx;
+	margin-top: 10rpx;
+	padding: 16rpx 20rpx;
+	border: 0;
+	border-radius: 18rpx;
+	background: #fff4f9;
+}
+
+.sky-event-time {
+	width: 86rpx;
+	font-size: 26rpx;
+	font-weight: 600;
+	color: #ed6f9e;
+}
+
+.sky-event-dot {
+	display: none;
+}
+
+.sky-event-title {
+	margin-left: 10rpx;
+	font-size: 26rpx;
+	color: #282531;
+}
+
+.sky-events-empty {
+	color: #9d99a8;
+}
+
+.sky-events-more {
+	margin-top: 15rpx;
+	padding: 18rpx 3rpx 0;
+	border: 0;
+	border-top: 1rpx solid #f1edf4;
+	border-radius: 0;
+	background: transparent;
+	font-size: 21rpx;
+	letter-spacing: 0;
+	color: #7b7688;
+}
+
+.sky-events-more-arrow {
+	color: #a49eaf;
+	font-size: 27rpx;
+}
+
+.sky-events-foot {
+	margin-top: 10rpx;
+	font-size: 19rpx;
+	color: #a5a1ad;
+}
+
+/* 参数 / 解读列表抽屉 */
+.sheet-mask {
+	background: rgba(30, 20, 42, 0.32);
+}
+
+.sheet-panel.sheet-params {
+	height: 92vh;
+	padding: 0 26rpx;
+	border-top: 0;
+	border-radius: 36rpx 36rpx 0 0;
+	background: #f7f6fa;
+	box-shadow: 0 -20rpx 70rpx rgba(30, 20, 45, 0.16);
+}
+
+.sheet-params .sheet-grabber {
+	margin-top: 14rpx;
+	background: #d8d2df;
+}
+
+.sheet-params .sheet-head {
+	position: relative;
+	align-items: center;
+	justify-content: center;
+	padding: 16rpx 62rpx 12rpx;
+}
+
+.sheet-params .sheet-heading {
+	flex: 0 1 auto;
+	align-items: center;
+	text-align: center;
+}
+
+.sheet-params .sheet-kicker {
+	display: none;
+}
+
+.sheet-params .sheet-title {
+	margin-top: 0;
+	font-family: inherit;
+	font-size: 32rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.4;
+	color: #24212c;
+}
+
+.sheet-params .sheet-close {
+	position: absolute;
+	left: 0;
+	top: 7rpx;
+	justify-content: flex-start;
+	width: 58rpx;
+	height: 58rpx;
+	border-radius: 0;
+	background: transparent;
+	font-size: 53rpx;
+	font-weight: 300;
+	color: #24212d;
+}
+
+.sheet-params .sheet-scroll {
+	margin-top: 2rpx;
+}
+
+.sheet-params .natal-param-tabs {
+	margin: 7rpx 0 23rpx;
+	border-bottom: 1rpx solid #ebe6ef;
+}
+
+.sheet-params .natal-param-tab {
+	padding: 15rpx 0 20rpx;
+	font-size: 28rpx;
+	color: #777281;
+}
+
+.sheet-params .natal-param-tab.active {
+	font-weight: 600;
+	color: #24212c;
+}
+
+.sheet-params .natal-param-tab.active::after {
+	left: 30%;
+	right: 30%;
+	height: 5rpx;
+	background: #f083b0;
+	box-shadow: none;
+}
+
+.sheet-params .param-context {
+	display: none;
+}
+
+.sheet-params .param-card {
+	margin-bottom: 20rpx;
+	padding: 27rpx 21rpx 10rpx;
+	border: 1rpx solid #f0ebf4;
+	border-radius: 28rpx;
+	background: #fff;
+	box-shadow: 0 10rpx 30rpx rgba(62, 42, 86, 0.045);
+}
+
+.sheet-params .param-card-head {
+	padding: 0 3rpx 13rpx;
+}
+
+.sheet-params .param-card-title {
+	font-family: inherit;
+	font-size: 34rpx;
+	font-weight: 600;
+	letter-spacing: 0;
+	color: #24212c;
+}
+
+.sheet-params .param-card-count {
+	font-size: 20rpx;
+	color: #a19caa;
+}
+
+.sheet-params .param-grid-row {
+	min-height: 68rpx;
+	padding: 10rpx 3rpx;
+	border-bottom: 1rpx solid #f2eef5;
+	color: #3f3c48;
+}
+
+.sheet-params .param-grid-row:last-child {
+	border-bottom: 0;
+}
+
+.sheet-params .param-grid-head {
+	min-height: 52rpx;
+	padding-top: 3rpx;
+	padding-bottom: 9rpx;
+	border-radius: 12rpx;
+	background: #f7f4f9;
+	font-size: 19rpx;
+	color: #9c97a6;
+}
+
+.sheet-params .param-grid-head text:first-child {
+	padding-left: 8rpx;
+}
+
+.param-body-icon {
+	display: block;
+	flex-shrink: 0;
+	width: 37rpx;
+	height: 37rpx;
+}
+
+.param-ruler-body-icon {
+	width: 32rpx;
+	height: 32rpx;
+}
+
+.param-sign-icon {
+	display: block;
+	flex-shrink: 0;
+	width: 31rpx;
+	height: 31rpx;
+	margin-right: 5rpx;
+}
+
+.sheet-params .param-name-text {
+	margin-left: 8rpx;
+	font-size: 25rpx;
+	color: #292631;
+}
+
+.sheet-params .param-position-text {
+	margin-left: 6rpx;
+	font-size: 22rpx;
+	color: #534f5e;
+}
+
+.sheet-params .param-retro {
+	width: 68rpx;
+	font-size: 19rpx;
+	color: #bbb6c4;
+}
+
+.sheet-params .param-retro.on {
+	padding: 4rpx 8rpx;
+	border-radius: 9rpx;
+	background: #fdecf3;
+	color: #d1699c;
+}
+
+.sheet-params .param-house-id {
+	padding-left: 5rpx;
+	font-size: 22rpx;
+	color: #45414f;
+}
+
+.sheet-params .param-ruler-text {
+	font-size: 21rpx;
+	color: #55515e;
+}
+
+.sheet-params .param-ruler-glyph {
+	font-size: 29rpx;
+}
+
+.param-aspect-hint {
+	display: block;
+	margin: -6rpx 3rpx 12rpx;
+	font-size: 20rpx;
+	line-height: 1.5;
+	color: #9792a1;
+}
+
+.sheet-params .param-aspect-legend {
+	padding: 16rpx 0 12rpx;
+	border-top: 1rpx solid #f0edf4;
+}
+
+.sheet-params .param-aspect-legend-text {
+	font-size: 18rpx;
+	color: #777381;
+}
+
+.sheet-params .param-aspect-cell {
+	border-radius: 8rpx;
+	background: #f7f5f9;
+	color: #6e6a78;
+}
+
+.sheet-params .param-aspect-cell.is-self {
+	background: #f0edf4;
+	color: #575360;
+}
+
+.sheet-params .param-aspect-cell.has-aspect {
+	font-weight: 600;
+}
+
+.sheet-params .param-transit-axis-label {
+	color: #8f8a9a;
+}
+
+.sheet-params .param-transit-aspect-row .param-aspect-cell {
+	border-radius: 8rpx;
+}
+
+.sheet-params .sheet-footnote {
+	margin: 4rpx 5rpx 0;
+	font-size: 19rpx;
+	color: #a29eac;
+}
+
+.sheet-params .param-snapshot-status {
+	margin-top: 12rpx;
+	font-size: 19rpx;
+}
+
+.sheet-params .param-snapshot-ok {
+	color: #4d9d92;
+}
+
+.sheet-params .param-snapshot-retry {
+	color: #c36f8e;
+}
+
+/* 本命盘参数 · 解读列表 */
+.sheet-params .natal-reading-tabs {
+	margin: 4rpx 0 20rpx;
+	padding: 8rpx;
+	border-radius: 22rpx;
+	background: #eeeaf2;
+}
+
+.sheet-params .natal-reading-tab {
+	padding: 14rpx 0;
+	border-radius: 16rpx;
+	font-size: 25rpx;
+	color: #777281;
+}
+
+.sheet-params .natal-reading-tab.active {
+	background: #fff;
+	font-weight: 600;
+	color: #25222e;
+	box-shadow: 0 3rpx 12rpx rgba(48, 30, 70, 0.07);
+}
+
+.sheet-params .natal-reading-state {
+	margin: 14rpx 0;
+	padding: 68rpx 34rpx;
+	border-radius: 28rpx;
+	font-size: 25rpx;
+	color: #807b8b;
+}
+
+.sheet-params .natal-reading-state-title {
+	color: #2e2b38;
+}
+
+.sheet-params .natal-reading-state-sub {
+	color: #9b96a5;
+}
+
+.sheet-params .natal-reading-error-text {
+	color: #c15b82;
+}
+
+.sheet-params .natal-reading-retry {
+	border-color: #f0cadd;
+	background: #fff2f8;
+	color: #bd5a8c;
+}
+
+.sheet-params .natal-reading-card {
+	margin-top: 16rpx;
+	padding: 25rpx 25rpx 0;
+	border: 1rpx solid #f0ebf4;
+	border-radius: 26rpx;
+	background: #fff;
+	box-shadow: 0 10rpx 30rpx rgba(62, 42, 86, 0.045);
+}
+
+.sheet-params .natal-reading-glyph {
+	width: 45rpx;
+	height: 45rpx;
+	background: #f7f4fa;
+	font-size: 27rpx;
+}
+
+.sheet-params .natal-reading-title {
+	font-size: 32rpx;
+	font-weight: 600;
+	color: #25222e;
+}
+
+.sheet-params .natal-reading-guide {
+	margin-top: 12rpx;
+	font-size: 22rpx;
+	font-weight: 500;
+	color: #8c76ac;
+}
+
+.sheet-params .natal-reading-guide::before {
+	content: '✦ ';
+	color: #ba8ad0;
+}
+
+.sheet-params .natal-reading-body {
+	margin-top: 14rpx;
+	font-size: 26rpx;
+	line-height: 1.85;
+	color: #55515e;
+}
+
+.sheet-params .natal-reading-text {
+	color: #55515e;
+}
+
+.sheet-params .natal-reading-more {
+	color: #3daab7;
+}
+
+.sheet-params .natal-reading-community {
+	margin-top: 18rpx;
+	padding: 18rpx 0 19rpx;
+	border-top: 1rpx solid #f0edf4;
+	gap: 8rpx;
+}
+
+.sheet-params .natal-reading-flame {
+	filter: grayscale(1) brightness(0.65);
+	font-size: 23rpx;
+	opacity: 0.7;
+}
+
+.sheet-params .natal-reading-community-text {
+	font-size: 23rpx;
+	color: #64606e;
+}
+
+.sheet-params .natal-reading-arrow {
+	font-size: 31rpx;
+	color: #a19cab;
+}
+
+.sheet-params .natal-reading-bottom-space {
+	height: 25rpx;
+}
+
+.chart-tabs-row .chart-tab:nth-child(n + 6) {
+	display: none;
+}
+
+/* 基础解读里内嵌的同类评论区预览：跟随新的白色卡片 */
+.astro-page :deep(.pc-section) {
+	border-top-color: #f0edf4;
+}
+
+.astro-page :deep(.pc-title) {
+	letter-spacing: 0;
+	color: #24222e;
+}
+
+.astro-page :deep(.pc-type-chip) {
+	border-color: #f5dce9;
+	background: #fff2f8;
+	color: #bd6d98;
+}
+
+.astro-page :deep(.pc-all) {
+	color: #6d687c;
+}
+
+.astro-page :deep(.pc-rule) {
+	color: #9a95a5;
+}
+
+.astro-page :deep(.pc-state),
+.astro-page :deep(.pc-empty) {
+	color: #8f8a9a;
+}
+
+.astro-page :deep(.pc-error) {
+	color: #c15b82;
+}
+
+.astro-page :deep(.pc-retry) {
+	color: #bd719a;
+}
+
+.astro-page :deep(.pc-comment) {
+	border-color: #f0edf4;
+	background: #faf8fb;
+}
+
+.astro-page :deep(.pc-avatar) {
+	background: #efeaf4;
+}
+
+.astro-page :deep(.pc-avatar-fallback) {
+	background: linear-gradient(140deg, #f6cddd, #cbbee8);
+	color: #60486c;
+}
+
+.astro-page :deep(.pc-name) {
+	color: #3e3a49;
+}
+
+.astro-page :deep(.pc-mine) {
+	background: #eaf8f4;
+	color: #3b9c91;
+}
+
+.astro-page :deep(.pc-time),
+.astro-page :deep(.pc-metric) {
+	color: #9893a2;
+}
+
+.astro-page :deep(.pc-content) {
+	color: #514d5c;
+}
+
+.astro-page :deep(.pc-heat) {
+	color: #a68b65;
+}
+
+.astro-page :deep(.pc-community-link) {
+	border-color: #f5dce9;
+	background: #fff3f9;
+}
+
+.astro-page :deep(.pc-community-main) {
+	color: #a65c84;
+}
+
+.astro-page :deep(.pc-community-more) {
+	color: #a17f93;
 }
 
 </style>
