@@ -150,11 +150,14 @@ export function createRenderer(cv, resolveDice, seed = 7134) {
   function project() {
     for (let d of dice) {
       let rho = 0.974 + 0.114 * sin(d.i * 13.98 + 0.55 + ang * 1.4);
-      d.x = d.X * rho;
-      d.yp = d.Y * rho;
+      // 透视投影：z 越靠近观察者，骰子越大、离中心越远；转到球体背面则同步缩小。
+      // 用 1/(1 - k·z) 而不是线性微调，让拖动/旋转时的远近层次更明显。
+      const depth = 1 / (1 - 0.36 * d.Z);
+      d.x = d.X * rho * depth;
+      d.yp = d.Y * rho * depth;
       d.z = d.Z;
       d.bright = 0.155 + 0.845 * smooth((d.z + 0.435) / 0.9);
-      d.size = 0.106 + 0.011 * d.z + 4e-3 * cos(d.i * 3.7);
+      d.size = (0.097 + 3e-3 * cos(d.i * 3.7)) * depth;
     }
     ordered.sort((a, b) => a.z - b.z);
     for (let i = 0; i < ordered.length; i++) {
