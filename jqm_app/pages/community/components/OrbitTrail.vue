@@ -296,8 +296,10 @@ main {
   overflow: hidden;
   isolation: isolate;
   width: min(100vw, 480px);
+  height: 100vh;
   height: 100svh;
-  min-height: 640px;
+  height: 100dvh;
+  min-height: 480px;
   max-height: 1000px;
   display: flex;
   flex-direction: column;
@@ -446,6 +448,8 @@ footer {
   min-height: 20px;
 }
 dialog {
+  position: fixed;
+  inset: 0;
   background: #10192b;
   color: white;
   width: min(90%, 390px);
@@ -485,7 +489,9 @@ dialog p {
 }
 .orbit.reading {
   height: auto;
-  min-height: clamp(640px, 100svh, 1000px);
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
   max-height: none;
 }
 .reading .sky {
