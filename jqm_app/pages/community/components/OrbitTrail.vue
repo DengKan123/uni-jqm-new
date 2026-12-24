@@ -450,6 +450,8 @@ dialog {
   color: white;
   width: min(90%, 390px);
   max-height: 75vh;
+  /* uni-app H5 的全局样式会把 dialog 的 UA margin:auto 重置为 0，显式恢复居中。 */
+  margin: auto;
   padding: 22px;
 }
 dialog::backdrop {
