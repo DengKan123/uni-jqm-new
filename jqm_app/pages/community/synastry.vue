@@ -1,5 +1,60 @@
 <template>
-	<view class="syn-page" :class="'skin-' + skinTone">
+	<view class="syn-page" :class="['skin-' + skinTone, { 'selection-active': selectionMode }]">
+		<view v-if="selectionMode" class="syn-pick-page">
+			<view class="syn-pick-head">
+				<view class="syn-back syn-pick-back" @click="goBack"><text>‹</text></view>
+				<view class="syn-pick-heading">
+					<text class="syn-pick-kicker">SYNASTRY · ARCHIVES</text>
+					<text class="syn-pick-title">选择合盘档案</text>
+				</view>
+				<text class="syn-pick-count">{{ draftIds.length }}/2</text>
+			</view>
+			<view class="syn-pick-hint">
+				<text class="syn-pick-hint-main">选择两位档案进入合盘：先选的为主盘，后选的为合盘对象。</text>
+				<text class="syn-pick-hint-sub">必须选择两位不同的档案，也可以先添加新的档案。</text>
+			</view>
+			<view class="syn-pick-search-box">
+				<text class="syn-pick-search-icon">⌕</text>
+				<input v-model="profileSearch" class="syn-pick-search-input" type="text" placeholder="搜索档案"
+					placeholder-style="color: #b7a9b2" />
+				<text v-if="profileSearch" class="syn-pick-search-clear" @click="profileSearch = ''">×</text>
+			</view>
+			<scroll-view class="syn-pick-list" scroll-y :show-scrollbar="false">
+				<view v-if="!profiles.length" class="syn-pick-empty">
+					<text class="syn-pick-empty-star">✦</text>
+					<text class="syn-pick-empty-title">还没有星盘档案</text>
+					<text class="syn-pick-empty-text">合盘需要两个人的出生信息。先添加两位档案，再回来选择要合盘的两个人。</text>
+					<view class="syn-pick-add syn-pick-empty-add" @click="goAddProfile"><text>＋ 添加档案</text></view>
+				</view>
+				<view v-else-if="!filteredProfiles.length" class="syn-pick-noresult"><text>没有找到匹配的档案</text></view>
+				<view v-for="p in filteredProfiles" :key="'syn-pick-' + p.id" class="syn-pick-row"
+					:class="{ picked: pickIndex(p.id) !== -1 }" @click="toggleDraft(p.id)">
+					<view class="syn-pick-check"><text v-if="pickIndex(p.id) !== -1">{{ pickIndex(p.id) + 1 }}</text></view>
+					<view class="syn-pick-avatar"><text>{{ avatarOf(p) }}</text></view>
+					<view class="syn-pick-main">
+						<view class="syn-pick-name-line">
+							<text class="syn-pick-name">{{ p.name }}</text>
+							<text v-if="pickIndex(p.id) === 0" class="syn-pick-role">主盘</text>
+							<text v-else-if="pickIndex(p.id) === 1" class="syn-pick-role secondary">合盘对象</text>
+						</view>
+						<text class="syn-pick-meta">{{ profileMeta(p) }}</text>
+					</view>
+				</view>
+				<view v-if="profiles.length" class="syn-pick-add" @click="goAddProfile"><text>＋ 添加档案</text></view>
+				<view class="syn-pick-bottom-space"></view>
+			</scroll-view>
+			<view class="syn-pick-foot">
+				<view class="syn-pick-selected">
+					<text class="syn-pick-selected-main">已选择 {{ draftIds.length }}/2 人</text>
+					<text class="syn-pick-selected-names">{{ draftNames || '请选择两位档案' }}</text>
+				</view>
+				<view class="syn-pick-confirm" :class="{ disabled: !canConfirmSelection }" @click="confirmSelection">
+					<text>选择完成</text>
+				</view>
+			</view>
+		</view>
+
+		<template v-else>
 		<view class="syn-top">
 			<view class="syn-topbar">
 				<view class="syn-back" @click="goBack"><text>‹</text></view>
@@ -190,6 +245,7 @@
 				</scroll-view>
 			</view>
 		</view>
+		</template>
 	</view>
 </template>
 
@@ -229,7 +285,10 @@
 				errorMessage: '',
 				expandedCards: {},
 				paramsVisible: false,
-				skinTone: 'rose'
+				skinTone: 'rose',
+				selectionMode: true,
+				draftIds: [],
+				profileSearch: ''
 			}
 		},
 		computed: {
@@ -247,6 +306,22 @@
 			},
 			partnerName() {
 				return this.partnerProfile ? this.partnerProfile.name : '选择档案'
+			},
+			filteredProfiles() {
+				const q = String(this.profileSearch || '').trim().toLowerCase()
+				if (!q) return this.profiles
+				return this.profiles.filter(item => {
+					return [item.name, item.city, item.gender].join(' ').toLowerCase().indexOf(q) !== -1
+				})
+			},
+			draftNames() {
+				return this.draftIds.map(id => {
+					const item = this.profiles.find(p => p.id === id)
+					return item ? item.name : ''
+				}).filter(Boolean).join(' × ')
+			},
+			canConfirmSelection() {
+				return this.draftIds.length === 2
 			},
 			variantState() {
 				if (!this.hasPair) return { variant: null, error: '' }
@@ -339,7 +414,10 @@
 			}
 			if (options && options.kind && SYNASTRY_TYPE_BY_KEY[options.kind]) this.activeKey = options.kind
 			this.loadLocalProfiles()
-			this.ensureReading()
+			const draft = [this.activeId, this.partnerId].filter((id, index, arr) => id && arr.indexOf(id) === index)
+			this.draftIds = draft.length === 2 ? draft : []
+			// 从社区「合盘」入口进入时，先展示两位档案的选择页；选择完成后才排盘和调用 AI。
+			this.selectionMode = true
 		},
 		methods: {
 			loadLocalProfiles() {
@@ -370,22 +448,57 @@
 				uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/community/community' }) })
 			},
 			choosePartner() {
-				const others = this.profiles.filter(item => item.id !== this.activeId)
-				if (!others.length) {
-					uni.showToast({ title: '请先添加另一位档案', icon: 'none' })
+				if (!this.profiles.length) {
+					this.goAddProfile()
 					return
 				}
-				uni.showActionSheet({
-					itemList: others.map(item => item.name || '未命名档案'),
-					success: res => {
-						const picked = others[res.tapIndex]
-						if (!picked || picked.id === this.partnerId) return
-						this.partnerId = picked.id
-						try { uni.setStorageSync(PARTNER_KEY, picked.id) } catch (e) {}
-						this.expandedCards = {}
-						this.ensureReading()
-					}
-				})
+				const draft = [this.activeId, this.partnerId].filter((id, index, arr) => id && arr.indexOf(id) === index)
+				this.draftIds = draft.length === 2 ? draft : []
+				this.profileSearch = ''
+				this.selectionMode = true
+			},
+			pickIndex(id) {
+				return this.draftIds.indexOf(id)
+			},
+			avatarOf(profile) {
+				return String((profile && profile.name) || '档').slice(0, 1)
+			},
+			profileMeta(profile) {
+				const date = String((profile && profile.birthDate) || '').replace(/-/g, '.')
+				const time = (profile && profile.birthTime) || ''
+				const city = (profile && profile.city) || ''
+				return [date, time, city].filter(Boolean).join(' · ')
+			},
+			toggleDraft(id) {
+				const index = this.draftIds.indexOf(id)
+				if (index !== -1) {
+					this.draftIds.splice(index, 1)
+					return
+				}
+				if (this.draftIds.length >= 2) {
+					uni.showToast({ title: '合盘最多选择两位档案', icon: 'none' })
+					return
+				}
+				this.draftIds.push(id)
+			},
+			confirmSelection() {
+				if (this.draftIds.length !== 2) {
+					uni.showToast({ title: '需要选择两位不同的档案', icon: 'none' })
+					return
+				}
+				const picked = this.draftIds.slice(0, 2)
+				this.activeId = picked[0]
+				this.partnerId = picked[1]
+				try {
+					uni.setStorageSync(ACTIVE_KEY, this.activeId)
+					uni.setStorageSync(PARTNER_KEY, this.partnerId)
+				} catch (e) {}
+				this.selectionMode = false
+				this.expandedCards = {}
+				this.loadingKey = ''
+				this.errorKey = ''
+				this.errorMessage = ''
+				this.ensureReading()
 			},
 			selectType(key) {
 				if (key === this.activeKey) return
@@ -607,5 +720,46 @@
 	.syn-param-value { flex: 1; color: #403443; }
 	.syn-param-house { width: 110rpx; color: #b691a8; text-align: right; font-size: 24rpx; }
 	.syn-sheet-sub { font-weight: 600; font-size: 29rpx; margin-top: 30rpx; }
+	.syn-page.selection-active { padding-bottom: 0; }
+	.syn-pick-page { height: calc(100vh - var(--status-bar-height, 0px)); margin: 0 -24rpx; padding: 0 24rpx; box-sizing: border-box; display: flex; flex-direction: column; background: linear-gradient(180deg, #fff7fa 0%, #fffaf9 38%, #fffaf9 100%); }
+	.syn-pick-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 154rpx; padding-top: 10rpx; }
+	.syn-pick-back { position: absolute; left: 0; top: 44rpx; width: 64rpx; font-size: 58rpx; }
+	.syn-pick-heading { display: flex; flex-direction: column; align-items: center; gap: 6rpx; }
+	.syn-pick-kicker { color: #d48daa; font-size: 20rpx; letter-spacing: 3rpx; }
+	.syn-pick-title { color: #332731; font-size: 42rpx; font-weight: 700; letter-spacing: 1rpx; }
+	.syn-pick-count { position: absolute; right: 2rpx; bottom: 28rpx; color: #b28da2; font-size: 25rpx; background: #fbe9f2; padding: 5rpx 15rpx; border-radius: 20rpx; }
+	.syn-pick-hint { padding: 24rpx 27rpx; border-radius: 25rpx; background: linear-gradient(130deg, #fff0f6, #fce9f3); border: 2rpx solid #fbe1eb; display: flex; flex-direction: column; gap: 10rpx; }
+	.syn-pick-hint-main { color: #70445d; font-size: 27rpx; line-height: 1.55; }
+	.syn-pick-hint-sub { color: #b08ba0; font-size: 23rpx; line-height: 1.55; }
+	.syn-pick-search-box { margin: 22rpx 0 12rpx; height: 76rpx; border-radius: 24rpx; background: #fff; border: 2rpx solid #f4e5ed; box-shadow: 0 5rpx 18rpx rgba(169, 118, 148, .06); display: flex; align-items: center; padding: 0 23rpx; }
+	.syn-pick-search-icon { font-size: 38rpx; color: #c09aab; margin-right: 13rpx; }
+	.syn-pick-search-input { flex: 1; height: 70rpx; line-height: 70rpx; font-size: 27rpx; color: #453541; }
+	.syn-pick-search-clear { color: #c7a1b4; font-size: 38rpx; padding: 0 8rpx; }
+	.syn-pick-list { flex: 1; min-height: 0; height: 0; padding: 8rpx 0 0; }
+	.syn-pick-row { display: flex; align-items: center; gap: 18rpx; min-height: 112rpx; margin-bottom: 14rpx; padding: 17rpx 21rpx; box-sizing: border-box; background: #fff; border: 2rpx solid #fbebf2; border-radius: 26rpx; box-shadow: 0 6rpx 22rpx rgba(169, 119, 148, .06); }
+	.syn-pick-row.picked { border-color: #edafc9; background: linear-gradient(120deg, #fff8fb, #fdf0f7); box-shadow: 0 8rpx 24rpx rgba(212, 121, 162, .12); }
+	.syn-pick-check { width: 40rpx; height: 40rpx; line-height: 38rpx; text-align: center; border: 2rpx solid #dccdd6; border-radius: 50%; box-sizing: border-box; color: #fff; font-size: 23rpx; flex-shrink: 0; }
+	.syn-pick-row.picked .syn-pick-check { border-color: transparent; background: linear-gradient(135deg, #f2a3c2, #e983ab); }
+	.syn-pick-avatar { width: 67rpx; height: 67rpx; line-height: 67rpx; text-align: center; color: #b3869d; background: #fcecf4; border-radius: 50%; font-size: 29rpx; font-weight: 600; flex-shrink: 0; }
+	.syn-pick-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
+	.syn-pick-name-line { display: flex; align-items: center; gap: 12rpx; }
+	.syn-pick-name { font-size: 31rpx; font-weight: 600; color: #382b36; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.syn-pick-role { padding: 3rpx 12rpx; border-radius: 9rpx; background: #f9ddea; color: #c35d8e; font-size: 20rpx; }
+	.syn-pick-role.secondary { background: #f3eaf9; color: #9872b1; }
+	.syn-pick-meta { color: #ac9ba6; font-size: 23rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.syn-pick-add { margin: 10rpx auto 0; padding: 17rpx 40rpx; border: 2rpx dashed #ecc9d9; border-radius: 24rpx; text-align: center; color: #cf7fa1; font-size: 27rpx; background: #fff9fc; }
+	.syn-pick-bottom-space { height: 30rpx; }
+	.syn-pick-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 90rpx 30rpx 30rpx; }
+	.syn-pick-empty-star { color: #e9a2bd; font-size: 70rpx; }
+	.syn-pick-empty-title { font-size: 34rpx; font-weight: 600; color: #4d3a49; margin: 20rpx 0 14rpx; }
+	.syn-pick-empty-text { color: #a28f9c; font-size: 26rpx; line-height: 1.75; }
+	.syn-pick-empty-add { margin-top: 32rpx; padding: 21rpx 64rpx; background: linear-gradient(135deg, #f3a2c0, #e785a8); border: none; color: #fff; }
+	.syn-pick-noresult { text-align: center; color: #aa95a3; font-size: 27rpx; padding: 70rpx 0; }
+	.syn-pick-foot { margin: 0 -24rpx; padding: 20rpx 34rpx calc(20rpx + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 20rpx; background: rgba(255,255,255,.98); border-radius: 33rpx 33rpx 0 0; box-shadow: 0 -8rpx 30rpx rgba(128, 78, 105, .09); }
+	.syn-pick-selected { display: flex; flex-direction: column; gap: 7rpx; min-width: 0; flex: 1; }
+	.syn-pick-selected-main { color: #4a3946; font-size: 26rpx; font-weight: 600; }
+	.syn-pick-selected-names { color: #b08ca0; font-size: 23rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.syn-pick-confirm { flex-shrink: 0; min-width: 207rpx; text-align: center; padding: 22rpx 28rpx; border-radius: 44rpx; background: linear-gradient(135deg, #f3a1bf, #e57fa5); color: #fff; font-size: 29rpx; font-weight: 600; box-shadow: 0 8rpx 20rpx rgba(224, 118, 158, .24); }
+	.syn-pick-confirm.disabled { opacity: .38; box-shadow: none; }
 	.skin-peach { background: #fffaf5; }
 </style>
