@@ -72,51 +72,53 @@
 						</view>
 					</view>
 					<view class="b-wx-body">
-						<svg class="b-wx-svg" viewBox="0 0 200 180">
-							<!-- 相生：沿外圈顺时针 -->
-							<g stroke="#5FB878" stroke-width="2" fill="none">
-								<line x1="117.8" y1="43" x2="134.8" y2="55.3" />
-								<line x1="152.4" y1="94" x2="145" y2="117.4" />
-								<line x1="114" y1="146" x2="106" y2="146" />
-								<line x1="57.4" y1="125" x2="50" y2="101.6" />
-								<line x1="58.8" y1="60" x2="75.8" y2="47.7" />
-							</g>
-							<g fill="#5FB878">
-								<path d="M142 60.6 L134.3 59.3 L138.5 53.7 Z" />
-								<path d="M142.3 126 L141.1 118.3 L147.7 120.4 Z" />
-								<path d="M85 146 L92 142.5 L92 149.5 Z" />
-								<path d="M47.3 93 L52.7 98.7 L46.1 100.8 Z" />
-								<path d="M83 42.4 L79.4 49.3 L75.2 43.7 Z" />
-							</g>
-							<!-- 相克：内圈五角虚线 -->
-							<g stroke="#D9705F" stroke-width="2" fill="none" stroke-dasharray="5 4">
-								<line x1="106.8" y1="52" x2="128" y2="120.2" />
-								<line x1="117.8" y1="132" x2="62.4" y2="89.4" />
-								<line x1="64" y1="73" x2="132" y2="73" />
-								<line x1="140.8" y1="87" x2="85.4" y2="129.6" />
-								<line x1="70.8" y1="124" x2="92" y2="70.2" />
-							</g>
-							<g fill="#D9705F">
-								<path d="M129.5 125 L124.5 119.2 L130.3 117.4 Z" />
-								<path d="M58.4 84.6 L62.9 86.4 L59.2 91.1 Z" />
-								<path d="M137 73 L130 70 L130 76 Z" />
-								<path d="M81.4 133.4 L82.2 135.1 L85.8 139.9 Z" />
-								<path d="M93.5 65 L94.3 72.6 L88.5 70.8 Z" />
-							</g>
-							<!-- 五行节点 -->
-							<g font-size="17" text-anchor="middle">
-								<circle cx="100" cy="30" r="20" fill="#DDF2E4" stroke="#5FB878" stroke-width="2" />
-								<text x="100" y="36" fill="#3B8C5C">木</text>
-								<circle cx="159" cy="73" r="20" fill="#FBE3DF" stroke="#E0705F" stroke-width="2" />
-								<text x="159" y="79" fill="#C75644">火</text>
-								<circle cx="136" cy="146" r="20" fill="#F2E4D5" stroke="#B98A5E" stroke-width="2" />
-								<text x="136" y="152" fill="#9A6B3C">土</text>
-								<circle cx="64" cy="146" r="20" fill="#FAF0D2" stroke="#E0B23C" stroke-width="2" />
-								<text x="64" y="152" fill="#B98A1E">金</text>
-								<circle cx="41" cy="73" r="20" fill="#DCEBFB" stroke="#5B9BE0" stroke-width="2" />
-								<text x="41" y="79" fill="#3C74B8">水</text>
-							</g>
-						</svg>
+						<view class="b-wx-graph">
+							<svg class="b-wx-svg" viewBox="0 0 200 180">
+								<!-- 相生：沿外圈顺时针 -->
+								<g stroke="#5FB878" stroke-width="2" fill="none">
+									<line x1="117.8" y1="43" x2="134.8" y2="55.3" />
+									<line x1="152.4" y1="94" x2="145" y2="117.4" />
+									<line x1="114" y1="146" x2="106" y2="146" />
+									<line x1="57.4" y1="125" x2="50" y2="101.6" />
+									<line x1="58.8" y1="60" x2="75.8" y2="47.7" />
+								</g>
+								<g fill="#5FB878">
+									<path d="M142 60.6 L134.3 59.3 L138.5 53.7 Z" />
+									<path d="M142.3 126 L141.1 118.3 L147.7 120.4 Z" />
+									<path d="M85 146 L92 142.5 L92 149.5 Z" />
+									<path d="M47.3 93 L52.7 98.7 L46.1 100.8 Z" />
+									<path d="M83 42.4 L79.4 49.3 L75.2 43.7 Z" />
+								</g>
+								<!-- 相克：内圈五角虚线 -->
+								<g stroke="#D9705F" stroke-width="2" fill="none" stroke-dasharray="5 4">
+									<line x1="106.8" y1="52" x2="128" y2="120.2" />
+									<line x1="117.8" y1="132" x2="62.4" y2="89.4" />
+									<line x1="64" y1="73" x2="132" y2="73" />
+									<line x1="140.8" y1="87" x2="85.4" y2="129.6" />
+									<line x1="70.8" y1="124" x2="92" y2="70.2" />
+								</g>
+								<g fill="#D9705F">
+									<path d="M129.5 125 L124.5 119.2 L130.3 117.4 Z" />
+									<path d="M58.4 84.6 L62.9 86.4 L59.2 91.1 Z" />
+									<path d="M137 73 L130 70 L130 76 Z" />
+									<path d="M81.4 133.4 L82.2 135.1 L85.8 139.9 Z" />
+									<path d="M93.5 65 L94.3 72.6 L88.5 70.8 Z" />
+								</g>
+								<!-- 五行节点（文字用 view 覆盖层渲染，避免 uni-app 编译掉 svg 内的 text） -->
+								<g>
+									<circle cx="100" cy="30" r="20" fill="#DDF2E4" stroke="#5FB878" stroke-width="2" />
+									<circle cx="159" cy="73" r="20" fill="#FBE3DF" stroke="#E0705F" stroke-width="2" />
+									<circle cx="136" cy="146" r="20" fill="#F2E4D5" stroke="#B98A5E" stroke-width="2" />
+									<circle cx="64" cy="146" r="20" fill="#FAF0D2" stroke="#E0B23C" stroke-width="2" />
+									<circle cx="41" cy="73" r="20" fill="#DCEBFB" stroke="#5B9BE0" stroke-width="2" />
+								</g>
+							</svg>
+							<text class="b-wx-node" style="left: 50%; top: 16.67%; color: #3B8C5C;">木</text>
+							<text class="b-wx-node" style="left: 79.5%; top: 40.56%; color: #C75644;">火</text>
+							<text class="b-wx-node" style="left: 68%; top: 81.11%; color: #9A6B3C;">土</text>
+							<text class="b-wx-node" style="left: 32%; top: 81.11%; color: #B98A1E;">金</text>
+							<text class="b-wx-node" style="left: 20.5%; top: 40.56%; color: #3C74B8;">水</text>
+						</view>
 						<view class="b-wx-bars">
 							<view v-for="w in wuxingBars" :key="'wx-' + w.name" class="b-wx-bar-row">
 								<text class="b-wx-bar-name">{{ w.name }}</text>
@@ -651,10 +653,25 @@
 		align-items: center;
 	}
 
-	.b-wx-svg {
+	.b-wx-graph {
+		position: relative;
 		width: 340rpx;
 		height: 306rpx;
 		flex-shrink: 0;
+	}
+
+	.b-wx-svg {
+		width: 100%;
+		height: 100%;
+		display: block;
+	}
+
+	.b-wx-node {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		font-size: 30rpx;
+		line-height: 1;
+		text-align: center;
 	}
 
 	.b-wx-bars {

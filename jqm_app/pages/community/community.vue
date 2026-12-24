@@ -6,22 +6,43 @@
 		<view class="head-fixed">
 			<view class="status-bar-placeholder"></view>
 			<view class="header">
-				<view class="head-capsule">
-					<view class="avatar-entry" @click="onMyCenter">
-						<image class="entry-avatar" :src="myAvatar" mode="aspectFill"></image>
-						<view class="entry-name-wrap">
+				<view class="head-capsule" :class="{ expanded: archiveExpanded }">
+					<view class="head-capsule-row">
+						<view class="avatar-entry" @click="onMyCenter">
+							<image class="entry-avatar" :src="myAvatar" mode="aspectFill"></image>
+						</view>
+						<!-- 点击名字右侧下拉：顶栏向下延展展示档案头像 -->
+						<view class="entry-name-wrap" hover-class="hover-dim" @click="toggleArchive">
 							<text class="entry-name">{{ myNickname }}</text>
-							<view class="caret-down"></view>
+							<image class="entry-arrow"
+								:src="archiveExpanded ? '/static/community/select_up.svg' : '/static/community/select_down.svg'"
+								mode="aspectFit" />
+						</view>
+						<!-- 快捷操作：搜索+发布连体按钮（左半搜索，右半发布动态） -->
+						<view class="head-actions" hover-class="hover-dim">
+							<image class="head-actions-img" src="/static/community/search_and_add.svg" mode="aspectFit"></image>
+							<view class="actions-half left" @click="onSearch"></view>
+							<view class="actions-half right" @click="onPublish"></view>
 						</view>
 					</view>
-					<view class="entry-avatar-btn" @click="onAiEntry">
-						<image class="entry-avatar entry-avatar-sm" src="/static/role/role1.png" mode="aspectFill"></image>
-					</view>
-					<!-- 快捷操作：搜索+发布连体按钮（左半搜索，右半发布动态） -->
-					<view class="head-actions" hover-class="hover-dim">
-						<image class="head-actions-img" src="/static/community/search_and_add.svg" mode="aspectFit"></image>
-						<view class="actions-half left" @click="onSearch"></view>
-						<view class="actions-half right" @click="onPublish"></view>
+					<!-- 延展区：档案只展示头像，点击进入档案详情（常驻渲染，用高度/透明度过渡展开） -->
+					<view class="archive-strip-wrap">
+						<view class="archive-strip">
+							<view v-for="p in archiveProfiles" :key="p.id" class="archive-strip-item"
+								:class="{ active: String(p.id) === activeProfileId }" hover-class="hover-dim"
+								@click="selectArchiveProfile(p)">
+								<image v-if="p.avatar" class="archive-strip-avatar" :src="p.avatar" mode="aspectFill" />
+								<view v-else class="archive-strip-avatar archive-strip-char">
+									<text>{{ avatarChar(p) }}</text>
+								</view>
+								<view v-if="String(p.id) === activeProfileId" class="archive-strip-check">
+									<text>✓</text>
+								</view>
+							</view>
+							<view class="archive-strip-add" hover-class="hover-dim" @click="addArchiveProfile">
+								<image class="archive-strip-add-img" src="/static/community/select_add.svg" mode="aspectFit" />
+							</view>
+						</view>
 					</view>
 				</view>
 			</view>
@@ -164,6 +185,7 @@
 	import communityCard from '@/pages/component/community-card.vue'
 	import minorModeLock from '@/pages/component/minor-mode-lock.vue'
 	import scoreBatteries from '@/pages/component/score-batteries.vue'
+	import { loadAstroProfiles } from '@/utils/astroArchive.js'
 	import {
 		getFeed,
 		likePost,
@@ -262,14 +284,22 @@
 				bannerCurrent: 0,
 				bannerHeights: [],
 				// 图片素材本地缓存映射(远程URL -> 本地已保存文件路径)
-				imgFileMap: {}
+				imgFileMap: {},
+				// 顶栏延展状态与档案列表（延展区只展示档案头像）
+				archiveExpanded: false,
+				archiveProfiles: [],
+				// 当前选中的档案 id（与星盘/星座页共用同一 active 档案缓存）
+				activeProfileId: '',
+				// 收起状态下的页头高度(px)：延展/收起的占位高度按固定行高直接计算，避免频繁测量引发卡顿
+				baseHeadH: 0
 			}
 		},
 		onLoad() {
 			// 估算固定页头高度(状态栏 + 状态栏占位20rpx + 胶囊条上下内边距24rpx + 胶囊条108rpx)，onReady再精确测量
 			try {
 				const sys = uni.getSystemInfoSync()
-				this.headH = Number(sys.statusBarHeight || 0) + uni.upx2px(152)
+				this.baseHeadH = Number(sys.statusBarHeight || 0) + uni.upx2px(152)
+				this.headH = this.baseHeadH
 			} catch (e) {}
 			// 读取图片素材本地缓存映射
 			try {
@@ -299,7 +329,8 @@
 				uni.createSelectorQuery().in(this).select('.head-fixed').boundingClientRect(headRect => {
 					uni.createSelectorQuery().in(this).select('.tabs-row').boundingClientRect(tabRect => {
 						if (headRect && headRect.height) {
-							this.headH = headRect.height
+							this.baseHeadH = headRect.height
+							this.headH = this.baseHeadH + (this.archiveExpanded ? uni.upx2px(94) : 0)
 						}
 						if (tabRect) {
 							// rect.top 为视口相对位置，叠加当前滚动量换算为文档位置
@@ -326,6 +357,8 @@
 					}).exec()
 				}).exec()
 			})
+			// 预热档案数据与头像图片，点击展开时直接可用，不产生额外渲染卡顿
+			this.loadArchiveProfiles()
 		},
 		onPageScroll(e) {
 			// 记录滚动量供吸顶阈值换算使用；驱动参考稿同款动效相位：
@@ -385,6 +418,10 @@
 		onShow() {
 			getApp().globalData.lastTabUrl = '/pages/community/community'
 			this.globalTab = getApp().globalData.activeTab
+			// 顶栏处于延展状态时，从档案详情/新增/编辑页返回后刷新档案头像
+			if (this.archiveExpanded) {
+				this.loadArchiveProfiles()
+			}
 			if (uni.getStorageSync('community_need_refresh')) {
 				uni.removeStorageSync('community_need_refresh')
 				this.fetchFeed(true)
@@ -408,14 +445,27 @@
 				})
 				return [left, right]
 			},
+			// 当前选中的档案（顶栏主头像与主昵称跟随选中档案）
+			activeProfile() {
+				return this.archiveProfiles.find(p => String(p.id) === this.activeProfileId) || null
+			},
 			myAvatar() {
+				if (this.activeProfile) {
+					return this.activeProfile.avatar || '/static/icon/avatar.png'
+				}
 				const userInfo = useUserStore().userInfo
 				return (userInfo && userInfo.avatar) || '/static/icon/avatar.png'
 			},
 			myNickname() {
-				const userInfo = useUserStore().userInfo
 				// 昵称最多展示 5 个字符，超出截断加省略号
-				const name = (userInfo && userInfo.nickname) || '白小新'
+				let name
+				if (this.activeProfile) {
+					name = this.activeProfile.name || ''
+				} else {
+					const userInfo = useUserStore().userInfo
+					name = (userInfo && userInfo.nickname) || '白小新'
+				}
+				if (!name) return '白小新'
 				return name.length > 5 ? name.slice(0, 5) + '...' : name
 			},
 			// 五维电池分数与标签（顺序：爱情/财富/事业/学习/人际）
@@ -535,9 +585,43 @@
 					})
 				}
 			},
-			onAiEntry() {
+			toggleArchive() {
+				this.archiveExpanded = !this.archiveExpanded
+				// 已在 onReady 预热档案数据；此处仅在为空时兜底加载，避免点击时触发异步渲染
+				if (this.archiveExpanded && !this.archiveProfiles.length) {
+					this.loadArchiveProfiles()
+				}
+				// 延展区高度固定（4 + 68 + 22 = 94rpx），直接计算占位高度，单次布局完成，不再逐帧重排
+				const expH = this.baseHeadH || this.headH
+				this.headH = expH + (this.archiveExpanded ? uni.upx2px(94) : 0)
+			},
+			async loadArchiveProfiles() {
+				this.archiveProfiles = await loadAstroProfiles()
+				if (!this.archiveProfiles.length) {
+					this.activeProfileId = ''
+					return
+				}
+				// 选中的档案与星盘/星座页共用同一 active 档案缓存，缓存失效时默认第一个
+				let active = ''
+				try {
+					active = uni.getStorageSync('rikalm_astro_active_profile_v1') || ''
+				} catch (e) {}
+				const exists = this.archiveProfiles.some(p => String(p.id) === String(active))
+				this.activeProfileId = String(exists ? active : this.archiveProfiles[0].id)
+			},
+			avatarChar(p) {
+				return String((p && p.name) || '').charAt(0) || '人'
+			},
+			selectArchiveProfile(p) {
+				if (!p || p.id === undefined || p.id === null) return
+				this.activeProfileId = String(p.id)
+				try {
+					uni.setStorageSync('rikalm_astro_active_profile_v1', p.id)
+				} catch (e) {}
+			},
+			addArchiveProfile() {
 				uni.navigateTo({
-					url: ROUTES.ai + encodeURIComponent(1)
+					url: '/pages/my/archive-add'
 				})
 			},
 			onMoodCard() {
@@ -864,6 +948,8 @@
 		top: 0;
 		z-index: 0;
 		padding-bottom: 24rpx;
+		/* 顶栏延展/收起时占位高度与胶囊动画同步过渡，下方内容平滑下移/上移 */
+		transition: padding-top 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
 	}
 
 	.status-bar-placeholder {
@@ -875,50 +961,150 @@
 		padding: 12rpx 30rpx;
 	}
 
-	/* 白色胶囊条：快捷入口与搜索都收进同一个胶囊内 */
+	/* 白色胶囊条：快捷入口与搜索都收进同一个胶囊内；展开时高度变高展示档案头像 */
 	.head-capsule {
 		display: flex;
-		align-items: center;
-		height: 108rpx;
+		flex-direction: column;
 		box-sizing: border-box;
 		padding: 0 20rpx 0 26rpx;
 		background: #fff;
-		border-radius: 999rpx;
+		/* 收起态半径取高度一半(54rpx)，与展开态接近，过渡时不会因 999rpx 被裁切而跳变 */
+		border-radius: 54rpx;
+		transition: border-radius 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+		overflow: hidden;
+		transform: translateZ(0);
+	}
+
+	.head-capsule.expanded {
+		border-radius: 44rpx;
+	}
+
+	.head-capsule-row {
+		display: flex;
+		align-items: center;
+		height: 108rpx;
+		flex-shrink: 0;
+	}
+
+	/* 延展区包裹层：高度从 0 过渡到内容高度，实现丝滑展开/收起 */
+	.archive-strip-wrap {
+		height: 0;
+		opacity: 0;
+		overflow: hidden;
+		transition: height 0.28s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.2s ease;
+	}
+
+	.head-capsule.expanded .archive-strip-wrap {
+		height: 94rpx;
+		opacity: 1;
+	}
+
+	/* 延展区：档案头像横向排列（隐藏滚动条，避免展开时出现滚动条） */
+	.archive-strip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 20rpx;
+		height: 94rpx;
+		box-sizing: border-box;
+		/* 顶部留 8rpx：给选中态外描边环留出空间，避免被 overflow 裁出缺口 */
+		padding: 8rpx 6rpx 18rpx;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+		transform: translateY(-12rpx);
+		transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+	}
+
+	.head-capsule.expanded .archive-strip {
+		transform: translateY(0);
+	}
+
+	.archive-strip::-webkit-scrollbar {
+		display: none;
+		width: 0;
+		height: 0;
+	}
+
+	.archive-strip-item {
+		position: relative;
+		flex-shrink: 0;
+	}
+
+	.archive-strip-avatar {
+		width: 68rpx;
+		height: 68rpx;
+		box-sizing: border-box;
+		border-radius: 50%;
+		background: #f0f1f4;
+		transition: box-shadow 0.2s ease;
+	}
+
+	/* 选中态：深色描边环 + 右下角对勾角标（未选中态无描边） */
+	.archive-strip-item.active .archive-strip-avatar {
+		box-shadow: 0 0 0 3rpx #111;
+	}
+
+	.archive-strip-check {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 28rpx;
+		height: 28rpx;
+		border-radius: 50%;
+		background: #111;
+		border: 2rpx solid #fff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 18rpx;
+		line-height: 1;
+		color: #fff;
+	}
+
+	.archive-strip-char {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 26rpx;
+		font-weight: 700;
+		color: #0b0b0c;
+	}
+
+	.archive-strip-add {
+		width: 68rpx;
+		height: 68rpx;
+		flex-shrink: 0;
+	}
+
+	.archive-strip-add-img {
+		display: block;
+		width: 100%;
+		height: 100%;
 	}
 
 	.avatar-entry {
 		display: flex;
 		align-items: center;
-		gap: 16rpx;
+		flex-shrink: 0;
 	}
 
-	/* 头像：白色描边环 + 细黑外圈 */
+	/* 主头像：无描边，纯圆形头像 */
 	.entry-avatar {
 		width: 80rpx;
 		height: 80rpx;
 		box-sizing: border-box;
 		border-radius: 50%;
-		border: 6rpx solid #fff;
-		box-shadow: 0 0 0 2rpx #111;
 		background: #f0f1f4;
-	}
-
-	.entry-avatar-sm {
-		width: 52rpx;
-		height: 52rpx;
-		border: none;
-		box-shadow: none;
-	}
-
-	.entry-avatar-btn {
-		margin-left: 20rpx;
-		flex-shrink: 0;
 	}
 
 	.entry-name-wrap {
 		display: flex;
 		align-items: center;
 		gap: 12rpx;
+		margin-left: 16rpx;
+		padding: 10rpx 0;
 	}
 
 	.entry-name {
@@ -931,13 +1117,10 @@
 		text-overflow: ellipsis;
 	}
 
-	.caret-down {
-		/* 细线条 V 形下拉箭头，与设计稿一致 */
-		width: 14rpx;
-		height: 14rpx;
-		border-left: 3rpx solid #111;
-		border-bottom: 3rpx solid #111;
-		transform: rotate(-45deg) translateY(-4rpx);
+	.entry-arrow {
+		width: 48rpx;
+		height: 48rpx;
+		flex-shrink: 0;
 	}
 
 	/* 快捷操作连体按钮：整图展示，左右两个透明半区分别接管点击 */
@@ -1332,7 +1515,7 @@
 		justify-content: space-between;
 		/* 吸顶时内容随 --dock-fade 向内收 26rpx：白卡内缩 30rpx 后文字仍留有卡内边距，发布动态不漂出卡外 */
 		padding: 0 calc(30rpx + 26rpx * var(--dock-fade, 0)) 40rpx;
-		transition: padding 0.25s ease;
+		transition: padding 0.25s ease, top 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
 		/* 吸顶：滚动越过阈值后停靠在固定页头下方，信息流从其下方继续滚动（top 由 headH 动态绑定）
 		   背景保持透明：行进阶段坐在面板白色本体上（无白带），吸顶卡背景由 ::before 淡入提供 */
 		position: sticky;
