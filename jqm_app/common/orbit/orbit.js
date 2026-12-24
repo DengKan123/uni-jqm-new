@@ -147,28 +147,28 @@ export function createRenderer(cv, resolveDice, seed = 7134) {
       d.Z = Z * c + (x * Y - y * X) * s + z * h;
     }
   }
+  // 星骰靠近镜头时按透视放大。轨道用较长的焦距，保留黑洞周围的留白。
+  const baseSize = 0.062, depthStrength = 0.60, orbitDepth = 0.16;
+  const orbitScale = sqrt(1 - orbitDepth * orbitDepth);
   function project() {
     for (let d of dice) {
-      let rho = 0.974 + 0.114 * sin(d.i * 13.98 + 0.55 + ang * 1.4);
-      // 透视投影：z 越靠近观察者，骰子越大、离中心越远；转到球体背面则同步缩小。
-      // 用 1/(1 - k·z) 而不是线性微调，让拖动/旋转时的远近层次更明显。
-      const depth = 1 / (1 - 0.36 * d.Z);
-      d.x = d.X * rho * depth;
-      d.yp = d.Y * rho * depth;
       d.z = d.Z;
+      const rho = 0.974 + 0.114 * sin(d.i * 13.98 + 0.55 + ang * 1.4);
+      const radius = rho * orbitScale / (1 - orbitDepth * d.z);
+      d.x = d.X * radius;
+      d.yp = d.Y * radius;
+      d.size = baseSize / (1 - depthStrength * d.z);
       d.bright = 0.155 + 0.845 * smooth((d.z + 0.435) / 0.9);
-      // 近侧保持现有体量，只给背面的骰子再加一点纵深缩减。
-      const farShorten = d.z < 0 ? 1 + 0.16 * d.z : 1;
-      d.size = (0.097 + 3e-3 * cos(d.i * 3.7)) * depth * farShorten;
     }
     ordered.sort((a, b) => a.z - b.z);
     for (let i = 0; i < ordered.length; i++) {
       let d = ordered[i];
       d.vis = 1;
-      if (d.z > 0.5) continue;
       for (let j = i + 1; j < ordered.length; j++) {
         const h = ordered[j], dist = (d.x - h.x) ** 2 + (d.yp - h.yp) ** 2;
-        if (dist < 0.098) d.vis *= 0.016 + 0.984 * smooth((dist - 0.02) / 0.078);
+        // 根据两颗骰子的投影半径淡出被遮挡的后排星骰。
+        const span = d.size + h.size;
+        if (dist < (1.4 * span) ** 2) d.vis *= smooth((sqrt(dist) / span - 0.65) / 0.75);
       }
     }
   }
