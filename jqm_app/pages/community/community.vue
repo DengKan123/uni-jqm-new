@@ -1424,7 +1424,7 @@
 	}
 
 	.tab-item {
-		font-size: 30rpx;
+		font-size: 26rpx;
 		font-weight: 400;
 		color: rgba(0, 0, 0, 0.45);
 		position: relative;
@@ -1449,7 +1449,7 @@
 	}
 
 	.tab-item.active {
-		font-size: 34rpx;
+		font-size: 28rpx;
 		font-weight: 400;
 		color: #000;
 	}
