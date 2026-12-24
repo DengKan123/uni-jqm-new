@@ -950,6 +950,20 @@ export function toggleAstrologyPersonalityCommentLike(params = {}) {
 	})
 }
 
+/** 双人合盘 AI 解读（按盘式/盘面指纹在服务端缓存）：POST /community/synastry/reading */
+export function getSynastryReading(params = {}) {
+	return request({
+		url: '/community/synastry/reading',
+		method: 'POST',
+		data: {
+			scene: params.scene || '',
+			cacheKey: params.cacheKey || '',
+			summary: params.summary || ''
+		},
+		timeout: 180000
+	})
+}
+
 /** MBTI：16 型静态资料（中文名 / 分组） */
 export function getMbtiTypes() {
 	return request({ url: '/community/mbti/types' })
