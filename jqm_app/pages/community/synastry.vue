@@ -146,7 +146,7 @@
 							<view v-if="typeof card.progress === 'number'" class="syn-progress-track">
 								<view class="syn-progress-fill" :style="{ width: progressWidth(card.progress) }"></view>
 							</view>
-							<text class="syn-card-text">{{ card.text }}</text>
+							<text class="syn-card-text" :class="{ expanded: isExpanded(index) }">{{ card.text }}</text>
 						</template>
 						<template v-else>
 							<view class="syn-label-stars">
@@ -154,7 +154,7 @@
 								<text v-if="card.rating" class="syn-stars">{{ starString(card.rating) }}</text>
 							</view>
 							<text class="syn-card-title">{{ card.title }}</text>
-							<text class="syn-card-text">{{ card.text }}</text>
+							<text class="syn-card-text" :class="{ expanded: isExpanded(index) }">{{ card.text }}</text>
 						</template>
 						<view class="syn-card-foot">
 							<text class="syn-discuss">◌ 2.8万人正在讨论</text>
@@ -578,6 +578,8 @@
 	.syn-card-title { display: block; color: #2e2631; font-size: 36rpx; font-weight: 700; line-height: 1.45; margin: 10rpx 0 18rpx; }
 	.syn-stars { color: #e889ac; letter-spacing: 3rpx; font-size: 31rpx; }
 	.syn-card-text { display: block; color: #514653; font-size: 28rpx; line-height: 1.9; }
+	.syn-reading-card .syn-card-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+	.syn-reading-card .syn-card-text.expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }
 	.syn-card-foot { display: flex; justify-content: space-between; align-items: center; border-top: 2rpx solid #f9f0f4; margin-top: 25rpx; padding-top: 20rpx; }
 	.syn-discuss { color: #ba8ea3; font-size: 23rpx; }
 	.syn-full-link { color: #a78699; font-size: 26rpx; }
