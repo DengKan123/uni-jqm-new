@@ -172,9 +172,13 @@ async function loadHistory() {
     historyLoading.value = false;
   }
 }
+function onWindowResize() {
+  if (screen.value === "reveal") updateCornerFacets();
+}
 onMounted(() => {
   refresh();
   loadHistory();
+  window.addEventListener("resize", onWindowResize);
 });
 function inputElement() {
   const target = input.value;
@@ -304,11 +308,13 @@ let observer,
   flight,
   clone,
   delay,
+  flipTimer,
   session = 0;
 function stopWheel() {
   session++;
   cancelAnimationFrame(raf);
   clearTimeout(delay);
+  clearTimeout(flipTimer);
   observer?.disconnect();
   drag = null;
   flight?.cancel();
@@ -561,47 +567,117 @@ const stars = Array.from({ length: 144 }, (_, j) => {
     zIndex: -1,
   };
 });
-let pointer;
+let pointer,
+  pointerMoved = false;
+const innerAngle = ref(0);
+const paperLayers = Array.from(
+  { length: 9 },
+  (_, i) => +(-1.8 + i * 0.45).toFixed(2),
+);
+const revealCard = ref(null);
+const cornerFacets = ref([]);
+function updateCornerFacets() {
+  const el = revealCard.value;
+  if (!el || !el.clientWidth) return;
+  const w = el.clientWidth,
+    h = el.clientHeight,
+    rx = w * 0.06,
+    ry = h * 0.03,
+    segs = 16,
+    halfStep = Math.PI / (2 * segs);
+  const corners = [
+    { cx: rx, cy: ry, a0: Math.PI },
+    { cx: w - rx, cy: ry, a0: 1.5 * Math.PI },
+    { cx: w - rx, cy: h - ry, a0: 0 },
+    { cx: rx, cy: h - ry, a0: 0.5 * Math.PI },
+  ];
+  const list = [];
+  for (const c of corners) {
+    for (let k = 0; k < segs; k++) {
+      const a1 = c.a0 + k * 2 * halfStep,
+        a2 = a1 + 2 * halfStep;
+      const x1 = c.cx + rx * Math.cos(a1),
+        y1 = c.cy + ry * Math.sin(a1),
+        x2 = c.cx + rx * Math.cos(a2),
+        y2 = c.cy + ry * Math.sin(a2);
+      const width = Math.hypot(x2 - x1, y2 - y1) + 0.5,
+        deg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+      list.push({
+        left: ((x1 + x2) / 2).toFixed(3) + "px",
+        top: ((y1 + y2) / 2).toFixed(3) + "px",
+        width: width.toFixed(3) + "px",
+        marginLeft: (-width / 2).toFixed(3) + "px",
+        transform: "rotateZ(" + deg.toFixed(2) + "deg) rotateX(90deg)",
+      });
+    }
+  }
+  cornerFacets.value = list;
+}
+const currentBack = computed(
+  () => backs[current.value?.color === 1 ? 1 : 0] || back.value,
+);
 function tiltStart(e) {
   if (!e.isPrimary) return;
+  clearTimeout(flipTimer);
   pointer = e;
+  pointerMoved = false;
   e.currentTarget.setPointerCapture(e.pointerId);
   e.currentTarget.classList.add("move");
 }
 function tiltMove(e) {
   if (!pointer || pointer.pointerId !== e.pointerId) return;
-  const x = Math.max(-1, Math.min(1, (e.clientX - pointer.clientX) / 88)),
-    y = Math.max(-1, Math.min(1, (e.clientY - pointer.clientY) / 110));
+  const dx = e.clientX - pointer.clientX,
+    dy = e.clientY - pointer.clientY;
+  if (!pointerMoved && Math.hypot(dx, dy) > 8) {
+    pointerMoved = true;
+    innerAngle.value = 0;
+  }
+  const x = Math.max(-1, Math.min(1, dx / 110)),
+    y = Math.max(-1, Math.min(1, dy / 110));
+  const rotateY = Math.max(-118, Math.min(118, x * 118));
   const c = e.currentTarget;
   c.style.transform =
     "translate(" +
-    x * 32 +
+    x * 28 +
     "px," +
-    y * 21 +
+    y * 20 +
     "px) rotateX(" +
-    -y * 24 +
+    -y * 20 +
     "deg) rotateY(" +
-    x * 30 +
-    "deg) rotate(-3deg)";
+    rotateY +
+    "deg) rotateZ(-2deg)";
   c.style.setProperty("--shine", 50 + x * 50 + "%");
 }
 function release(e) {
+  if (!pointer) return;
+  const isTap = !pointerMoved;
   pointer = null;
   e.currentTarget.style.transform = "";
   e.currentTarget.classList.remove("move");
+  if (
+    isTap &&
+    e.type !== "pointercancel" &&
+    screen.value === "reveal"
+  )
+    innerAngle.value = innerAngle.value > 30 ? 0 : 124;
 }
 function reveal(i, single = false) {
+  clearTimeout(flipTimer);
   step.value = i;
   review.value = single;
+  innerAngle.value = 0;
   screen.value = "reveal";
+  nextTick(updateCornerFacets);
 }
 function result() {
+  clearTimeout(flipTimer);
+  innerAngle.value = 0;
   screen.value = "result";
 }
 function backPage() {
   if (screen.value === "home") emit("back");
   else if (dark.value && review.value) result();
-  else if (dark.value && step.value > 0) step.value--;
+  else if (dark.value && step.value > 0) reveal(step.value - 1);
   else home();
 }
 function pageBack() {
@@ -730,6 +806,7 @@ async function copy() {
   }
 }
 onBeforeUnmount(() => {
+  window.removeEventListener("resize", onWindowResize);
   stopWheel();
   cancelAI();
 });
@@ -910,20 +987,43 @@ onBeforeUnmount(() => {
             >{{ i % 39 ? "•" : "✦" }}</span
           >
           <div
+            ref="revealCard"
             class="card"
-            :class="{ rev: cardAt(step).reversed }"
             @pointerdown="tiltStart"
             @pointermove="tiltMove"
             @lostpointercapture="release"
+            @pointercancel="release"
           >
-            <img
-              :src="cardAt(step).image"
-              :alt="cardAt(step).name"
-              draggable="false"
-            />
+            <div
+              class="card-inner"
+              :style="{ transform: 'rotateY(' + innerAngle + 'deg)' }"
+            >
+              <div
+                v-for="(z, i) in paperLayers"
+                :key="'paper-' + i"
+                class="paper-layer"
+                :style="{ transform: 'translateZ(' + z + 'px)' }"
+              ></div>
+              <div
+                v-for="(style, i) in cornerFacets"
+                :key="'corner-' + i"
+                class="corner-facet"
+                :style="style"
+              ></div>
+              <div class="face front" :class="{ rev: cardAt(step).reversed }">
+                <img
+                  :src="cardAt(step).image"
+                  :alt="cardAt(step).name"
+                  draggable="false"
+                />
+              </div>
+              <div class="face back">
+                <img :src="currentBack" alt="卡背" draggable="false" />
+              </div>
+            </div>
           </div>
         </div>
-        <div class="sub">↔　拖动卡牌，查看细节</div>
+        <div class="sub">↔　拖动或轻点查看卡背</div>
         <h1>
           {{ cardAt(step).name
           }}<span class="tag">{{ cardAt(step).reversed ? "逆位" : "正位" }}</span>
@@ -1192,6 +1292,7 @@ header p,
   height: 90%;
   position: absolute;
   left: 50%;
+  border: 1px solid #fff;
   transform: translateX(-50%);
   animation: inCard 0.5s;
 }
@@ -1373,31 +1474,69 @@ TEXTAREA {
   cursor: grab;
   animation: pop 0.8s cubic-bezier(0.2, 0.8, 0.3, 1.12);
   border-radius: 6%/3%;
+  transform: rotateY(-10deg) rotateZ(-2deg);
+  transition: transform 0.5s;
+  transform-style: preserve-3d;
+}
+.card-inner {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-style: preserve-3d;
+  transition: transform 1s cubic-bezier(0.2, 0.75, 0.25, 1);
+  will-change: transform;
+}
+.paper-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #ffffff;
+  box-shadow: 0 0 0 0.8px #ffffff;
+}
+.corner-facet {
+  position: absolute;
+  height: 4px;
+  margin-top: -2px;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid #ffd98f;
+  background: #1a1b22;
   box-shadow:
     0 0 14px #ffc36355,
     0 0 55px #70bdff21;
-  transform: rotate(-3deg);
-  transition: transform 0.5s;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
-.card img {
+.face.front {
+  transform: translateZ(2px);
+}
+.face.back {
+  transform: rotateY(180deg) translateZ(2px);
+}
+.card img,
+.face img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
 }
-.card.rev {
-  transform: rotate(-3deg);
-}
-.card.rev img {
+.face.front.rev img {
   transform: rotate(180deg);
 }
 @keyframes pop {
   from {
-    transform: translateY(45%) rotateY(100deg) scale(0.45);
-    opacity: 0;
+    transform: translateY(45%) scale(0.65);
   }
 }
-.card:after {
+.face:after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1412,7 +1551,7 @@ TEXTAREA {
   animation: shine 4s infinite;
   pointer-events: none;
 }
-.card.move:after {
+.card.move .face:after {
   animation: none;
 }
 @keyframes shine {
