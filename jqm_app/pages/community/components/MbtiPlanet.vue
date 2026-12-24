@@ -1,6 +1,6 @@
 <template>
 	<view class="mp" :class="'mp-' + variant">
-		<image class="mp-img" src="/static/community/mbti-cat.gif" mode="aspectFit"></image>
+		<image class="mp-img" :src="heroSrc" mode="aspectFit"></image>
 	</view>
 </template>
 
@@ -9,6 +9,14 @@
 		name: 'MbtiPlanet',
 		props: {
 			variant: { type: String, default: 'quiz' }
+		},
+		computed: {
+			heroSrc() {
+				// 结果报告页使用 xqmm.gif；答题/完成页继续使用亮色星球动图。
+				return this.variant === 'report'
+					? '/static/community/xqmm.gif'
+					: '/static/community/mbti-cat.gif'
+			}
 		}
 	}
 </script>
@@ -42,7 +50,7 @@
 
 	.mp-report {
 		width: 370rpx;
-		height: 315rpx;
+		height: 375rpx;
 		margin: 0;
 	}
 </style>
