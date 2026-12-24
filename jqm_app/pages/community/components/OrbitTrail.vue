@@ -79,6 +79,7 @@ const summary=computed(()=>items.value.map(d=>d.name).join(' · '))
 const panel=ref('history'), copyText=ref('复制问题与星骰')
 const needsPermission=ref(false), shakeText=ref('也可以直接摇动手机')
 let idx=0,renderer=null,canvasEl=null,stamp=0,previousMotion=null
+let accelerometerBound=false,accelerometerRunning=false
 let seed=7134
 const starRand=()=>((seed=seed*16807%2147483647)/2147483647)
 const skyStars=Array.from({length:340},()=>({left:starRand()*100+'%',top:starRand()*100+'%',opacity:starRand()*.79,transform:'scale('+(starRand()**3*1.1+.3)+')'}))
@@ -176,20 +177,66 @@ function completeReading(picks){
       box.animate?.([{transform:'translateY('+(old.top-now.top+(old.height-now.height)/2)+'px)'},{transform:'translateY(0)'}],{duration:490,easing:'cubic-bezier(.23,.75,.16,1)'})
   })
 }
-function shake(e){
-  let a=e.accelerationIncludingGravity
-  if(!a)return
-  if(previousMotion&&Math.hypot(a.x-previousMotion.x,a.y-previousMotion.y,a.z-previousMotion.z)>20&&Date.now()-stamp>2500&&mode.value==='home'&&!document.hidden&&question.value.trim()){
-    stamp=Date.now()
-    roll()
+function processMotion(x,y,z){
+  x=Number(x);y=Number(y);z=Number(z)
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))return
+  // uni.onAccelerometerChange 在部分端返回的是 g，而浏览器 devicemotion 是 m/s²。
+  // 先统一到 m/s²，再比较相邻两次采样的加速度变化量。
+  const g=Math.hypot(x,y,z)
+  if(g>0&&g<3.2){x*=9.80665;y*=9.80665;z*=9.80665}
+  const now=Date.now()
+  if(previousMotion){
+    const delta=Math.hypot(x-previousMotion.x,y-previousMotion.y,z-previousMotion.z)
+    if(!needsPermission.value&&delta>18&&now-stamp>1800&&mode.value==='home'&&!document.hidden&&question.value.trim()){
+      stamp=now
+      previousMotion=null
+      try{
+        if(typeof uni!=='undefined'&&typeof uni.vibrateShort==='function'){
+          const buzz=uni.vibrateShort({type:'light'})
+          if(buzz&&typeof buzz.catch==='function')buzz.catch(()=>{})
+        }
+      }catch{}
+      roll()
+      return
+    }
   }
-  previousMotion=a
+  previousMotion={x,y,z}
+}
+function shake(e){
+  const a=e.accelerationIncludingGravity||e.acceleration
+  if(a)processMotion(a.x,a.y,a.z)
+}
+function onUniAccelerometer(res){
+  if(res)processMotion(res.x,res.y,res.z)
+}
+function startAccelerometer(){
+  // App / 小程序 / H5 统一走 uni 加速度计；H5 仍保留上面的 devicemotion 监听作为兜底。
+  if(typeof uni==='undefined'||typeof uni.startAccelerometer!=='function'||typeof uni.onAccelerometerChange!=='function')return
+  if(!accelerometerBound){
+    const bound=uni.onAccelerometerChange(onUniAccelerometer)
+    if(bound&&typeof bound.catch==='function')bound.catch(()=>{})
+    accelerometerBound=true
+  }
+  if(accelerometerRunning)return
+  try{
+    const started=uni.startAccelerometer({
+      interval:'game',
+      success:()=>{
+        accelerometerRunning=true
+        if(!needsPermission.value)shakeText.value='也可以直接摇动手机'
+      },
+      fail:()=>{accelerometerRunning=false}
+    })
+    // H5 端在权限未授权时既会回调 fail 也会 reject 同一个任务，避免未处理 Promise。
+    if(started&&typeof started.catch==='function')started.catch(()=>{accelerometerRunning=false})
+  }catch(e){accelerometerRunning=false}
 }
 async function allowShake(){
   try{
     if(await window.DeviceMotionEvent.requestPermission()==='granted'){
       needsPermission.value=false
       shakeText.value='也可以直接摇动手机'
+      startAccelerometer()
       return
     }
   }catch{}
@@ -205,6 +252,8 @@ onMounted(()=>{
     needsPermission.value=true
   }else if(!window.DeviceMotionEvent)shakeText.value='点击按钮，摇出三颗星骰'
   window.addEventListener('devicemotion',shake)
+  // iOS H5 必须等用户在页脚按钮里授权后才能启动，否则调用本身会失败。
+  if(!needsPermission.value)startAccelerometer()
   // 模板里写 <canvas> 会被 uni-app 编译为内置 canvas 组件；它在布局切换时会重置
   // 画布的缩放矩阵，导致结果页星骰跑到左上角被裁切。这里直接挂原生 Canvas2D。
   canvasEl=document.createElement('canvas')
@@ -221,6 +270,15 @@ onBeforeUnmount(()=>{
   renderer?.dispose()
   canvasEl?.remove()
   window.removeEventListener('devicemotion',shake)
+  try{
+    if(accelerometerBound&&typeof uni.offAccelerometerChange==='function')uni.offAccelerometerChange(onUniAccelerometer)
+    if(accelerometerRunning&&typeof uni.stopAccelerometer==='function'){
+      const stopped=uni.stopAccelerometer()
+      if(stopped&&typeof stopped.catch==='function')stopped.catch(()=>{})
+    }
+  }catch{}
+  accelerometerBound=false
+  accelerometerRunning=false
   renderer=null
   canvasEl=null
 })
