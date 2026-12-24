@@ -157,7 +157,9 @@ export function createRenderer(cv, resolveDice, seed = 7134) {
       d.yp = d.Y * rho * depth;
       d.z = d.Z;
       d.bright = 0.155 + 0.845 * smooth((d.z + 0.435) / 0.9);
-      d.size = (0.097 + 3e-3 * cos(d.i * 3.7)) * depth;
+      // 近侧保持现有体量，只给背面的骰子再加一点纵深缩减。
+      const farShorten = d.z < 0 ? 1 + 0.16 * d.z : 1;
+      d.size = (0.097 + 3e-3 * cos(d.i * 3.7)) * depth * farShorten;
     }
     ordered.sort((a, b) => a.z - b.z);
     for (let i = 0; i < ordered.length; i++) {
