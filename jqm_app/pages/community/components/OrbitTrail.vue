@@ -8,7 +8,7 @@
     </header>
     <div v-if="mode==='result'" class="asked">{{ question }}</div>
     <div class="sky" ref="skyBox">
-      <canvas ref="surface" :aria-label="summary||'拖动旋转星骰'" :tabindex="mode==='home'?0:-1"></canvas>
+      <!-- 原生 Canvas2D 在 onMounted 中挂载，避免被 uni-app 内置 canvas 组件接管后重置缩放矩阵。 -->
     </div>
     <template v-if="mode!=='result'">
       <div class="tip" role="status">{{ tip }}</div>
@@ -71,14 +71,14 @@ const props = defineProps({
   storageKey: { type: String, default: 'orbitLog' }
 })
 const emit = defineEmits(['result'])
-const screen=ref(null), surface=ref(null), skyBox=ref(null), editor=ref(null), dialog=ref(null), copyArea=ref(null)
+const screen=ref(null), skyBox=ref(null), editor=ref(null), dialog=ref(null), copyArea=ref(null)
 const question=ref(''), items=ref([]), records=ref([]), ready=ref(false), mode=ref('home')
 const idleTip='360° 自由拖动星骰', tip=ref(idleTip)
 const busy=computed(()=>mode.value==='rolling')
 const summary=computed(()=>items.value.map(d=>d.name).join(' · '))
 const panel=ref('history'), copyText=ref('复制问题与星骰')
 const needsPermission=ref(false), shakeText=ref('也可以直接摇动手机')
-let idx=0,renderer=null,stamp=0,previousMotion=null
+let idx=0,renderer=null,canvasEl=null,stamp=0,previousMotion=null
 let seed=7134
 const starRand=()=>((seed=seed*16807%2147483647)/2147483647)
 const skyStars=Array.from({length:340},()=>({left:starRand()*100+'%',top:starRand()*100+'%',opacity:starRand()*.79,transform:'scale('+(starRand()**3*1.1+.3)+')'}))
@@ -205,19 +205,24 @@ onMounted(()=>{
     needsPermission.value=true
   }else if(!window.DeviceMotionEvent)shakeText.value='点击按钮，摇出三颗星骰'
   window.addEventListener('devicemotion',shake)
-  // uni-app H5 会把模板里的 <canvas> 渲染为 <uni-canvas> 组件，
-  // ref 拿到的是组件实例；星骰渲染器需要它内部真正的 Canvas2D 元素。
-  const host=surface.value
-  const canvas=host && typeof host.getContext==='function'
-    ? host
-    : (host && host.$el ? (host.$el.querySelector ? host.$el.querySelector('canvas') : host.$el) : null)
-  renderer=createRenderer(canvas || document.querySelector('.orbit .sky canvas'),completeReading,seed)
+  // 模板里写 <canvas> 会被 uni-app 编译为内置 canvas 组件；它在布局切换时会重置
+  // 画布的缩放矩阵，导致结果页星骰跑到左上角被裁切。这里直接挂原生 Canvas2D。
+  canvasEl=document.createElement('canvas')
+  canvasEl.className='orbit-runtime-canvas'
+  canvasEl.setAttribute('aria-label','拖动旋转星骰')
+  canvasEl.tabIndex=0
+  // 用真实元素的行内样式，避免 uni-app 的 scoped / 内置组件样式改写画布尺寸。
+  canvasEl.style.cssText='display:block;width:calc(100% + 30px);height:100%;margin:0 -15px;touch-action:none;cursor:grab;'
+  skyBox.value.appendChild(canvasEl)
+  renderer=createRenderer(canvasEl,completeReading,seed)
   renderer.loaded.then(()=>{ready.value=true}).catch(()=>{tip.value='资源加载失败，请重新打开页面'})
 })
 onBeforeUnmount(()=>{
   renderer?.dispose()
+  canvasEl?.remove()
   window.removeEventListener('devicemotion',shake)
   renderer=null
+  canvasEl=null
 })
 defineExpose({roll,reset})
 
