@@ -17,12 +17,11 @@
 					<view class="entry-avatar-btn" @click="onAiEntry">
 						<image class="entry-avatar entry-avatar-sm" src="/static/role/role1.png" mode="aspectFill"></image>
 					</view>
-					<view class="entry-add" hover-class="hover-dim" @click="onQuickAdd">
-						<view class="entry-add-plus"></view>
-					</view>
-					<view class="capsule-search" hover-class="hover-dim" @click="onSearch">
-						<view class="capsule-search-icon"></view>
-						<view class="capsule-plus"></view>
+					<!-- 快捷操作：搜索+发布连体按钮（左半搜索，右半发布动态） -->
+					<view class="head-actions" hover-class="hover-dim">
+						<image class="head-actions-img" src="/static/community/search_and_add.svg" mode="aspectFit"></image>
+						<view class="actions-half left" @click="onSearch"></view>
+						<view class="actions-half right" @click="onPublish"></view>
 					</view>
 				</view>
 			</view>
@@ -42,17 +41,9 @@
 							<text class="checkin-text">签到</text>
 						</view>
 						<text class="mood-title">今日心情</text>
+						<!-- 五维能量管：完整移植"五款电池"Canvas 设计效果 -->
 						<view class="mood-bars">
-							<view class="mood-bar-item" v-for="(bar, index) in mood.bars" :key="index">
-								<view class="bar-track">
-									<view class="bar-fill" :class="'bar-color-' + index" :style="{ height: bar.value + '%' }">
-										<!-- 闪电图标容器：素材待补 -->
-										<view class="bar-bolt"></view>
-									</view>
-								</view>
-								<text class="bar-num">{{ bar.value }}</text>
-								<text class="bar-label">{{ bar.label }}</text>
-							</view>
+							<score-batteries :scores="moodScores" :labels="moodBarLabels" :height="batteryHeight" />
 						</view>
 						<!-- 吉祥物 IP 形象：挥手动画 GIF -->
 						<view class="mood-mascot"></view>
@@ -172,6 +163,7 @@
 	import customTabbar from '@/pages/component/below-menu.vue'
 	import communityCard from '@/pages/component/community-card.vue'
 	import minorModeLock from '@/pages/component/minor-mode-lock.vue'
+	import scoreBatteries from '@/pages/component/score-batteries.vue'
 	import {
 		getFeed,
 		likePost,
@@ -230,7 +222,8 @@
 		components: {
 			customTabbar,
 			communityCard,
-			minorModeLock
+			minorModeLock,
+			scoreBatteries
 		},
 		data() {
 			return {
@@ -421,7 +414,20 @@
 			},
 			myNickname() {
 				const userInfo = useUserStore().userInfo
-				return (userInfo && userInfo.nickname) || '白小新'
+				// 昵称最多展示 5 个字符，超出截断加省略号
+				const name = (userInfo && userInfo.nickname) || '白小新'
+				return name.length > 5 ? name.slice(0, 5) + '...' : name
+			},
+			// 五维电池分数与标签（顺序：爱情/财富/事业/学习/人际）
+			moodScores() {
+				return this.mood.bars.map(bar => bar.value)
+			},
+			moodBarLabels() {
+				return this.mood.bars.map(bar => bar.label)
+			},
+			// 电池高度(px)：按 rpx 随屏宽缩放，保证闪电、金属盖与玻璃高光清晰
+			batteryHeight() {
+				return uni.upx2px(176)
 			},
 			// 宫格展示数据：后台有配置用后台的，无配置回退设计稿 8 项占位容器
 			displayFuncs() {
@@ -532,12 +538,6 @@
 			onAiEntry() {
 				uni.navigateTo({
 					url: ROUTES.ai + encodeURIComponent(1)
-				})
-			},
-			onQuickAdd() {
-				uni.showToast({
-					title: '功能开发中',
-					icon: 'none'
 				})
 			},
 			onMoodCard() {
@@ -740,7 +740,7 @@
 				// 兼容未同步后台 jump_path 的环境：星座入口直接进星座解读页
 				if (item && item.label === '星座') {
 					uni.navigateTo({
-						url: '/pages/community/constellation'
+						url: '/pages/community/functions?tab=xingzuo'
 					})
 					return
 				}
@@ -940,102 +940,35 @@
 		transform: rotate(-45deg) translateY(-4rpx);
 	}
 
-	.entry-add {
-		width: 52rpx;
-		height: 52rpx;
-		margin-left: 16rpx;
-		border-radius: 50%;
-		background: #FF9C73;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-	}
-
-	/* 黑色加号：横竖两条短杠拼成 */
-	.entry-add-plus {
-		position: relative;
-		width: 20rpx;
-		height: 20rpx;
-	}
-
-	.entry-add-plus::before,
-	.entry-add-plus::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		background: #111;
-		border-radius: 2rpx;
-	}
-
-	.entry-add-plus::before {
-		width: 20rpx;
-		height: 4rpx;
-		margin: -2rpx 0 0 -10rpx;
-	}
-
-	.entry-add-plus::after {
-		width: 4rpx;
-		height: 20rpx;
-		margin: -10rpx 0 0 -2rpx;
-	}
-
-	/* 渐变搜索胶囊：橙黑两圆以收腰相连，左搜索右圈加号 */
-	.capsule-search {
+	/* 快捷操作连体按钮：整图展示，左右两个透明半区分别接管点击 */
+	.head-actions {
 		position: relative;
 		margin-left: auto;
-		width: 176rpx;
-		height: 86rpx;
+		width: 212rpx;
+		height: 104rpx;
 		flex-shrink: 0;
-		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 205 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='.33' stop-color='%23FF9C73'/%3E%3Cstop offset='.66' stop-color='%23050505'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M82.6 12C96 24 109 24 122.4 12A50 50 0 1 1 122.4 88C109 76 96 76 82.6 88A50 50 0 1 1 82.6 12Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 	}
 
-	.capsule-search-icon {
+	.head-actions-img {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.actions-half {
 		position: absolute;
-		left: 28rpx;
-		top: 50%;
-		width: 30rpx;
-		height: 30rpx;
-		margin-top: -15rpx;
-		background-image: url('/static/icon/search.svg');
-		background-size: 100% 100%;
-		background-repeat: no-repeat;
-		/* 白色图标压黑 */
-		filter: brightness(0);
+		top: 0;
+		bottom: 0;
+		width: 50%;
+		z-index: 1;
 	}
 
-	.capsule-plus {
-		position: absolute;
-		left: 118rpx;
-		top: 50%;
-		width: 31rpx;
-		height: 31rpx;
-		margin-top: -15.5rpx;
-		box-sizing: border-box;
-		border: 3rpx solid #fff;
-		border-radius: 50%;
+	.actions-half.left {
+		left: 0;
 	}
 
-	.capsule-plus::before,
-	.capsule-plus::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		background: #fff;
-	}
-
-	.capsule-plus::before {
-		width: 14rpx;
-		height: 3rpx;
-		margin: -1.5rpx 0 0 -7rpx;
-	}
-
-	.capsule-plus::after {
-		width: 3rpx;
-		height: 14rpx;
-		margin: -7rpx 0 0 -1.5rpx;
+	.actions-half.right {
+		right: 0;
 	}
 
 	/* ------- 心情大卡片 ------- */
@@ -1111,85 +1044,12 @@
 		color: #fff;
 	}
 
-	/* 五维能量管 */
+	/* 五维能量管：电池组件定位（电池/分数/标签样式由 score-batteries 组件承担） */
 	.mood-bars {
 		position: absolute;
-		right: 60rpx;
-		top: 52rpx;
-		display: flex;
-		align-items: flex-start;
-		gap: 35rpx;
-	}
-
-	.mood-bar-item {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-
-	/* 玻璃管容器 */
-	.bar-track {
-		width: 39rpx;
-		height: 146rpx;
-		box-sizing: border-box;
-		border: 2rpx solid rgba(255, 255, 255, 0.85);
-		border-radius: 10rpx;
-		background: rgba(255, 255, 255, 0.25);
-		display: flex;
-		align-items: flex-end;
-		overflow: hidden;
-	}
-
-	.bar-fill {
-		position: relative;
-		width: 100%;
-	}
-
-	/* 闪电图标容器：素材待补 */
-	.bar-bolt {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 14rpx;
-		height: 26rpx;
-		margin: -13rpx 0 0 -7rpx;
-		box-sizing: border-box;
-		border: 1rpx dashed rgba(255, 255, 255, 0.9);
-		border-radius: 4rpx;
-	}
-
-	.bar-color-0 {
-		background: linear-gradient(180deg, #FAA1C5 0%, #D44D83 60%, #C6316F 100%);
-	}
-
-	.bar-color-1 {
-		background: linear-gradient(180deg, #FFAA6D 0%, #DF7650 60%, #C64A27 100%);
-	}
-
-	.bar-color-2 {
-		background: linear-gradient(180deg, #6FC0EE 0%, #117FB6 60%, #096399 100%);
-	}
-
-	.bar-color-3 {
-		background: linear-gradient(180deg, #70E9DA 0%, #0EA09B 60%, #339193 100%);
-	}
-
-	.bar-color-4 {
-		background: linear-gradient(180deg, #A386C5 0%, #805CAC 60%, #7755A3 100%);
-	}
-
-	.bar-num {
-		margin-top: 7rpx;
-		font-size: 30rpx;
-		line-height: 1;
-		font-weight: 700;
-		color: #fff;
-	}
-
-	.bar-label {
-		margin-top: 4rpx;
-		font-size: 22rpx;
-		line-height: 1;
+		right: 44rpx;
+		top: 44rpx;
+		width: 350rpx;
 		color: #fff;
 	}
 

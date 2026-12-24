@@ -57,7 +57,7 @@
 				hostStatusLoaded: false,
 				starMenus: [
 					{ label: '星盘', icon: '✧', route: '/pages/community/astrology-chart' },
-					{ label: '星座', icon: '♈', route: '/pages/community/constellation' },
+					{ label: '星座', icon: '♈', route: '/pages/community/functions?tab=xingzuo' },
 					{ label: '生辰', icon: '◔' },
 					{ label: '缘分合盘', icon: '♡' },
 					{ label: '紫微', icon: '✦' },

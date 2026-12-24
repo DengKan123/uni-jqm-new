@@ -177,6 +177,24 @@
 			}
 		},
 		{
+			"path": "pages/community/functions",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black",
+				"backgroundColor": "#f1ecfb"
+			}
+		},
+		{
+			"path": "pages/community/xingchen",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black",
+				"backgroundColor": "#f1ecfb"
+			}
+		},
+		{
 			"path": "pages/my/my",
 			"style": {
 				"navigationBarTitleText": "",
