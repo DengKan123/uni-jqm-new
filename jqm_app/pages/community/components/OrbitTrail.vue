@@ -423,6 +423,10 @@ small {
   color: #96a3bc;
 }
 .go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin: 20px 5px 12px;
   min-height: 56px;
   border-radius: 40px;
