@@ -105,7 +105,8 @@
 			syncRikalmCurrent(value) {
 				const ref = this.refIndex(value)
 				if (ref >= 0) {
-					uni.setStorageSync(LAST_TAB_KEY, ref)
+					// 父页面可能在 reLaunch 前先把 current 改成目标 tab；这里不能再写 LAST_TAB_KEY，
+					// 否则新页面挂载时读到的起点等于终点，跨页滑动动效会丢失。
 					if (this.rikalmBar && this.rikalmBar.index !== ref) this.rikalmBar.setIndex(ref, true)
 				} else {
 					uni.removeStorageSync(LAST_TAB_KEY)
