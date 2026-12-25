@@ -20,7 +20,7 @@
 				<view class="spark spark-c" :class="{ 'is-open': openingCardId === item.id }"></view>
 				<view class="card-inner" :class="{ 'is-open': openingCardId === item.id }">
 					<image class="card-base" :src="boxImg" mode="aspectFit"></image>
-					<image class="card-img" :src="item.src" mode="scaleToFill"></image>
+					<image class="card-img" :src="item.src" mode="aspectFill"></image>
 				</view>
 
 				<!-- 可翻动的亚克力盖子：最顶层 -->
