@@ -3,7 +3,7 @@
 		<!-- 顶部角色封面：使用当前点击角色的 cover -->
 		<view class="cover-wrap" :style="{ backgroundColor: themeColor }">
 			<view v-if="character" class="cover-mask">
-				<image class="cover" :src="character.cover" mode="top"></image>
+				<image class="cover" :src="character.cover" mode="widthFix"></image>
 			</view>
 			<view class="cover-shade" :style="coverShadeStyle"></view>
 		</view>
@@ -486,14 +486,16 @@
 	}
 
 	.cover {
+		display: block;
 		width: 100%;
-		height: 100%;
+		height: auto;
 		background-color: #101722;
 	}
 
 	.cover-mask {
 		width: 100%;
 		height: 100%;
+		overflow: hidden;
 		-webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
 		mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
 	}
