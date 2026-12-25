@@ -382,6 +382,10 @@ const page = ref('home'),
   who = ref('a'),
   idx = ref(0),
   read = ref(0);
+const pairPick = ref(false),
+  pairPickTarget = ref('比较盘A'),
+  pairPickBirth = ref(false);
+const modalTitle = computed(() => (modal.value === '选择档案' && pairPick.value ? '选择合盘档案' : modal.value));
 const residence = computed(() => {
   const v = A.value;
   if (!Object.hasOwn(cities, v.live)) return v;
@@ -482,9 +486,13 @@ function route(s = 'home') {
   });
 }
 function close() {
+  if (pairPick.value) {
+    pairPick.value = false;
+    pairPickBirth.value = false;
+  }
   modal.value = '';
 }
-function go(k) {
+function goChart(k) {
   key.value = k;
   birth.value = false;
   dual.value = false;
@@ -502,6 +510,14 @@ function go(k) {
   close();
   align();
   window.scrollTo(0, 0);
+}
+function go(k) {
+  // 从单人盘进入双人合盘时先选两位档案；已经在合盘里切换盘式则直接切换
+  if (pair.includes(k) && !pairing.value) {
+    openPairSelection(k);
+    return;
+  }
+  goChart(k);
 }
 function back() {
   if (modal.value) close();
@@ -684,17 +700,38 @@ function profiles(side = 'a') {
   Object.assign(draft, { a: u.a, b: u.b, side });
   show('选择档案');
 }
+function openPairSelection(target = '比较盘A', withBirth = false) {
+  if (!Array.isArray(u.people) || u.people.length < 2) {
+    toast('请先添加至少两位档案');
+    return;
+  }
+  pairPick.value = true;
+  pairPickTarget.value = target;
+  pairPickBirth.value = !!withBirth;
+  who.value = 'a';
+  Object.assign(draft, { a: u.a, b: u.b, side: 'a' });
+  show('选择档案');
+}
 function confirmProfiles() {
   u.a = draft.a;
   u.b = draft.b;
   answers.value = '';
+  if (pairPick.value) {
+    const target = pairPickTarget.value || '比较盘A';
+    const withBirth = pairPickBirth.value;
+    pairPick.value = false;
+    pairPickBirth.value = false;
+    goChart(target);
+    if (withBirth) birth.value = true;
+    return;
+  }
   close();
 }
 function choose(j) {
   let other = draft.side === 'a' ? 'b' : 'a';
   if (draft[other] === j) draft[other] = draft[draft.side];
   draft[draft.side] = j;
-  if (pairing.value || page.value === '关系周报') {
+  if (pairing.value || pairPick.value || page.value === '关系周报') {
     draft.side = other;
     show('选择档案');
   } else confirmProfiles();
@@ -1469,7 +1506,7 @@ watch(
     <section role="dialog" aria-modal="true" class="sheet" :key="modal">
       <div class="handle"></div>
       <h2>
-        {{ modal }}<button class="ico ml" aria-label="关闭" @click="close"><X :size="18" /></button>
+        {{ modalTitle }}<button class="ico ml" aria-label="关闭" @click="close"><X :size="18" /></button>
       </h2>
       <template v-if="['全部盘型', '星盘导航'].includes(modal)">
         <h4>个人星盘</h4>
@@ -1488,10 +1525,7 @@ watch(
         </div>
         <button
           class="line"
-          @click="
-            go('比较盘A');
-            birth = true;
-          "
+          @click="openPairSelection('比较盘A', true)"
         >
           <Orbit />生辰合盘<ChevronRight class="ml" />
         </button>
@@ -1537,7 +1571,7 @@ watch(
         v-else-if="modal === '选择档案'"
         :draft="draft"
         :u="u"
-        :dual="pairing || page === '关系周报'"
+        :dual="pairing || page === '关系周报' || pairPick"
         @edit="editPerson"
         @confirm="confirmProfiles"
         @copy="copy"
