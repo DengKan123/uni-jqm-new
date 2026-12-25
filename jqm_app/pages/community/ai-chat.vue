@@ -153,7 +153,7 @@
 		<view v-if="profileVisible && character" class="profile-mask" @click="closeProfile">
 			<view class="profile-sheet" @click.stop>
 				<image class="profile-bg" :src="character.cover" mode="aspectFill"></image>
-				<view class="profile-shade"></view>
+				<view class="profile-shade" :style="profileShadeStyle"></view>
 				<view class="profile-nav">
 					<view class="profile-back" hover-class="hover-dim" @click="closeProfile">
 						<view class="profile-back-arrow"></view>
@@ -224,6 +224,7 @@
 				</view>
 			</view>
 		</view>
+		<canvas canvas-id="themeCanvas" class="profile-theme-canvas" :style="{ width: canvasSize + 'px', height: canvasSize + 'px' }"></canvas>
 
 		<!-- 底部输入 -->
 		<view v-if="character && !searchMode && !historyMode" class="input-bar">
@@ -336,6 +337,8 @@
 				recordTimer: null,
 				profileVisible: false,
 				settingVisible: false,
+				canvasSize: 32,
+				coverThemeColor: '',
 				searchMode: false,
 				searchFocused: false,
 				searchKeyword: '',
@@ -387,7 +390,13 @@
 				return this.character.setting || this.character.intro || ''
 			},
 			themeColor() {
-				return (this.character && this.character.themeColor) || '#667F9F'
+				return this.coverThemeColor || (this.character && this.character.themeColor) || '#667F9F'
+			},
+			profileShadeStyle() {
+				const color = this.themeColor
+				return {
+					background: `linear-gradient(180deg, rgba(4, 8, 14, 0.28) 0%, rgba(4, 8, 14, 0) 24%, ${this.hexToRgba(color, 0.10)} 38%, ${this.hexToRgba(color, 0.78)} 54%, ${this.hexToRgba(color, 0.98)} 68%, ${this.hexToRgba(color, 1)} 100%)`
+				}
 			},
 			settingModalStyle() {
 				const color = this.themeColor
@@ -500,6 +509,7 @@
 				} else {
 					if (!character.avatar) character.avatar = '/static/role/role1.png'
 				}
+				this.coverThemeColor = ''
 				this.character = character
 				this.messages = messages
 				this.zimBotId = (this.character && this.character.zimBotId) || ''
@@ -519,6 +529,7 @@
 				}
 				this.$nextTick(() => {
 					this.scrollToBottom()
+					this.extractThemeColor(character.cover)
 				})
 			},
 			initZimChat() {
@@ -1467,6 +1478,177 @@
 				}
 				const number = parseInt(value, 16)
 				return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`
+			},
+			extractThemeColor(src) {
+				if (!src) return
+				uni.getImageInfo({
+					src,
+					success: info => {
+						this.drawThemeCanvas(info.path || src)
+					},
+					fail: () => {}
+				})
+			},
+			drawThemeCanvas(path) {
+				const size = this.canvasSize
+				const ctx = uni.createCanvasContext('themeCanvas', this)
+				ctx.clearRect(0, 0, size, size)
+				ctx.drawImage(path, 0, 0, size, size)
+				ctx.draw(false, () => {
+					setTimeout(() => {
+						uni.canvasGetImageData({
+							canvasId: 'themeCanvas',
+							x: 0,
+							y: 0,
+							width: size,
+							height: size,
+							success: res => {
+								const color = this.pickThemeColor(res.data)
+								if (color) this.coverThemeColor = color
+							},
+							fail: () => {}
+						}, this)
+					}, 60)
+				})
+			},
+			pickThemeColor(data) {
+				if (!data || !data.length) return ''
+				const size = this.canvasSize
+				const analyze = borderOnly => {
+					const buckets = new Map()
+					let fallbackR = 0
+					let fallbackG = 0
+					let fallbackB = 0
+					let fallbackCount = 0
+					for (let i = 0; i < data.length; i += 4) {
+						const index = i / 4
+						const x = index % size
+						const y = Math.floor(index / size)
+						if (borderOnly && !(x < 6 || x >= size - 6 || y < 6 || y >= size - 6)) {
+							continue
+						}
+						const alpha = data[i + 3]
+						if (alpha < 200) continue
+						const r = data[i]
+						const g = data[i + 1]
+						const b = data[i + 2]
+						const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+						if (luminance < 50 || luminance > 240) continue
+						fallbackR += r
+						fallbackG += g
+						fallbackB += b
+						fallbackCount += 1
+
+						const key = (r >> 4) + ',' + (g >> 4) + ',' + (b >> 4)
+						let bucket = buckets.get(key)
+						if (!bucket) {
+							bucket = {
+								r: 0,
+								g: 0,
+								b: 0,
+								count: 0
+							}
+							buckets.set(key, bucket)
+						}
+						bucket.r += r
+						bucket.g += g
+						bucket.b += b
+						bucket.count += 1
+					}
+
+					let best = null
+					let bestScore = 0
+					buckets.forEach(bucket => {
+						const r = bucket.r / bucket.count
+						const g = bucket.g / bucket.count
+						const b = bucket.b / bucket.count
+						const max = Math.max(r, g, b)
+						const min = Math.min(r, g, b)
+						const saturation = max === 0 ? 0 : (max - min) / max
+						const score = bucket.count * (1 + saturation * 1.8)
+						if (score > bestScore) {
+							bestScore = score
+							best = {
+								r,
+								g,
+								b
+							}
+						}
+					})
+
+					if (!best && fallbackCount > 0) {
+						best = {
+							r: fallbackR / fallbackCount,
+							g: fallbackG / fallbackCount,
+							b: fallbackB / fallbackCount
+						}
+					}
+					return best
+				}
+
+				// 先看封面四周的环境色，避免把人物肤色、白色头发当成主色
+				let color = analyze(true)
+				if (!color) color = analyze(false)
+				if (!color) return ''
+
+				const hsl = this.rgbToHsl(color.r, color.g, color.b)
+				const saturation = Math.min(0.48, Math.max(0.14, hsl[1] * 1.12))
+				const lightness = Math.min(0.62, Math.max(0.30, hsl[2] + 0.08))
+				return this.hslToHex(hsl[0], saturation, lightness)
+			},
+			rgbToHsl(r, g, b) {
+				r /= 255
+				g /= 255
+				b /= 255
+				const max = Math.max(r, g, b)
+				const min = Math.min(r, g, b)
+				let h = 0
+				let s = 0
+				const l = (max + min) / 2
+				if (max !== min) {
+					const d = max - min
+					s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+					switch (max) {
+						case r:
+							h = (g - b) / d + (g < b ? 6 : 0)
+							break
+						case g:
+							h = (b - r) / d + 2
+							break
+						default:
+							h = (r - g) / d + 4
+							break
+					}
+					h /= 6
+				}
+				return [h, s, l]
+			},
+			hslToHex(h, s, l) {
+				const hue2rgb = (p, q, t) => {
+					if (t < 0) t += 1
+					if (t > 1) t -= 1
+					if (t < 1 / 6) return p + (q - p) * 6 * t
+					if (t < 1 / 2) return q
+					if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+					return p
+				}
+				let r
+				let g
+				let b
+				if (s === 0) {
+					r = g = b = l
+				} else {
+					const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+					const p = 2 * l - q
+					r = hue2rgb(p, q, h + 1 / 3)
+					g = hue2rgb(p, q, h)
+					b = hue2rgb(p, q, h - 1 / 3)
+				}
+				const toHex = value => {
+					const hex = Math.round(value * 255).toString(16)
+					return hex.length === 1 ? '0' + hex : hex
+				}
+				return '#' + toHex(r) + toHex(g) + toHex(b)
 			},
 			onMore() {
 				uni.showActionSheet({
@@ -2639,6 +2821,12 @@
 </style>
 
 <style scoped>
+.profile-theme-canvas {
+	position: fixed;
+	left: -1000px;
+	top: -1000px;
+}
+
 .profile-setting-mask {
 	position: fixed;
 	left: 0;
