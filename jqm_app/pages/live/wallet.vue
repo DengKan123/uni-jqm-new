@@ -9,7 +9,7 @@
 		<view class="body">
 			<!-- 余额卡片 -->
 			<view class="wallet-card">
-				<image class="wallet-card-bg" src="/static/zb-money/Group 1410112906.png" mode="scaleToFill" />
+				<image class="wallet-card-bg" src="/static/zb-money/group-1410112906.png" mode="scaleToFill" />
 				<view class="wallet-card-content">
 					<text class="card-en">Withdrawable Balance</text>
 					<text class="card-cn">可提现余额</text>
@@ -33,7 +33,7 @@
 					<text class="stat-arrow">›</text>
 				</view>
 				<view class="stat-card" @click="goStats">
-					<image class="stat-icon" src="/static/zb-money/Overlay (1).png" mode="aspectFit" />
+					<image class="stat-icon" src="/static/zb-money/overlay-1.png" mode="aspectFit" />
 					<view class="stat-copy">
 						<text class="stat-label">本月收益</text>
 						<text class="stat-value">¥ {{ formatMoney(summary.monthIncome) }}</text>
@@ -41,7 +41,7 @@
 					<text class="stat-arrow">›</text>
 				</view>
 				<view class="stat-card" @click="goRecords('withdraw')">
-					<image class="stat-icon" src="/static/zb-money/Overlay (2).png" mode="aspectFit" />
+					<image class="stat-icon" src="/static/zb-money/overlay-2.png" mode="aspectFit" />
 					<view class="stat-copy">
 						<text class="stat-label">累计提现</text>
 						<text class="stat-value">¥ {{ formatMoney(summary.totalWithdraw) }}</text>
@@ -49,7 +49,7 @@
 					<text class="stat-arrow">›</text>
 				</view>
 				<view class="stat-card" @click="goRecords('pending')">
-					<image class="stat-icon" src="/static/zb-money/Overlay (3).png" mode="aspectFit" />
+					<image class="stat-icon" src="/static/zb-money/overlay-3.png" mode="aspectFit" />
 					<view class="stat-copy">
 						<text class="stat-label">待结算</text>
 						<text class="stat-value">¥ {{ formatMoney(summary.pendingSettlement) }}</text>

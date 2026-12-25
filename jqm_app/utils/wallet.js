@@ -48,20 +48,20 @@ export function formatSettleTime(dateStr) {
 
 export function recordIcon(record) {
 	if (!record) return '/static/zb-money/Overlay.png'
-	if (record.recordType === 'withdraw') return '/static/zb-money/Background (4).png'
+	if (record.recordType === 'withdraw') return '/static/zb-money/background-4.png'
 	if (record.recordType === 'income') {
-		if (record.status === 'pending') return '/static/zb-money/Background (5).png'
-		if (record.bizType === 1) return '/static/zb-money/Overlay (7).png'
-		if (record.bizType === 2) return '/static/zb-money/Overlay (5).png'
+		if (record.status === 'pending') return '/static/zb-money/background-5.png'
+		if (record.bizType === 1) return '/static/zb-money/overlay-7.png'
+		if (record.bizType === 2) return '/static/zb-money/overlay-5.png'
 		return '/static/zb-money/Overlay.png'
 	}
 	return '/static/zb-money/Overlay.png'
 }
 
 export function accountIcon(type) {
-	if (type === 'alipay') return '/static/zb-money/Frame (19).png'
-	if (type === 'wechat') return '/static/zb-money/Background (7).png'
-	return '/static/zb-money/Background (6).png'
+	if (type === 'alipay') return '/static/zb-money/frame-19.png'
+	if (type === 'wechat') return '/static/zb-money/background-7.png'
+	return '/static/zb-money/background-6.png'
 }
 
 export function accountTypeLabel(type) {

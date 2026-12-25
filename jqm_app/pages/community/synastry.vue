@@ -136,7 +136,7 @@
 						<text class="syn-reading-title">{{ variant.readingTitle }}</text>
 						<view class="syn-reading-line"><view class="syn-reading-dot"></view></view>
 					</view>
-					<image class="syn-mascot" src="/static/xp/image 8069.png" mode="aspectFit"></image>
+					<image class="syn-mascot" src="/static/xp/image-8069.png" mode="aspectFit"></image>
 				</view>
 
 				<view v-if="readingLoading" class="syn-ai-state">

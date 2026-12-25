@@ -233,7 +233,7 @@
 									<view class="structured-head-icon"><text>✦</text></view>
 									<text class="structured-head-title">{{ currentTypeName }}解读</text>
 									<image v-if="kind === 'transit'" class="structured-mascot"
-										src="/static/xp/image 8069.png" mode="aspectFit"></image>
+										src="/static/xp/image-8069.png" mode="aspectFit"></image>
 								</view>
 								<view v-if="showStructuredMore" class="structured-more-btn" hover-class="tap-dim" @click="handleStructuredMore">
 									<text>{{ structuredMoreLabel }}</text>
@@ -985,43 +985,43 @@ const PARAM_GRID_SHORT = {
 }
 // 用户新设计的彩色星体/虚点图标（static/xp）。图片缺失双子与水瓶两枚星座图标，暂用字体符号兜底。
 const PARAM_BODY_ICONS = {
-	sun: '/static/xp/Group (1).png',
-	moon: '/static/xp/Group (2).png',
-	mercury: '/static/xp/Group (3).png',
-	venus: '/static/xp/Group (4).png',
-	mars: '/static/xp/Group (5).png',
-	jupiter: '/static/xp/Group (6).png',
-	saturn: '/static/xp/Group (7).png',
-	uranus: '/static/xp/Group (8).png',
-	neptune: '/static/xp/Group (9).png',
-	pluto: '/static/xp/Group (10).png',
-	ascendant: '/static/xp/Group (11).png',
-	descendant: '/static/xp/Group (12).png',
-	imumCoeli: '/static/xp/Group (13).png',
-	midheaven: '/static/xp/Group (14).png',
-	chiron: '/static/xp/Group (15).png',
-	ceres: '/static/xp/Group (16).png',
-	pallas: '/static/xp/Group (17).png',
-	juno: '/static/xp/Group (18).png',
-	vesta: '/static/xp/Group (19).png',
-	northnode: '/static/xp/Group (20).png',
-	southnode: '/static/xp/Group (21).png',
-	lilith: '/static/xp/Group (22).png',
-	fortune: '/static/xp/Group (23).png',
-	vertex: '/static/xp/Group (24).png',
-	eastPoint: '/static/xp/Group (25).png'
+	sun: '/static/xp/group-1.png',
+	moon: '/static/xp/group-2.png',
+	mercury: '/static/xp/group-3.png',
+	venus: '/static/xp/group-4.png',
+	mars: '/static/xp/group-5.png',
+	jupiter: '/static/xp/group-6.png',
+	saturn: '/static/xp/group-7.png',
+	uranus: '/static/xp/group-8.png',
+	neptune: '/static/xp/group-9.png',
+	pluto: '/static/xp/group-10.png',
+	ascendant: '/static/xp/group-11.png',
+	descendant: '/static/xp/group-12.png',
+	imumCoeli: '/static/xp/group-13.png',
+	midheaven: '/static/xp/group-14.png',
+	chiron: '/static/xp/group-15.png',
+	ceres: '/static/xp/group-16.png',
+	pallas: '/static/xp/group-17.png',
+	juno: '/static/xp/group-18.png',
+	vesta: '/static/xp/group-19.png',
+	northnode: '/static/xp/group-20.png',
+	southnode: '/static/xp/group-21.png',
+	lilith: '/static/xp/group-22.png',
+	fortune: '/static/xp/group-23.png',
+	vertex: '/static/xp/group-24.png',
+	eastPoint: '/static/xp/group-25.png'
 }
 const PARAM_SIGN_ICONS = {
-	aries: '/static/xp/Vector (21).png',
-	taurus: '/static/xp/Vector (25).png',
-	cancer: '/static/xp/Vector (23).png',
-	leo: '/static/xp/Vector (24).png',
-	virgo: '/static/xp/Vector (18).png',
-	libra: '/static/xp/Vector (22).png',
-	scorpio: '/static/xp/Vector (17).png',
-	sagittarius: '/static/xp/Vector (19).png',
-	capricorn: '/static/xp/Vector (16).png',
-	pisces: '/static/xp/Vector (20).png'
+	aries: '/static/xp/vector-21.png',
+	taurus: '/static/xp/vector-25.png',
+	cancer: '/static/xp/vector-23.png',
+	leo: '/static/xp/vector-24.png',
+	virgo: '/static/xp/vector-18.png',
+	libra: '/static/xp/vector-22.png',
+	scorpio: '/static/xp/vector-17.png',
+	sagittarius: '/static/xp/vector-19.png',
+	capricorn: '/static/xp/vector-16.png',
+	pisces: '/static/xp/vector-20.png'
 }
 const PARAM_ASPECT_KEYS = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
 const PARAM_ASPECT_BG = {

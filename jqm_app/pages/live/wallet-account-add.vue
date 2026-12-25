@@ -66,7 +66,7 @@
 			<!-- 支付宝 -->
 			<block v-if="type === 'alipay'">
 				<view class="channel-card">
-					<image class="channel-icon" src="/static/zb-money/Frame (19).png" mode="aspectFit" />
+					<image class="channel-icon" src="/static/zb-money/frame-19.png" mode="aspectFit" />
 					<view class="channel-copy">
 						<text class="channel-title">支付宝账号</text>
 						<text class="channel-desc">需与当前实名信息一致</text>
@@ -95,7 +95,7 @@
 			<!-- 微信零钱 -->
 			<block v-if="type === 'wechat'">
 				<view class="channel-card">
-					<image class="channel-icon" src="/static/zb-money/Background (7).png" mode="aspectFit" />
+					<image class="channel-icon" src="/static/zb-money/background-7.png" mode="aspectFit" />
 					<view class="channel-copy">
 						<text class="channel-title">微信授权账号</text>
 						<text class="channel-desc" v-if="summary.wechatBound">已关联当前登录微信号「{{ summary.wechatNickname }}」</text>
