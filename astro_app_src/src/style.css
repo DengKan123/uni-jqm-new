@@ -1308,3 +1308,13 @@ select {
     height: 28px;
   }
 }
+
+.ai-actions {
+  gap: 8px;
+}
+.ai-actions .soft {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  margin-top: 12px;
+}

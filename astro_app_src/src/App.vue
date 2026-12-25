@@ -90,6 +90,13 @@ import {
   daily,
   returnTime,
 } from './astro';
+import {
+  buildAstrologySummary,
+  buildAstrologyCacheKey,
+  buildAstrologyCacheDate,
+  requestAstrologyInterpret,
+  readingTextOf,
+} from './readingAi.js';
 const cache = 'rikalm-charts-v1';
 const legacyKeys = {
   profiles: 'rikalm_astro_profiles_v1',
@@ -356,7 +363,7 @@ function relation(t) {
 }
 function swapPair() {
   [u.a, u.b] = [u.b, u.a];
-  answers.value = '';
+  resetAiReading();
 }
 watch(
   () => [u.a, u.b, A.value.relation, B.value.relation],
@@ -450,8 +457,12 @@ const tabs = computed(() => (pairing.value ? pair : single)),
   inc = ref(true),
   privacy = ref(false),
   answers = ref(''),
+  aiLoading = ref(false),
+  aiError = ref(''),
+  aiMeta = ref(null),
   busy = ref(false),
   api = window.RikalmServices || {};
+let aiRequestSeq = 0;
 if (window.parent !== window && !api.back) api.back = () => window.parent.postMessage({ source: 'rikalm-astro', type: 'back' }, '*');
 const activeTopic = computed(() => key.value + ' · ' + topic.value);
 const comments = computed(() => u.comments[activeTopic.value] || []);
@@ -497,7 +508,7 @@ function goChart(k) {
   birth.value = false;
   dual.value = false;
   read.value = 0;
-  answers.value = '';
+  resetAiReading();
   step.value =
     ['次限', '日返', '日弧', '小限'].includes(k) || k.endsWith('次限')
       ? '年'
@@ -715,7 +726,7 @@ function openPairSelection(target = '比较盘A', withBirth = false) {
 function confirmProfiles() {
   u.a = draft.a;
   u.b = draft.b;
-  answers.value = '';
+  resetAiReading();
   if (pairPick.value) {
     const target = pairPickTarget.value || '比较盘A';
     const withBirth = pairPickBirth.value;
@@ -766,7 +777,7 @@ function save() {
   }
   let j = idx.value === -1 ? u.people.length : idx.value;
   u.people[j] = { ...x, relation: j === 0 ? '自己' : labels.includes(x.relation) ? x.relation : '其他' };
-  answers.value = '';
+  resetAiReading();
   if (idx.value === -1) choose(j);
   else show('选择档案');
 }
@@ -784,7 +795,7 @@ function setTime(t) {
     return toast('请选择 1900 至 2100 年的时间');
   time.value = t;
   close();
-  answers.value = '';
+  resetAiReading();
 }
 function move(d) {
   if ((i.value === 5 && step.value === '月') || (i.value === 6 && step.value === '年'))
@@ -950,10 +961,104 @@ const aiText = computed(() =>
     asps.value.length ? asps.value[0].txt + '。' + aspectText(asps.value[0]) : story(m.value, 10, ch.value.h),
   ].join('\n\n'),
 );
+const aiSignature = computed(() =>
+  JSON.stringify({
+    key: key.value,
+    time: time.value,
+    classic: u.classic,
+    cfg: c.value,
+    a: A.value,
+    b: B.value,
+    dual: dual.value,
+    loc: loc.value,
+    pairing: pairing.value,
+  }),
+);
+function resetAiReading() {
+  aiRequestSeq++;
+  answers.value = '';
+  aiLoading.value = false;
+  aiError.value = '';
+  aiMeta.value = null;
+}
+function aiContext() {
+  return {
+    chart: ch.value,
+    key: key.value,
+    a: A.value,
+    b: B.value,
+    time: time.value,
+    tz: tz.value,
+    classic: u.classic,
+    cfg: c.value,
+    pairing: pairing.value,
+    dual: dual.value,
+    loc: loc.value,
+  };
+}
+async function generateAiReading({ question = '', regenerate = false } = {}) {
+  const asked = String(question || '').trim();
+  const ctx = aiContext();
+  const summary =
+    buildAstrologySummary(ctx) +
+    (asked ? '\n\n用户的具体问题：' + asked + '\n请结合上面的星盘数据，用中文直接回应这个问题。' : '');
+  // AI 解读沿用旧版：无提问时走 deep 五主题；用户提问时走 basic 纯文本回答。
+  const scene = asked ? 'basic' : 'deep';
+  const seq = ++aiRequestSeq;
+  const signature = aiSignature.value;
+  aiLoading.value = true;
+  aiError.value = '';
+  aiMeta.value = null;
+  try {
+    const data = await requestAstrologyInterpret({
+      base: remoteSync.base,
+      token: remoteSync.token,
+      kind: ctx.key,
+      title: ctx.chart.name + (ctx.pairing ? '' : ' · ' + ctx.a.name),
+      summary,
+      scene,
+      cacheDate: buildAstrologyCacheDate(ctx),
+      cacheKey: buildAstrologyCacheKey(ctx) + (asked ? '\nQ:' + asked : ''),
+      regenerate: !!regenerate && scene === 'deep',
+    });
+    if (seq !== aiRequestSeq || signature !== aiSignature.value) return '';
+    const text = readingTextOf(data);
+    if (!text) throw new Error('AI 没有返回解读内容，请稍后再试');
+    answers.value = text;
+    aiMeta.value = data && typeof data === 'object' ? data : null;
+    return text;
+  } catch (e) {
+    if (seq === aiRequestSeq) {
+      aiError.value = String((e && (e.message || e.msg)) || 'AI 解读暂时不可用，请稍后再试').slice(0, 160);
+    }
+    throw e;
+  } finally {
+    if (seq === aiRequestSeq) aiLoading.value = false;
+  }
+}
+if (typeof api.ai !== 'function') {
+  api.ai = async (payload = {}) => {
+    const text = await generateAiReading({ question: payload.question || '' });
+    if (!text) throw new Error(aiError.value || 'AI 没有返回解读内容，请稍后再试');
+    return text;
+  };
+}
+const aiStatusLabel = computed(() =>
+  aiLoading.value
+    ? 'AI 生成中…'
+    : aiError.value
+      ? '生成失败'
+      : answers.value
+        ? aiMeta.value && aiMeta.value.cached
+          ? 'AI 生成 · 今日缓存'
+          : 'AI 生成'
+        : 'AI 解读',
+);
 function ai() {
   if (page.value === 'home') {
     read.value = 1;
     nextTick(() => scroll.value?.scrollIntoView({ behavior: 'smooth' }));
+    if (!answers.value && !aiLoading.value) generateAiReading().catch(() => {});
   } else show('AI 解读');
 }
 async function submit(k) {
@@ -984,8 +1089,8 @@ async function submit(k) {
       close();
       toast('已交给咨询服务');
     }
-  } catch {
-    toast('服务连接失败，请稍后重试');
+  } catch (e) {
+    toast(String((e && (e.message || e.msg)) || '服务连接失败，请稍后重试').slice(0, 80));
   } finally {
     busy.value = false;
   }
@@ -1066,7 +1171,7 @@ watch(
     dual,
     loc,
   ],
-  () => (answers.value = ''),
+  () => resetAiReading(),
 );
 </script>
 <template>
@@ -1239,12 +1344,28 @@ watch(
           </article>
           <article v-if="read">
             <h3>
-              <span>✦ {{ ch.name }} · 综合解读</span><small>{{ answers ? 'AI 生成' : '本地示例' }}</small>
+              <span>✦ {{ ch.name }} · 综合解读</span><small>{{ aiStatusLabel }}</small>
             </h3>
-            <p class="pre">{{ answers || aiText }}</p>
-            <button class="soft" @click="show('AI 解读')">
-              {{ api.ai ? '向 AI 提问' : '查看解读依据' }}
-            </button>
+            <p v-if="aiLoading" class="pre">正在生成 AI 解读，请稍候…</p>
+            <template v-else-if="aiError">
+              <p class="pre">{{ aiError }}</p>
+              <button class="soft" @click="generateAiReading({ regenerate: true }).catch(() => {})">
+                重新生成 ↻
+              </button>
+            </template>
+            <template v-else-if="answers">
+              <p class="pre">{{ answers }}</p>
+              <div class="row ai-actions">
+                <button class="soft" @click="show('AI 解读')">向 AI 提问</button>
+                <button class="soft" @click="generateAiReading({ regenerate: true }).catch(() => {})">
+                  重新生成 ↻
+                </button>
+              </div>
+            </template>
+            <template v-else>
+              <p class="pre">{{ aiText }}</p>
+              <button class="soft" @click="generateAiReading().catch(() => {})">生成 AI 解读</button>
+            </template>
           </article>
           <template v-else>
             <article class="trio" v-if="i === 1">
@@ -1973,8 +2094,9 @@ watch(
       >
       <template v-else-if="modal === 'AI 解读' || modal === '咨询师解读'">
         <template v-if="modal === 'AI 解读'"
-          ><small>{{ answers ? 'AI 生成' : '本地规则示例 · 非在线 AI' }}</small>
-          <p class="pre">{{ answers || aiText }}</p></template
+          ><small>{{ aiStatusLabel }}</small>
+          <p v-if="aiLoading" class="pre">正在生成 AI 解读，请稍候…</p>
+          <p v-else class="pre">{{ answers || aiError || aiText }}</p></template
         >
         <p v-else-if="!api.consult" class="hint">
           当前未连接真人咨询师。可以先编辑问题，复制或保存到本机，稍后再使用。
@@ -2019,8 +2141,8 @@ watch(
             {{ api.consult ? '提交咨询' : '保存咨询草稿' }}
           </button></template
         >
-        <button v-else-if="api.ai" class="main" :disabled="busy" @click="submit('ai')">
-          {{ busy ? '正在解读…' : '生成 AI 解读' }}</button><button v-else class="main" @click="close">
+        <button v-else-if="api.ai" class="main" :disabled="busy || aiLoading" @click="submit('ai')">
+          {{ busy || aiLoading ? '正在解读…' : '生成 AI 解读' }}</button><button v-else class="main" @click="close">
           返回星盘
         </button>
       </template>
