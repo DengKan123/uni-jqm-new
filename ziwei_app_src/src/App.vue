@@ -155,8 +155,22 @@ function back() {
   } else if (!S.id.includes('-home')) show(S.id[0] + '-home');
   else overlay.value = 'menu';
 }
+function postHost(message) {
+  const data = { source: 'ziwei-insights', ...message };
+  if (embedded) {
+    try {
+      window.parent.postMessage(data, '*');
+    } catch {}
+    return;
+  }
+  try {
+    if (window.uni && typeof window.uni.postMessage === 'function') {
+      window.uni.postMessage({ data });
+    }
+  } catch {}
+}
 function exitHost() {
-  window.parent.postMessage({ source: 'ziwei-insights', type: 'back' }, '*');
+  postHost({ type: 'back' });
 }
 function toggle(list, id) {
   const n = list.indexOf(id);
@@ -168,6 +182,16 @@ function act(action) {
   if (!action) return;
   if (/^~?\d-/.test(action)) {
     const target = action.replace(/^~/, '');
+    const nativeTab = {
+      '0-home': 'xingzuo',
+      '1-home': 'shengchen',
+      '3-home': 'xingxiu',
+      '5-home': 'shengxiao',
+    }[target];
+    if (nativeTab) {
+      postHost({ type: 'navigate', target: nativeTab });
+      return;
+    }
     // 其他模块暂未迁入，保留原设计里的顶部示意，但不允许跳到外模块内容。
     if (!ziweiOnly(target)) return;
     return open(target, action.startsWith('~'));

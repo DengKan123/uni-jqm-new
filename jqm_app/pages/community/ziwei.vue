@@ -5,7 +5,7 @@
 			title="紫微"></iframe>
 		<!-- #endif -->
 		<!-- #ifndef H5 -->
-		<web-view :src="frameSrc"></web-view>
+		<web-view :src="frameSrc" @message="onWebviewMessage"></web-view>
 		<!-- #endif -->
 	</view>
 </template>
@@ -35,7 +35,36 @@
 			onFrameMessage(event) {
 				const data = event && event.data
 				if (!data || data.source !== 'ziwei-insights') return
-				if (data.type === 'back') this.goBack()
+				this.handleHostMessage(data)
+			},
+			onWebviewMessage(event) {
+				const list = event && event.detail && event.detail.data
+				const messages = Array.isArray(list) ? list : [list]
+				messages.forEach(item => {
+					if (!item) return
+					const payload = item.data && item.data.source ? item.data : item
+					this.handleHostMessage(payload)
+				})
+			},
+			handleHostMessage(data) {
+				if (!data || data.source !== 'ziwei-insights') return
+				if (data.type === 'back') {
+					this.goBack()
+					return
+				}
+				if (data.type === 'navigate') {
+					const target = data.target
+					if (target === 'xingzuo' || target === 'shengchen') {
+						uni.redirectTo({ url: '/pages/community/functions?tab=' + target })
+						return
+					}
+					if (target === 'xingxiu' || target === 'shengxiao') {
+						uni.showToast({
+							title: (target === 'xingxiu' ? '星宿' : '生肖') + '盘式开发中',
+							icon: 'none'
+						})
+					}
+				}
 			},
 			goBack() {
 				if (getCurrentPages().length > 1) uni.navigateBack()
