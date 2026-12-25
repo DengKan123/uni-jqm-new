@@ -1,12 +1,12 @@
 <template>
 	<gacha-sub-page title="抽卡记录" subtitle="GACHA HISTORY" @back="goBack">
 		<view class="tabs">
-			<view class="tab on">全部记录</view>
-			<view class="tab">本期卡池</view>
+			<view class="tab" :class="{ on: activeTab === 'all' }" @click="activeTab = 'all'">全部记录</view>
+			<view class="tab" :class="{ on: activeTab === 'current' }" @click="activeTab = 'current'">本期卡池</view>
 		</view>
-		<view v-if="records.length === 0" class="empty">暂无抽卡记录</view>
+		<view v-if="filteredRecords.length === 0" class="empty">暂无抽卡记录</view>
 		<view v-else class="list">
-			<view v-for="item in records" :key="item.id" class="record">
+			<view v-for="item in filteredRecords" :key="item.id" class="record">
 				<view class="record-head">
 					<text class="time">{{ item.createDate }}</text>
 					<text class="tag">{{ item.count === 1 ? '单抽' : '十连抽' }}</text>
@@ -27,7 +27,15 @@
 	import { useUserStore } from '@/store/user.js'
 	export default {
 		components: { GachaSubPage },
-		data() { return { records: [] } },
+		data() { return { records: [], activeTab: 'all' } },
+		computed: {
+			filteredRecords() {
+				if (this.activeTab !== 'current') return this.records
+				// 兼容尚未重启、未返回 isCurrent 的后端：当前只保留本期卡池的记录
+				if (!this.records.some(item => typeof item.isCurrent === 'boolean')) return this.records
+				return this.records.filter(item => item.isCurrent)
+			}
+		},
 		onShow() {
 			if (!useUserStore().isLogin) {
 				uni.redirectTo({ url: '/pages/login/login' })

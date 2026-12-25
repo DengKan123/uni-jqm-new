@@ -3,6 +3,7 @@
 		<gacha-machine
 			:request-draw="requestDraw"
 			:draw-result="lastDraw"
+			:pool-cards="poolCards"
 			@records="go('/pages/mall/gacha-history')"
 			@bag="go('/pages/mall/gacha-bag')"
 			@rules="go('/pages/mall/gacha-rules')"
