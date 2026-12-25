@@ -195,7 +195,7 @@
 					id: this.characterId
 				}).then(res => {
 					this.character = res
-					this.themeColor = DEFAULT_THEME
+					this.themeColor = (res && res.themeColor) || DEFAULT_THEME
 					this.$nextTick(() => {
 						this.extractThemeColor(res && res.cover)
 					})
