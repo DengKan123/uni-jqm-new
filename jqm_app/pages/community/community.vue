@@ -821,6 +821,11 @@
 					})
 					return
 				}
+				// 兼容后台配置尚未同步的环境：紫微/紫微历进入 GPT 紫微内容复刻页
+				if (item && (item.label === '紫薇' || item.label === '紫微')) {
+					uni.navigateTo({ url: '/pages/community/ziwei' })
+					return
+				}
 				// 兼容未同步后台 jump_path 的环境：星座入口直接进星座解读页
 				if (item && item.label === '星座') {
 					uni.navigateTo({

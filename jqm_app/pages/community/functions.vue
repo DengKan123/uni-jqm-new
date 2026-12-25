@@ -109,6 +109,10 @@
 					})
 					return
 				}
+				if (tab.key === 'ziwei' || tab.key === 'ziweili') {
+					uni.navigateTo({ url: '/pages/community/ziwei?tab=' + tab.key })
+					return
+				}
 				uni.showToast({ title: tab.label + '盘式开发中', icon: 'none' })
 			},
 			goBack() {

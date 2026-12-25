@@ -157,6 +157,16 @@
 			}
 		},
 		{
+			"path": "pages/community/ziwei",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black",
+				"backgroundColor": "#f7f7fc",
+				"disableScroll": true
+			}
+		},
+		{
 			"path": "pages/community/astrology-personality-comments",
 			"style": {
 				"navigationBarTitleText": "",

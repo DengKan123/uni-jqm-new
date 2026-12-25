@@ -1,0 +1,19 @@
+{
+  "name": "rikalm-insights",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node tests.mjs"
+  },
+  "dependencies": {
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "vite": "6.4.6",
+    "@vitejs/plugin-vue": "5.2.4",
+    "vite-plugin-singlefile": "2.3.0"
+  }
+}

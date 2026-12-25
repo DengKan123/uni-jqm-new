@@ -60,7 +60,7 @@
 					{ label: '星座', icon: '♈', route: '/pages/community/functions?tab=xingzuo' },
 					{ label: '生辰', icon: '◔' },
 					{ label: '缘分合盘', icon: '♡' },
-					{ label: '紫微', icon: '✦' },
+					{ label: '紫微', icon: '✦', route: '/pages/community/ziwei' },
 					{ label: '智慧卡', icon: '▣', route: '/pages/community/wisdom-card' },
 					{ label: '星盘报告', icon: '◎', route: '/pages/community/astrology-chart?view=reading' },
 					{ label: '生辰历', icon: '☰' }
