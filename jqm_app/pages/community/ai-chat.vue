@@ -264,6 +264,7 @@
 		getAiMessages,
 		sendAiMessage,
 		triggerZimReply,
+		synthesizeAiVoice,
 		recognizeVoice,
 		uploadCommunityFile,
 		likeAiCharacter
@@ -986,14 +987,36 @@
 				this.clearZimTimers()
 				this.$nextTick(() => this.scrollToBottom())
 			},
-			playReply(message) {
+			playAudioUrl(url) {
+				if (!url) return
+				if (!this.audioCtx) this.audioCtx = uni.createInnerAudioContext()
+				this.audioCtx.src = url
+				this.audioCtx.play()
+			},
+			async playReply(message) {
 				if (!message || this.lastSpokenId === message.id) return
 				this.lastSpokenId = message.id
 				if (message.audioUrl) {
-					if (!this.audioCtx) this.audioCtx = uni.createInnerAudioContext()
-					this.audioCtx.src = message.audioUrl
-					this.audioCtx.play()
+					this.playAudioUrl(message.audioUrl)
 					return
+				}
+				if (message.role === 'ai' && message.text && this.characterId) {
+					try {
+						const res = await synthesizeAiVoice({
+							characterId: this.characterId,
+							text: message.text
+						})
+						if (this.lastSpokenId !== message.id) return
+						if (res && res.url) {
+							message.audioUrl = res.url
+							message.voice = res.url
+							message.duration = Number(res.duration) || 0
+							this.playAudioUrl(res.url)
+							return
+						}
+					} catch (e) {
+						console.warn('[ai-chat] 文字转语音失败，回退系统语音:', e && e.message)
+					}
 				}
 				this.speakText(message.text)
 			},

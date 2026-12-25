@@ -318,6 +318,21 @@ export function triggerZimReply(params = {}) {
 }
 
 /**
+ * 文字聊天语音播报：按角色当前音色即时合成语音。
+ * POST /community/ai/:id/voice { text }
+ * 返回：{ url, duration }
+ */
+export function synthesizeAiVoice(params = {}) {
+	return request({
+		url: '/community/ai/' + params.characterId + '/voice',
+		method: 'POST',
+		data: {
+			text: params.text
+		}
+	})
+}
+
+/**
  * 语音转文字
  * POST /community/asr  （multipart，字段 file）
  * 返回：{ text }
