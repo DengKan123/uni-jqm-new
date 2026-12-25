@@ -466,6 +466,7 @@ let aiRequestSeq = 0;
 if (window.parent !== window && !api.back) api.back = () => window.parent.postMessage({ source: 'rikalm-astro', type: 'back' }, '*');
 const activeTopic = computed(() => key.value + ' · ' + topic.value);
 const comments = computed(() => u.comments[activeTopic.value] || []);
+const elementComments = computed(() => u.comments[key.value + ' · 四象分布'] || []);
 const groups = [
   ['行星', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]],
   ['虚点', [10, 13, 14, 11, 12, 15, 16, 17, 18, 19]],
@@ -1423,19 +1424,18 @@ watch(
                   >{{ x }}</em
                 >
               </div>
-              <div class="foot">
-                <b><span class="pink">✦</span>　精选评论</b
-                ><button @click="discuss('四象分布', { kind: 'elements' })">
-                  全部 {{ 1 + (u.comments[key + ' · 四象分布']?.length || 0) }} <ChevronRight />
-                </button>
-              </div>
-              <div class="example">
-                <span class="avatar"></span>
-                <div>
-                  <b>晚风过境</b><small>　示例</small>
-                  <p>我报名学陶艺只花了五分钟，结果选釉色的时候纠结了半小时。你们也会这样吗？</p>
+              <template v-if="elementComments.length">
+                <div class="foot">
+                  <b><span class="pink">✦</span>　精选评论</b
+                  ><button @click="discuss('四象分布', { kind: 'elements' })">
+                    全部 {{ elementComments.length }} <ChevronRight />
+                  </button>
                 </div>
-              </div>
+                <div v-for="(x, j) in elementComments.slice(0, 2)" :key="j" class="comment">
+                  <small>我　{{ x.date }}</small>
+                  <p>{{ x.body }}</p>
+                </div>
+              </template>
               <div class="foot no">
                 <button @click="discuss('四象分布', { kind: 'elements' })"><MessageCircleMore />参与讨论</button
                 ><button @click="fullReading('elements')">完整解读 <ChevronRight /></button>
@@ -1987,18 +1987,7 @@ watch(
       >
       <template v-else-if="modal === '参与讨论'"
         ><h4>{{ activeTopic }}</h4>
-        <small>本机讨论演示，仅自己可见。</small>
-        <div v-if="topic === '四象分布'" class="example">
-          <span class="avatar"></span>
-          <div>
-            <b>晚风过境 · 示例</b>
-            <p>我报名学陶艺只花了五分钟，结果选釉色的时候纠结了半小时。你们也会这样吗？</p>
-            <button @click="u.liked[activeTopic] = !u.liked[activeTopic]">
-              <Heart :size="16" :fill="u.liked[activeTopic] ? '#f783a6' : 'none'" />
-              {{ +!!u.liked[activeTopic] }}
-            </button>
-          </div>
-        </div>
+        <small>仅保存在本机，只有自己可见。</small>
         <div v-for="(x, j) in comments" class="comment">
           <small>我　{{ x.date }}</small>
           <p>{{ x.body }}</p>
