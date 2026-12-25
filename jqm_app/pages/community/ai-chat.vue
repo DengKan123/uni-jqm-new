@@ -452,6 +452,7 @@
 			this._entered = true
 		},
 		onUnload() {
+			this._chatUnloaded = true
 			this.clearRecordTimer()
 			cancelRecord()
 			this.clearZimTimers()
@@ -977,15 +978,26 @@
 				this.zimAwaitReply = false
 				this.typing = false
 				this.sending = false
+				let reply = null
 				this.messages.forEach(item => {
 					if (item.streaming) {
 						item.streaming = false
 						item._pending = ''
+						reply = item
 					}
 				})
 				this.saveCachedMsgs()
 				this.clearZimTimers()
 				this.$nextTick(() => this.scrollToBottom())
+				if (reply) this.autoPlayReply(reply)
+			},
+			// 文字聊天：AI 文本回复完成后自动用角色音色播报（流式回复在打字结束后播报一次）
+			autoPlayReply(message) {
+				if (this._chatUnloaded || !message || message.role !== 'ai') return
+				const target = this.messages.find(item => item.id === message.id) || message
+				// 若回复还在打字时被手动点过播报，结束后仍要完整播报一次
+				if (this.lastSpokenId === target.id) this.lastSpokenId = ''
+				this.playReply(target)
 			},
 			playAudioUrl(url) {
 				if (!url) return
@@ -1018,7 +1030,7 @@
 							characterId: this.characterId,
 							text: spokenText
 						})
-						if (this.lastSpokenId !== message.id) return
+						if (this.lastSpokenId !== message.id || this._chatUnloaded) return
 						if (res && res.url) {
 							message.audioUrl = res.url
 							message.voice = res.url
@@ -1178,6 +1190,7 @@
 				request.then(reply => {
 					if (reply) {
 						this.messages.push(reply)
+						this.autoPlayReply(this.messages[this.messages.length - 1])
 					}
 					this.typing = false
 					this.sending = false
