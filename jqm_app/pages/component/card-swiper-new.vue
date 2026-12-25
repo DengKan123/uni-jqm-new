@@ -846,6 +846,12 @@
 		transform: translate(calc(-50% + 20rpx), -50%);
 		display: block;
 		z-index: 2;
+		object-position: center top;
+	}
+
+	/* H5 的 uni-image 用内部 div 的 background 显示 aspectFill，上面保留比例，这里把裁切起点提到顶部，人物头部不被裁掉。 */
+	.card-img :deep(div) {
+		background-position: center top !important;
 	}
 
 	/*
