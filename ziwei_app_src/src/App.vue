@@ -935,11 +935,42 @@ textarea {
 .saved {
   display: none !important;
 }
-.canvas [data-go='~0-home'],
-.canvas [data-go='~1-home'],
-.canvas [data-go='~3-home'],
-.canvas [data-go='~5-home'] {
-  pointer-events: none;
+.top-tab-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+.top-tab-btn {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: #3d3649;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.top-tab-btn.active {
+  background: #fff;
+  color: #1f1a2a;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(53, 37, 60, 0.1);
+}
+.top-tab-btn:active {
+  background: rgba(255, 255, 255, 0.9);
 }
 .host-back {
   margin: -10px 5px 14px;

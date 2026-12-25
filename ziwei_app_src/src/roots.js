@@ -1,6 +1,6 @@
 import { areas } from './areas.js';
 import { panel } from './focus.js';
-import { horse } from './data.js';
+import { horse, modules } from './data.js';
 import { pal, ink, muted, text, violet } from './draw.js';
 // Map the original 390 px artboards to navigation targets in their own viewBox coordinates.
 export function home(ui, assets, roots, S, i, n, v) {
@@ -199,7 +199,31 @@ export function home(ui, assets, roots, S, i, n, v) {
     hit(344, 51, 43, 48, 'share', '保存首页 SVG');
     if (i !== 6) {
       const tabs = i === 5 ? [0, 1, 3, 2, 5, 7] : [0, 1, 2, 3, 5, 7];
-      tabs.forEach((dest, j) => same(105, 44, '~' + dest + '-home', 16 + j * 59, 59));
+      const active = +String(S.id).split('-')[0];
+      const buttons = tabs
+        .map((dest) => {
+          const label = modules[dest];
+          const cls = 'top-tab-btn' + (dest === active ? ' active' : '');
+          return (
+            '<button type="button" class="' +
+            cls +
+            '" data-go="~' +
+            dest +
+            '-home" aria-label="' +
+            label +
+            '">' +
+            label +
+            '</button>'
+          );
+        })
+        .join('');
+      add(
+        '<foreignObject x="16" y="105" width="358" height="44">' +
+          '<div xmlns="http://www.w3.org/1999/xhtml" class="top-tab-bar">' +
+          buttons +
+          '</div>' +
+          '</foreignObject>',
+      );
     }
   }
   if (S.live && areas[i]) {
