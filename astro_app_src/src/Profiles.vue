@@ -31,20 +31,29 @@ function pick(j) {
   if (!p.dual) emit('confirm');
   else d.side = other;
 }
+function assign(slot, j) {
+  const d = p.draft,
+    other = slot === 'a' ? 'b' : 'a';
+  // 每行直接点 A / B 按钮指定位置，不再自动切换当前角色。
+  if (d[other] === j) d[other] = d[slot];
+  d[slot] = j;
+}
+function swapSlots() {
+  [p.draft.a, p.draft.b] = [p.draft.b, p.draft.a];
+}
 const invitation =
   '想和你一起看双人星盘。你方便分享一下称呼、公历出生日期、当地出生时间和出生城市吗？只用于这次合盘，不方便也没关系。';
 </script>
 <template>
   <div class="directory">
     <div class="segment" v-if="dual">
-      <button v-for="s in ['a', 'b']" :class="{ chosen: draft.side === s }" @click="draft.side = s">
-        <b class="pink">{{ s.toUpperCase() }}</b
-        ><span>{{ u.people[draft[s]].name }}</span>
-      </button>
-      <button class="swap" aria-label="交换两人" @click="[draft.a, draft.b] = [draft.b, draft.a]">
+      <div class="slot"><b class="pink">A</b><span>{{ u.people[draft.a]?.name }}</span></div>
+      <div class="slot"><b class="pink">B</b><span>{{ u.people[draft.b]?.name }}</span></div>
+      <button class="swap" aria-label="交换两人" @click="swapSlots">
         <ArrowLeftRight :size="16" />
       </button>
     </div>
+    <p class="slot-tip" v-if="dual">点击每行的 A（主盘）或 B（合盘对象）按钮选择</p>
     <div class="search row">
       <Search :size="17" /><input
         type="search"
@@ -72,18 +81,43 @@ const invitation =
     </div>
     <div class="results">
       <div v-for="v in rows" :key="v.j" class="line profile">
-        <button @click="pick(v.j)" class="choose">
+        <button v-if="!dual" @click="pick(v.j)" class="choose">
           <div class="badge">{{ v.name[0] }}</div>
           <div class="meta">
             <b>{{ v.name }}</b> <em>{{ v.relation }}</em>
             <small>{{ v.dt.replace('T', ' ') }} · {{ v.city }}</small
             ><small v-if="v.tags">{{ v.tags }}</small>
           </div>
-          <b class="pink ml" v-if="dual && [draft.a, draft.b].includes(v.j)">{{
-            draft.a === v.j ? 'A' : 'B'
-          }}</b>
-          <Check v-else-if="!dual && draft.a === v.j" class="pink ml" :size="16" />
+          <Check v-if="draft.a === v.j" class="pink ml" :size="16" />
         </button>
+        <div v-else class="choose">
+          <div class="badge">{{ v.name[0] }}</div>
+          <div class="meta">
+            <b>{{ v.name }}</b> <em>{{ v.relation }}</em>
+            <small>{{ v.dt.replace('T', ' ') }} · {{ v.city }}</small
+            ><small v-if="v.tags">{{ v.tags }}</small>
+          </div>
+        </div>
+        <div v-if="dual" class="slot-btns">
+          <button
+            class="slotbtn"
+            :class="{ on: draft.a === v.j }"
+            :aria-label="'选为 A（主盘）：' + v.name"
+            :aria-pressed="draft.a === v.j"
+            @click="assign('a', v.j)"
+          >
+            A
+          </button>
+          <button
+            class="slotbtn"
+            :class="{ on: draft.b === v.j }"
+            :aria-label="'选为 B（合盘对象）：' + v.name"
+            :aria-pressed="draft.b === v.j"
+            @click="assign('b', v.j)"
+          >
+            B
+          </button>
+        </div>
         <button class="ico" aria-label="特别关注" :aria-pressed="!!v.fav" @click="u.people[v.j].fav = !v.fav">
           <Star :size="17" :color="v.fav ? '#eea62f' : '#a19ea9'" :fill="v.fav ? '#ffcb52' : 'none'" />
         </button>
@@ -132,6 +166,21 @@ const invitation =
 .segment .swap {
   flex: 0 0 40px;
 }
+.segment .slot {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #737381;
+}
+.slot-tip {
+  margin: 8px 2px 0;
+  font-size: 12px;
+  color: var(--gray);
+}
 .d-head {
   font-size: 13px;
   color: var(--gray);
@@ -156,6 +205,9 @@ const invitation =
   min-width: 0;
   flex: 1;
   gap: 8px;
+  display: flex;
+  align-items: center;
+  text-align: left;
 }
 .choose .badge {
   flex: none;
@@ -178,5 +230,28 @@ const invitation =
 }
 .directory .soft {
   font-size: 14px;
+}
+.slot-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  flex: none;
+}
+.slotbtn {
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border-radius: 50%;
+  background: #f4f3f8;
+  color: #8f8a9e;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.slotbtn.on {
+  background: var(--pink);
+  color: #fff;
+  box-shadow: 0 3px 8px #e97fa63d;
 }
 </style>

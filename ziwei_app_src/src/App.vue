@@ -153,7 +153,7 @@ function back() {
     S.expanded = prev.folds || {};
     S.keepFocus = prev.focus ?? true;
   } else if (!S.id.includes('-home')) show(S.id[0] + '-home');
-  else overlay.value = 'menu';
+  else exitHost();
 }
 function postHost(message) {
   const data = { source: 'ziwei-insights', ...message };

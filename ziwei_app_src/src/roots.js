@@ -194,7 +194,7 @@ export function home(ui, assets, roots, S, i, n, v) {
     t(327, 65, '切换', 12, 500, dark ? 'white' : ink);
     hit(280, 48, 102, 48, 'menu', '切换页面');
   } else {
-    hit(0, 49, 122, 51, 'menu', '页面目录');
+    hit(0, 49, 122, 51, 'back', '返回');
     hit(295, 51, 49, 48, 'menu', '切换页面');
     hit(344, 51, 43, 48, 'share', '保存首页 SVG');
     if (i !== 6) {
