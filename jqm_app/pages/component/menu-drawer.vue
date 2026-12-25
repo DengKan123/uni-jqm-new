@@ -56,7 +56,7 @@
 				hostApproved: false,
 				hostStatusLoaded: false,
 				starMenus: [
-					{ label: '星盘', icon: '✧', route: '/pages/community/astrology-chart' },
+					{ label: '星盘', icon: '✧', route: '/pages/community/rikalm-astro' },
 					{ label: '星座', icon: '♈', route: '/pages/community/functions?tab=xingzuo' },
 					{ label: '生辰', icon: '◔' },
 					{ label: '缘分合盘', icon: '♡' },

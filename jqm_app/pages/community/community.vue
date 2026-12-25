@@ -814,10 +814,10 @@
 					this.navigateToPath('/pages/community/wisdom-card')
 					return
 				}
-				// 兼容未同步后台 jump_path 的环境：星盘入口直接进本命盘页面
+				// 兼容未同步后台 jump_path 的环境：星盘入口直接进 Rikalm-Astro 新星盘
 				if (item && item.label === '星盘') {
 					uni.navigateTo({
-						url: '/pages/community/astrology-chart'
+						url: '/pages/community/rikalm-astro'
 					})
 					return
 				}

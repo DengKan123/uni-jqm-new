@@ -1,0 +1,76 @@
+﻿原始文件,对应实现,实现方式
+Group 1410112683.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112985.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112912.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112968.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112969.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112970.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112971.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112978.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112979.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112980.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112981.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112976.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112982.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112983.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112984.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+Group 1410112977.png,App.vue / style.css,顶部组件按交互重建，不直接拼贴长条图
+星盘-本命盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+本命盘参数-现代参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+此刻天象参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+本命盘参数-古典参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+本命盘参数-解读列表-星座.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+本命盘参数-解读列表-落宫.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+行运盘参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+三限盘单盘参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+次限盘单盘参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+月亮返照单盘参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+太阳返照单盘参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+太阳弧参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+法达盘参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+小限盘单盘参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+重置盘参数-现代参数.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+重置盘参数-现代参数-1.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+本命盘参数-解读列表-相位.png,Params.vue / classic.js,按当前盘面生成参数或规则解读，数值及内容随档案变化
+星盘-天象盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-行运盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-三限盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-次限盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-月返盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-日返盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-日弧盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-法达盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-小限盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-重置盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+星盘-比较盘A.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+astro-active.png,App.vue,底部切换控件按组件重建
+星盘-比较盘B.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+组合盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+马盘A.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+马盘B.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+组合三限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+组合次限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+马盘A三限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+马盘B三限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+马盘A次限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+马盘B次限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+时空三限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+时空次限.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+本命盘A.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+本命盘B.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+合盘.png,Birth.vue,按两份档案生成生辰排盘和对比，解读为本地示例
+自己单盘.png,Birth.vue,按两份档案生成生辰排盘和对比，解读为本地示例
+李莉单盘.png,Birth.vue,按两份档案生成生辰排盘和对比，解读为本地示例
+模式设置.png,App.vue / model.js,设置弹窗与模式切换，可保存
+星图介绍.png,App.vue / assets/guide.png,正文使用用户稿，阅读目录跳转到对应章节
+时空盘.png,App.vue / Wheel.vue / astro.js,数据驱动盘面和解读模板，原稿空白处补绘星图
+birth-active.png,App.vue,底部切换控件按组件重建
+目录弹窗.png,App.vue / assets/guide.png,正文使用用户稿，阅读目录跳转到对应章节
+03_行星.png,App.vue / model.js,设置弹窗与模式切换，可保存
+04_虚点.png,App.vue / model.js,设置弹窗与模式切换，可保存
+05_小行星.png,App.vue / model.js,设置弹窗与模式切换，可保存
+06_相位容许度.png,App.vue / model.js,设置弹窗与模式切换，可保存
+02_宫位制.png,App.vue / model.js,设置弹窗与模式切换，可保存
+01_黄道制.png,App.vue / model.js,设置弹窗与模式切换，可保存
+切换皮肤.png,App.vue / model.js,设置弹窗与模式切换，可保存
+04_切换皮肤_独立组件_文字 1.png,App.vue / model.js,设置弹窗与模式切换，可保存

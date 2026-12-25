@@ -1,0 +1,29 @@
+{
+  "name": "rikalm-star",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node tests/check.mjs",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "dependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "lucide-vue-next": "^0.468.0",
+    "lunar-javascript": "^1.7.9",
+    "swisseph-wasm": "^1.1.0",
+    "topojson-client": "^3.1.0",
+    "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.0",
+    "vue": "^3.5.48",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

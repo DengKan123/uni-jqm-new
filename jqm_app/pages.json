@@ -147,6 +147,16 @@
 			}
 		},
 		{
+			"path": "pages/community/rikalm-astro",
+			"style": {
+				"navigationBarTitleText": "",
+				"navigationStyle": "custom",
+				"navigationBarTextStyle": "black",
+				"backgroundColor": "#f8f4f3",
+				"disableScroll": true
+			}
+		},
+		{
 			"path": "pages/community/astrology-personality-comments",
 			"style": {
 				"navigationBarTitleText": "",
