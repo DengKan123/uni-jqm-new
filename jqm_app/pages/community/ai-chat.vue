@@ -174,7 +174,7 @@
 				<image class="hero-star" src="/static/community/split.svg" mode="aspectFit"></image>
 				<!-- 查看设定固定在底部，不参与内容滚动 -->
 				<view v-if="settingText" class="profile-footer">
-					<view class="view-setting" hover-class="hover-dim" @click="openCard">
+					<view class="view-setting" hover-class="hover-dim" @click="openSetting">
 						<text class="view-setting-text">查看设定</text>
 						<text class="view-setting-arrow">›</text>
 					</view>
@@ -207,6 +207,21 @@
 						<text class="info-value clamp-4">{{ character.opening || '暂无开场白' }}</text>
 					</view>
 				</scroll-view>
+			</view>
+		</view>
+
+		<!-- 设定弹层：沿用角色介绍页旧版设定弹层 -->
+		<view v-if="settingVisible && character" class="profile-setting-mask" @click="closeSetting">
+			<view class="profile-setting-modal" :style="settingModalStyle" @click.stop>
+				<image class="profile-setting-header" src="/static/community/profile_setting_header.png" mode="scaleToFill"></image>
+				<view class="profile-setting-tint" :style="settingModalTintStyle"></view>
+				<view class="profile-setting-fade" :style="settingModalFadeStyle"></view>
+				<view class="profile-setting-close" hover-class="hover-dim" @click="closeSetting">
+					<text class="profile-setting-close-text">×</text>
+				</view>
+				<view class="profile-setting-body">
+					<text class="profile-setting-text">{{ settingText }}</text>
+				</view>
 			</view>
 		</view>
 
@@ -320,6 +335,7 @@
 				recordSeconds: 0,
 				recordTimer: null,
 				profileVisible: false,
+				settingVisible: false,
 				searchMode: false,
 				searchFocused: false,
 				searchKeyword: '',
@@ -369,6 +385,26 @@
 			settingText() {
 				if (!this.character) return ''
 				return this.character.setting || this.character.intro || ''
+			},
+			themeColor() {
+				return (this.character && this.character.themeColor) || '#667F9F'
+			},
+			settingModalStyle() {
+				const color = this.themeColor
+				return {
+					background: `linear-gradient(180deg, ${this.hexToRgba(color, 0.72)} 0%, rgba(12, 20, 34, 0.96) 38%, rgba(10, 16, 28, 0.99) 100%)`
+				}
+			},
+			settingModalTintStyle() {
+				const color = this.themeColor
+				return {
+					background: `linear-gradient(180deg, ${this.hexToRgba(color, 0.30)} 0%, ${this.hexToRgba(color, 0.12)} 70%, rgba(14, 21, 34, 0) 100%)`
+				}
+			},
+			settingModalFadeStyle() {
+				return {
+					background: 'linear-gradient(180deg, rgba(12, 20, 34, 0) 0%, rgba(12, 20, 34, 0.92) 100%)'
+				}
 			},
 			timeLabel() {
 				const first = this.messages.find(item => item.time)
@@ -1398,6 +1434,7 @@
 				this.playReply(message)
 			},
 			openProfile() {
+				this.settingVisible = false
 				this.profileVisible = true
 			},
 			openCreator() {
@@ -1408,13 +1445,28 @@
 			},
 			closeProfile() {
 				this.profileVisible = false
+				this.settingVisible = false
 			},
-			openCard() {
-				// 查看设定：打开角色图片的 3D 闪卡效果页
-				this.profileVisible = false
-				uni.navigateTo({
-					url: '/pages/community/ai-card?img=' + encodeURIComponent(this.pageBgSrc)
-				})
+			openSetting() {
+				if (!this.settingText) {
+					uni.showToast({ title: '暂无角色设定', icon: 'none' })
+					return
+				}
+				this.settingVisible = true
+			},
+			closeSetting() {
+				this.settingVisible = false
+			},
+			hexToRgba(hex, alpha) {
+				let value = String(hex || '').replace('#', '')
+				if (value.length === 3) {
+					value = value.split('').map(item => item + item).join('')
+				}
+				if (!/^[0-9A-Fa-f]{6}$/.test(value)) {
+					value = '667F9F'
+				}
+				const number = parseInt(value, 16)
+				return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`
 			},
 			onMore() {
 				uni.showActionSheet({
@@ -2584,4 +2636,85 @@
 		font-size: 24rpx;
 		color: rgba(255, 255, 255, 0.5);
 	}
+</style>
+
+<style scoped>
+.profile-setting-mask {
+	position: fixed;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	z-index: 100;
+	background: rgba(2, 5, 10, 0.72);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 30rpx;
+	box-sizing: border-box;
+}
+.profile-setting-modal {
+	position: relative;
+	width: 660rpx;
+	max-height: 82vh;
+	border-radius: 30rpx;
+	overflow: hidden;
+	border: 2rpx solid rgba(200, 222, 255, 0.38);
+	box-shadow: 0 0 36rpx rgba(120, 160, 230, 0.28), 0 24rpx 80rpx rgba(0, 0, 0, 0.5);
+}
+.profile-setting-header {
+	display: block;
+	width: 660rpx;
+	height: 150rpx;
+}
+.profile-setting-tint {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 150rpx;
+	z-index: 1;
+}
+.profile-setting-fade {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 60rpx;
+	height: 90rpx;
+	z-index: 2;
+}
+.profile-setting-close {
+	position: absolute;
+	right: 22rpx;
+	top: 22rpx;
+	width: 52rpx;
+	height: 52rpx;
+	border-radius: 26rpx;
+	background: rgba(255, 255, 255, 0.1);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 3;
+}
+.profile-setting-close-text {
+	font-size: 36rpx;
+	line-height: 36rpx;
+	color: rgba(255, 255, 255, 0.85);
+}
+.profile-setting-body {
+	position: relative;
+	z-index: 3;
+	max-height: 56vh;
+	padding: 14rpx 40rpx 36rpx;
+	overflow-y: auto;
+	-webkit-overflow-scrolling: touch;
+}
+.profile-setting-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.profile-setting-text {
+	font-size: 26rpx;
+	line-height: 48rpx;
+	letter-spacing: 1rpx;
+	color: rgba(255, 255, 255, 0.9);
+	white-space: pre-wrap;
+}
 </style>
