@@ -180,8 +180,8 @@ export default {
   position: absolute;
   left: 4.6%;
   top: 76.5%;
+  bottom: 4.1%;
   width: 90.8%;
-  height: 19.4%;
   z-index: 3;
   box-sizing: border-box;
   padding: 14rpx 22rpx 0;
