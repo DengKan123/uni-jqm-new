@@ -996,27 +996,42 @@
 			async playReply(message) {
 				if (!message || this.lastSpokenId === message.id) return
 				this.lastSpokenId = message.id
-				if (message.audioUrl) {
+				if (message.audioUrl && (message.type === 'voice' || message._ttsVersion === 2)) {
 					this.playAudioUrl(message.audioUrl)
 					return
 				}
 				if (message.role === 'ai' && message.text && this.characterId) {
+					// 括号里是动作/神态描写，只显示不朗读
+					const spokenText = this.parseBubbleSegments(message.text)
+						.filter(seg => !seg.action)
+						.map(seg => seg.text)
+						.join('')
+						.replace(/\s+/g, ' ')
+						.trim()
+					if (!spokenText) {
+						this.lastSpokenId = ''
+						uni.showToast({ title: '没有可播报的台词', icon: 'none' })
+						return
+					}
 					try {
 						const res = await synthesizeAiVoice({
 							characterId: this.characterId,
-							text: message.text
+							text: spokenText
 						})
 						if (this.lastSpokenId !== message.id) return
 						if (res && res.url) {
 							message.audioUrl = res.url
 							message.voice = res.url
 							message.duration = Number(res.duration) || 0
+							message._ttsVersion = 2
 							this.playAudioUrl(res.url)
 							return
 						}
 					} catch (e) {
 						console.warn('[ai-chat] 文字转语音失败，回退系统语音:', e && e.message)
 					}
+					this.speakText(spokenText)
+					return
 				}
 				this.speakText(message.text)
 			},
