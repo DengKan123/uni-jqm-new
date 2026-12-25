@@ -13,6 +13,14 @@
 <script>
 	import { BASE_URL } from '@/config/env.js'
 
+	const LEGACY_PROFILES_KEY = 'rikalm_astro_profiles_v1'
+	const LEGACY_ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
+	const LEGACY_PARTNER_KEY = 'rikalm_synastry_partner_v1'
+	function authHeader(token) {
+		const value = String(token || '').trim()
+		return /^Bearer\s+/i.test(value) ? value : 'Bearer ' + value
+	}
+
 	export default {
 		data() {
 			return {
@@ -27,9 +35,14 @@
 			// App 的 web-view 没有同源 postMessage，把登录态通过本地页面参数带入。
 			let token = ''
 			try { token = uni.getStorageSync('token') || '' } catch (e) {}
+			let legacy = null
+			try { legacy = this.readLegacyArchives() } catch (e) {}
+			let frameSrc = '/static/rikalm-astro/index.html'
 			if (token && typeof token === 'string') {
-				this.frameSrc = '/static/rikalm-astro/index.html?apiBase=' + encodeURIComponent(BASE_URL) + '&token=' + encodeURIComponent(token)
+				frameSrc += '?apiBase=' + encodeURIComponent(BASE_URL) + '&token=' + encodeURIComponent(token)
 			}
+			if (legacy) frameSrc += (frameSrc.indexOf('?') > -1 ? '&' : '?') + 'legacy=' + encodeURIComponent(JSON.stringify(legacy))
+			if (frameSrc !== '/static/rikalm-astro/index.html') this.frameSrc = frameSrc
 			// #endif
 		},
 		mounted() {
@@ -61,17 +74,38 @@
 				if (this.initTimer) clearInterval(this.initTimer)
 				this.initTimer = null
 			},
+			readLegacyArchives() {
+				let profiles = []
+				try { profiles = uni.getStorageSync(LEGACY_PROFILES_KEY) || [] } catch (e) {}
+				if (typeof profiles === 'string') {
+					try { profiles = JSON.parse(profiles) } catch (e) { profiles = [] }
+				}
+				if (!Array.isArray(profiles) || !profiles.length) return null
+				let activeId = ''
+				let partnerId = ''
+				try { activeId = uni.getStorageSync(LEGACY_ACTIVE_KEY) || '' } catch (e) {}
+				try { partnerId = uni.getStorageSync(LEGACY_PARTNER_KEY) || '' } catch (e) {}
+				return {
+					profiles,
+					activeId: typeof activeId === 'string' ? activeId : String(activeId || ''),
+					partnerId: typeof partnerId === 'string' ? partnerId : String(partnerId || '')
+				}
+			},
 			sendInit() {
 				const frame = this.$refs.frame
 				if (!frame || !frame.contentWindow) return
 				let token = ''
 				try { token = uni.getStorageSync('token') || '' } catch (e) {}
-				frame.contentWindow.postMessage({
+				const payload = {
 					source: 'rikalm-host',
 					type: 'init',
 					apiBase: BASE_URL,
 					token: typeof token === 'string' ? token : ''
-				}, '*')
+				}
+				let legacy = null
+				try { legacy = this.readLegacyArchives() } catch (e) {}
+				if (legacy) payload.legacy = legacy
+				frame.contentWindow.postMessage(payload, '*')
 			},
 			onFrameMessage(event) {
 				const data = event && event.data
@@ -111,7 +145,7 @@
 				let token = ''
 				try { token = uni.getStorageSync('token') || '' } catch (e) {}
 				if (!token || typeof token !== 'string') return
-				const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }
+				const headers = { 'Content-Type': 'application/json', Authorization: authHeader(token) }
 				try {
 					if (context.identity && context.dimension === 'element') {
 						// 旧评论区的「物质型 / 情感型」等房间依赖旧的人格档案权限。

@@ -91,6 +91,90 @@ import {
   returnTime,
 } from './astro';
 const cache = 'rikalm-charts-v1';
+const legacyKeys = {
+  profiles: 'rikalm_astro_profiles_v1',
+  active: 'rikalm_astro_active_profile_v1',
+  partner: 'rikalm_synastry_partner_v1',
+};
+function readUniLocal(key) {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+  if (raw == null) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && 'data' in parsed) return parsed.data;
+    return parsed;
+  } catch {
+    return raw;
+  }
+}
+function readLegacyArchivePayload() {
+  const rows = readUniLocal(legacyKeys.profiles);
+  if (!Array.isArray(rows) || !rows.length) return null;
+  return {
+    profiles: rows,
+    activeId: readUniLocal(legacyKeys.active) || '',
+    partnerId: readUniLocal(legacyKeys.partner) || '',
+  };
+}
+function normalizeLegacyPayload(source) {
+  let data = source;
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return null;
+    }
+  }
+  if (!data) return null;
+  let rows = null;
+  if (Array.isArray(data)) rows = data;
+  else if (Array.isArray(data.profiles)) rows = data.profiles;
+  else if (Array.isArray(data.people)) rows = data.people;
+  else if (Array.isArray(data.archives)) rows = data.archives;
+  if (!Array.isArray(rows) || !rows.length) return null;
+  return {
+    profiles: rows,
+    activeId: data.activeId || data.legacyActiveId || '',
+    partnerId: data.partnerId || data.legacyPartnerId || '',
+  };
+}
+function legacyPerson(p, index) {
+  if (!p || typeof p !== 'object') return null;
+  const name = String(p.name ?? '').trim();
+  const date = String(p.birthDate ?? '').trim();
+  const time = /^(\d{1,2}):(\d{2})/.exec(String(p.birthTime ?? '').trim());
+  if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !time) return null;
+  const year = +date.slice(0, 4);
+  if (year < 1900 || year > 2100) return null;
+  const dt = date + 'T' + time[1].padStart(2, '0') + ':' + time[2];
+  const city = String(p.city ?? '').trim();
+  const lat = Number(p.lat);
+  const lon = Number(p.lng ?? p.lon);
+  if (!city || !isFinite(lat) || !isFinite(lon)) return null;
+  const fallback = cities[city] || [];
+  const tz = p.tz !== undefined && p.tz !== null && isFinite(+p.tz) ? +p.tz : (fallback[2] ?? 8);
+  const sex = p.gender === '男' ? 1 : p.gender === '女' ? 0 : p.sex === 0 ? 0 : 1;
+  const relation = index === 0 ? '自己' : index === 1 ? '朋友' : labels.includes(p.relation) ? p.relation : '其他';
+  const person = { name, dt, city, lat, lon, tz, sex, relation };
+  if (p.id) person.legacyId = String(p.id);
+  if (p.avatar) person.avatar = p.avatar;
+  return person;
+}
+function legacyProfileKey(p) {
+  return p.legacyId ? 'legacy:' + p.legacyId : [p.name, p.dt, p.city].join('|');
+}
+function isSamplePerson(p) {
+  if (!p) return false;
+  return (
+    (p.name === '白小新' && p.dt === '1995-01-01T12:00' && p.city === '北京') ||
+    (p.name === '李莉' && p.dt === '1996-08-19T16:30' && p.city === '上海')
+  );
+}
 let stored;
 try {
   stored = JSON.parse(localStorage.getItem(cache));
@@ -124,6 +208,46 @@ function toast(t) {
   timer = setTimeout(() => (msg.value = ''), 2300);
 }
 const remoteSync = { base: '', token: '', ready: false, loading: false, hydrating: false, timer: 0, saving: false, queued: false };
+function applyLegacyArchivePayload(source) {
+  if (!source || u.legacyProfilesMigrated) return false;
+  const packed = normalizeLegacyPayload(source);
+  if (!packed) return false;
+  const mapped = packed.profiles.map(legacyPerson).filter(Boolean);
+  if (!mapped.length) return false;
+  const current = Array.isArray(u.people) ? u.people : [];
+  const onlySamples = current.length > 0 && current.every(isSamplePerson);
+  if (onlySamples) {
+    // 新星盘首次打开时只有自带的示例档案：用旧版「星盘档案」完整替换，而不是混进示例里
+    const oldA = Math.min(Math.max(0, Number(u.a) || 0), mapped.length - 1);
+    const oldB = Math.min(Math.max(0, Number(u.b) || 0), mapped.length - 1);
+    const active = mapped.findIndex((p) => p.legacyId && p.legacyId === packed.activeId);
+    const partner = mapped.findIndex((p) => p.legacyId && p.legacyId === packed.partnerId);
+    u.people = mapped;
+    u.a = active >= 0 ? active : oldA;
+    u.b = partner >= 0 && partner !== u.a ? partner : oldB !== u.a ? oldB : u.a === 0 ? Math.min(1, mapped.length - 1) : 0;
+  } else {
+    const known = new Set(current.map(legacyProfileKey));
+    mapped.forEach((p) => {
+      const k = legacyProfileKey(p);
+      if (!known.has(k)) {
+        current.push(p);
+        known.add(k);
+      }
+    });
+    u.people = current;
+    if (!(u.a >= 0 && u.a < current.length)) u.a = 0;
+    if (!(u.b >= 0 && u.b < current.length)) u.b = current.length > 1 && u.a === 0 ? 1 : 0;
+  }
+  u.people.forEach((v, k) => {
+    v.relation ||= k === 0 ? '自己' : k === 1 ? '朋友' : '其他';
+  });
+  u.legacyProfilesMigrated = true;
+  return true;
+}
+function applyPendingLegacy() {
+  if (remoteSync.legacy && applyLegacyArchivePayload(remoteSync.legacy)) return true;
+  return applyLegacyArchivePayload(readLegacyArchivePayload());
+}
 function scheduleRemoteSave(delay = 700) {
   if (!remoteSync.token || !remoteSync.ready || remoteSync.hydrating) return;
   clearTimeout(remoteSync.timer);
@@ -155,7 +279,10 @@ async function pushRemoteState() {
   }
 }
 async function pullRemoteState() {
-  if (!remoteSync.token || !remoteSync.base) return;
+  if (!remoteSync.token || !remoteSync.base) {
+    applyPendingLegacy();
+    return;
+  }
   if (remoteSync.loading) return;
   remoteSync.loading = true;
   try {
@@ -178,6 +305,7 @@ async function pullRemoteState() {
     console.warn('Rikalm 星盘云端同步不可用，继续使用本机数据', e);
   } finally {
     remoteSync.loading = false;
+    applyPendingLegacy();
     if (window.parent !== window) window.parent.postMessage({ source: 'rikalm-astro', type: 'initialized' }, '*');
   }
 }
@@ -194,8 +322,12 @@ window.addEventListener('message', (event) => {
   if (!data || data.source !== 'rikalm-host') return;
   if (data.type === 'init') {
     const nextBase = data.apiBase || '';
-    const nextToken = data.token || '';
-    if (nextBase === remoteSync.base && nextToken === remoteSync.token && (remoteSync.ready || remoteSync.loading)) return;
+    const nextToken = String(data.token || '').replace(/^\s*Bearer\s+/i, '');
+    if (data.legacy) remoteSync.legacy = data.legacy;
+    if (nextBase === remoteSync.base && nextToken === remoteSync.token && (remoteSync.ready || remoteSync.loading)) {
+      applyPendingLegacy();
+      return;
+    }
     remoteSync.base = nextBase;
     remoteSync.token = nextToken;
     remoteSync.ready = false;
@@ -203,11 +335,13 @@ window.addEventListener('message', (event) => {
   }
 });
 const bootQuery = new URLSearchParams(window.location.search);
+if (bootQuery.get('legacy')) remoteSync.legacy = bootQuery.get('legacy');
 if (bootQuery.get('token')) {
   remoteSync.base = bootQuery.get('apiBase') || '';
-  remoteSync.token = bootQuery.get('token') || '';
+  remoteSync.token = String(bootQuery.get('token') || '').replace(/^\s*Bearer\s+/i, '');
   pullRemoteState();
 }
+applyPendingLegacy();
 onMounted(() => {
   if (window.parent !== window) window.parent.postMessage({ source: 'rikalm-astro', type: 'ready' }, '*');
 });
