@@ -66,7 +66,7 @@
 const BACKGROUND = '/static/gacha/background-clean.png'
 const EMPTY_MACHINE = '/static/gacha/empty-machine.png'
 const BACK = '/static/gacha/card-back.png'
-const CARDS = ['/static/gacha/card-01.png', '/static/gacha/card-02.png', '/static/gacha/card-03.png', '/static/gacha/card-04.png', '/static/gacha/card-05.png', '/static/gacha/card-06.png', '/static/gacha/card-07.png', '/static/gacha/card-08.png', '/static/gacha/card-09.png', '/static/gacha/card-10.png']
+const CARDS = ['/static/gacha/xingyu/cards/f01.webp', '/static/gacha/xingyu/cards/f02.webp', '/static/gacha/xingyu/cards/f03.webp', '/static/gacha/xingyu/cards/f04.webp', '/static/gacha/xingyu/cards/f05.webp', '/static/gacha/xingyu/cards/f06.webp', '/static/gacha/xingyu/cards/f07.webp', '/static/gacha/xingyu/cards/f08.webp', '/static/gacha/xingyu/cards/f09.webp', '/static/gacha/xingyu/cards/f10.webp', '/static/gacha/xingyu/cards/m01.webp', '/static/gacha/xingyu/cards/m02.webp', '/static/gacha/xingyu/cards/m03.webp', '/static/gacha/xingyu/cards/m04.webp', '/static/gacha/xingyu/cards/m05.webp', '/static/gacha/xingyu/cards/m06.webp', '/static/gacha/xingyu/cards/m07.webp', '/static/gacha/xingyu/cards/m08.webp', '/static/gacha/xingyu/cards/m09.webp', '/static/gacha/xingyu/cards/m10.webp']
 export default {
   name: 'GachaMachine',
   emits: ['draw', 'flip-complete', 'card-click', 'carousel-click', 'records', 'bag', 'rules', 'pool', 'back'],
