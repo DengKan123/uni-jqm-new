@@ -161,7 +161,9 @@
 	import { BASE_URL } from '@/config/env.js'
 	import { useUserStore } from '@/store/user.js'
 	import { CITIES } from '@/common/astro/data.js'
-	import { listAstroArchives, saveAstroArchive } from '@/api/community.js'
+	import { listAstroArchives, saveAstroArchive, syncProfileInterpretation } from '@/api/community.js'
+	import { archiveToLocal } from '@/utils/astroArchive.js'
+	import { buildConstellationSummary } from '@/common/astro/constellationContent.js'
 
 	const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 	const CUSTOM_BIRTH_CITY = '自定义坐标'
@@ -422,7 +424,7 @@
 				if (f.residenceCity === CUSTOM_RESIDENCE && !f.residenceCustom.trim()) return '请填写现居城市'
 				return ''
 			},
-			onSave() {
+			async onSave() {
 				if (this.submitting) return
 				const error = this.validate()
 				if (error) {
@@ -434,30 +436,52 @@
 					? f.residenceCustom.trim()
 					: f.residenceCity
 				this.submitting = true
-				saveAstroArchive({
-					id: this.editingId,
-					avatar: f.avatar,
-					name: f.name.trim(),
-					relation: f.relation,
-					gender: f.gender,
-					birthDate: f.birthDate,
-					birthTime: f.birthTime,
-					birthCity: this.isCustomBirthCity ? CUSTOM_BIRTH_CITY : f.birthCity,
-					birthLat: f.lat,
-					birthLng: f.lng,
-					residenceCity: residenceName,
-					timezone: f.timezone,
-					mbti: f.mbti
-				}).then(saved => {
-					// 服务端保存成功后同步一份到本机，供星盘页/星座页离线排盘
-					this.mirrorLocal(saved)
-					uni.showToast({ title: this.editingId ? '已保存修改' : '档案已添加', icon: 'success' })
-					setTimeout(() => uni.navigateBack({}), 600)
-				}).catch(() => {
+				let saved
+				try {
+					saved = await saveAstroArchive({
+						id: this.editingId,
+						avatar: f.avatar,
+						name: f.name.trim(),
+						relation: f.relation,
+						gender: f.gender,
+						birthDate: f.birthDate,
+						birthTime: f.birthTime,
+						birthCity: this.isCustomBirthCity ? CUSTOM_BIRTH_CITY : f.birthCity,
+						birthLat: f.lat,
+						birthLng: f.lng,
+						residenceCity: residenceName,
+						timezone: f.timezone,
+						mbti: f.mbti
+					})
+				} catch (e) {
 					// 失败提示已由 request 统一处理（如未登录 401 会跳登录页）
-				}).then(() => {
 					this.submitting = false
-				})
+					return
+				}
+				// 服务端保存成功后同步一份到本机，供星盘页/星座页离线排盘
+				this.mirrorLocal(saved)
+				// 资料保存后同步生成星座解读落库（资料未变化时后端直接复用）
+				let delay = 600
+				uni.showLoading({ title: '生成星座解读中', mask: true })
+				try {
+					const localProfile = archiveToLocal(saved)
+					if (localProfile) {
+						await syncProfileInterpretation({
+							archiveId: saved.id,
+							type: 'xingzuo',
+							summary: buildConstellationSummary(localProfile)
+						})
+					}
+					uni.hideLoading()
+					uni.showToast({ title: this.editingId ? '已保存修改' : '档案已添加', icon: 'success' })
+				} catch (e) {
+					uni.hideLoading()
+					delay = 1500
+					uni.showToast({ title: '档案已保存，解读稍后生成', icon: 'none' })
+				} finally {
+					this.submitting = false
+				}
+				setTimeout(() => uni.navigateBack({}), delay)
 			},
 			/** 后端档案条目落到本地档案存储：按 id 覆盖，其余本地档案保留 */
 			mirrorLocal(item) {

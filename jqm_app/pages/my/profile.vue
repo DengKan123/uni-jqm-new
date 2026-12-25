@@ -112,7 +112,9 @@
 	import {
 		request
 	} from '@/utils/request.js'
-	import { uploadCommunityFile, listAstroArchives, saveAstroArchive } from '@/api/community.js'
+	import { uploadCommunityFile, listAstroArchives, saveAstroArchive, syncProfileInterpretation } from '@/api/community.js'
+	import { archiveToLocal } from '@/utils/astroArchive.js'
+	import { buildConstellationSummary } from '@/common/astro/constellationContent.js'
 	import { updateImProfile } from '@/common/im/index.js'
 	import { CITIES } from '@/common/astro/data.js'
 
@@ -443,18 +445,40 @@
 					await updateImProfile((res && res.nickname) || nickname, avatar)
 				} catch (e) {}
 				// 档案信息自动同步到「我」的档案；新用户首次保存即创建
+				let saved
 				try {
-					await this.syncArchive(nickname)
+					saved = await this.syncArchive(nickname)
 				} catch (e) {
 					uni.showToast({ title: '资料已保存，档案保存失败', icon: 'none' })
 					setTimeout(() => uni.navigateBack(), 900)
 					return
 				}
+				// 档案保存成功后同步生成星座解读落库；失败不影响已保存的资料与档案
+				let savedTip = '保存成功'
+				let delay = 600
+				try {
+					const localProfile = archiveToLocal(saved)
+					if (localProfile) {
+						uni.showLoading({ title: '生成星座解读中', mask: true })
+						try {
+							await syncProfileInterpretation({
+								archiveId: saved.id,
+								type: 'xingzuo',
+								summary: buildConstellationSummary(localProfile)
+							})
+						} finally {
+							uni.hideLoading()
+						}
+					}
+				} catch (e) {
+					savedTip = '资料已保存，星座解读稍后生成'
+					delay = 1500
+				}
 				uni.showToast({
-					title: '保存成功',
-					icon: 'success'
+					title: savedTip,
+					icon: savedTip === '保存成功' ? 'success' : 'none'
 				})
-				setTimeout(() => uni.navigateBack(), 600)
+				setTimeout(() => uni.navigateBack(), delay)
 			}
 		}
 	}

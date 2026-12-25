@@ -760,7 +760,7 @@ export function rephraseWisdomQuestion(params = {}) {
 
 /** 星盘 AI 基础/深度解读：POST /community/astrology/interpret { scene: basic|deep } */
 export function interpretAstrology(params = {}) {
-	const scene = params.scene === 'deep' || params.scene === 'basic-cards' || params.scene === 'natal-elements' || params.scene === 'sky-events' || params.scene === 'transit-fortune' || params.scene === 'transit-mind'
+	const scene = params.scene === 'deep' || params.scene === 'basic-cards' || params.scene === 'natal-elements' || params.scene === 'sky-events' || params.scene === 'transit-fortune' || params.scene === 'transit-mind' || params.scene === 'constellation-profile'
 		? params.scene : 'basic'
 	return request({
 		url: '/community/astrology/interpret',
@@ -844,6 +844,40 @@ export function getAstrologyBasicReadingCache(params = {}) {
 			scene,
 			cacheDate: params.cacheDate || '',
 			cacheKey: params.cacheKey || ''
+		},
+		timeout: 20000
+	})
+}
+
+/**
+ * 资料保存后同步生成 AI 解读并落库（摘要未变化时后端直接复用，不重复调用模型）
+ * POST /community/profile-interpretation/sync
+ */
+export function syncProfileInterpretation(params = {}) {
+	return request({
+		url: '/community/profile-interpretation/sync',
+		method: 'POST',
+		data: {
+			archiveId: params.archiveId,
+			type: params.type || 'xingzuo',
+			summary: params.summary || '',
+			force: !!params.force
+		},
+		timeout: 120000
+	})
+}
+
+/**
+ * 只读查询资料 AI 解读（只查表，不实时调用模型）
+ * POST /community/profile-interpretation/get
+ */
+export function getProfileInterpretation(params = {}) {
+	return request({
+		url: '/community/profile-interpretation/get',
+		method: 'POST',
+		data: {
+			archiveId: params.archiveId,
+			type: params.type || 'xingzuo'
 		},
 		timeout: 20000
 	})

@@ -1,6 +1,9 @@
 // 星座 / 生辰盘式共用逻辑 mixin：档案加载、星盘计算与展示数据全部集中在这里
 import { computeChart, houseIdForLongitude } from '@/common/astro/chart.js'
 import { SIGN_BY_KEY } from '@/common/astro/data.js'
+import { getProfileInterpretation } from '@/api/community.js'
+import { parseConstellationContent } from '@/common/astro/constellationContent.js'
+import { loadAstroProfiles } from '@/utils/astroArchive.js'
 import { useUserStore } from '@/store/user.js'
 
 const PROFILES_KEY = 'rikalm_astro_profiles_v1'
@@ -120,6 +123,11 @@ export default {
 			hasProfileRecord: false,
 			profile: null,
 			chart: null,
+			// 星座页 AI 解读结果（未生成或失败时回落到本地按盘计算的文案）
+			aiReading: null,
+			aiLoadSeq: 0,
+			birthTimeEstimated: false,
+			birthCityEstimated: false,
 			aiQuestion: '',
 			topics: [
 				{
@@ -323,6 +331,7 @@ export default {
 			return this.moonSign ? this.moonSign.name : ''
 		},
 		headline() {
+			if (this.aiReading && this.aiReading.headline) return this.aiReading.headline
 			const chart = this.chart
 			if (!chart || !chart.sun || !chart.moon) return '独一无二的你'
 			const sunWord = SUN_TONE[chart.sun.element] || '独特'
@@ -330,6 +339,7 @@ export default {
 			return sunWord + moonWord + '派'
 		},
 		heroSub() {
+			if (this.aiReading && this.aiReading.heroSub) return this.aiReading.heroSub
 			return (this.chart && this.chart.signatureText) || ''
 		},
 		elementPercents() {
@@ -378,31 +388,33 @@ export default {
 					key,
 					icon: PLANET_ICONS[key] || '',
 					title: placement.name + '·' + placement.signName,
-					phrase: PLANET_PHRASES[key] || '',
+					phrase: (this.aiReading && this.aiReading[key + 'Keyword']) || PLANET_PHRASES[key] || '',
 					bg: PLANET_CELL_BG[key] || '#f6f2ff'
 				}
 			}).filter(Boolean)
 		},
 		faces() {
+			const ai = this.aiReading || {}
 			return [{
 				color: '#ff9f43',
 				label: '第一印象',
-				text: '大家还在犹豫时，你已经说了「我先来」。'
+				text: ai.firstImpression || '大家还在犹豫时，你已经说了「我先来」。'
 			}, {
 				color: '#feca57',
 				label: '内心独白',
-				text: '答应得很快，其实心里早就想过好几遍。'
+				text: ai.innerVoice || '答应得很快，其实心里早就想过好几遍。'
 			}, {
 				color: '#a29bfe',
 				label: '隐藏技能',
-				text: '计划被打乱，你总能找出最要紧的那件事。'
+				text: ai.hiddenSkill || '计划被打乱，你总能找出最要紧的那件事。'
 			}, {
 				color: '#c8a2e8',
 				label: '被爱的小事',
-				text: '随口提过的喜好被记住，你会开心很久。'
+				text: ai.lovedMoment || '随口提过的喜好被记住，你会开心很久。'
 			}]
 		},
 		secretBubbles() {
+			const ai = this.aiReading || {}
 			const sun = this.sunSign
 			const moon = this.moonSign
 			const asc = this.ascSign
@@ -410,14 +422,20 @@ export default {
 			if (asc) {
 				list.push({
 					lead: '刚认识时',
-					text: '你会先用' + asc.keywords[0] + '的一面打开话题，让大家放松下来。'
+					text: ai.meetingSecret || ('你会先用' + asc.keywords[0] + '的一面打开话题，让大家放松下来。')
 				})
 			}
 			if (moon) {
-				list.push({ lead: '喜欢一个人', text: '你会' + moon.gift + '，把在乎悄悄藏进细节里。' })
+				list.push({
+					lead: '喜欢一个人',
+					text: ai.loveSecret || ('你会' + moon.gift + '，把在乎悄悄藏进细节里。')
+				})
 			}
 			if (sun) {
-				list.push({ lead: '需要陪伴时', text: '别硬撑，试着说「今晚可以陪我走走吗？」' })
+				list.push({
+					lead: '需要陪伴时',
+					text: ai.comfortSecret || '别硬撑，试着说「今晚可以陪我走走吗？」'
+				})
 			}
 			return list
 		},
@@ -448,11 +466,13 @@ export default {
 			}
 		},
 		dailyTitle() {
+			if (this.aiReading && this.aiReading.dailyTitle) return this.aiReading.dailyTitle
 			const daily = this.daily
 			if (!daily) return '月亮今日行程'
 			return '月亮在' + daily.moon.signName
 		},
 		dailyDesc() {
+			if (this.aiReading && this.aiReading.dailyDesc) return this.aiReading.dailyDesc
 			const daily = this.daily
 			if (!daily) return ''
 			const weather = MOON_WEATHER[daily.moon.element] || '情绪如常流动'
@@ -461,20 +481,33 @@ export default {
 			return weather + '。' + houseText + '把注意力轻轻放在这里就好。'
 		},
 		dailyTags() {
+			if (this.aiReading && Array.isArray(this.aiReading.dailyTags) && this.aiReading.dailyTags.length) {
+				return this.aiReading.dailyTags
+			}
 			const daily = this.daily
 			if (!daily) return []
 			const tags = ['月亮·' + daily.moon.signShort, daily.moon.element + '象日']
 			if (daily.houseName) tags.push(daily.houseName)
 			return tags
 		},
-		/** 幸运色 / 幸运物：跟随主导四象变化 */
+		/** 幸运色 / 幸运物：优先 AI 按盘面与当日行运生成，未生成时跟随主导四象 */
 		lucky() {
 			const ele = (this.dominant && this.dominant.element) || '土'
-			return LUCKY_MAP[ele] || LUCKY_MAP['土']
+			const fallback = LUCKY_MAP[ele] || LUCKY_MAP['土']
+			const ai = this.aiReading
+			if (ai && ai.luckyColorName && ai.luckyItem) {
+				return {
+					colorName: ai.luckyColorName,
+					hex: /^#[0-9a-fA-F]{6}$/.test(ai.luckyColorHex || '') ? ai.luckyColorHex : fallback.hex,
+					item: ai.luckyItem
+				}
+			}
+			return fallback
 		},
 		planetRows() {
 			const chart = this.chart
 			if (!chart) return []
+			const ai = this.aiReading || {}
 			return PERSONAL_KEYS.map(key => {
 				const placement = chart.placements.find(item => item.key === key)
 				if (!placement) return null
@@ -487,13 +520,14 @@ export default {
 					color: placement.color,
 					signName: sign.name,
 					themeShort: PLANET_SHORT_THEME[key] || '',
-					desc: '你自带' + sign.gift + '。'
+					desc: ai[key + 'Desc'] || ('你自带' + sign.gift + '。')
 				}
 			}).filter(Boolean)
 		},
 		houseRows() {
 			const chart = this.chart
 			if (!chart) return []
+			const ai = this.aiReading || {}
 			return HOUSE_PLANET_KEYS.map(key => {
 				const placement = chart.placements.find(item => item.key === key)
 				if (!placement || !placement.houseId) return null
@@ -504,7 +538,7 @@ export default {
 					color: placement.color,
 					title: placement.name + '落第 ' + placement.houseId + ' 宫',
 					theme: HOUSE_SHORT_THEME[placement.houseId] || '',
-					desc: '生活课题围绕' + (house ? house.field : '这一宫的领域') + '。'
+					desc: ai[key + 'HouseDesc'] || ('生活课题围绕' + (house ? house.field : '这一宫的领域') + '。')
 				}
 			}).filter(Boolean)
 		},
@@ -574,44 +608,77 @@ export default {
 		toastDevelop() {
 			uni.showToast({ title: '话题广场开发中', icon: 'none' })
 		},
-		loadChart() {
+		async loadChart() {
+			const seq = ++this.aiLoadSeq
 			let stored = []
 			let active = ''
 			try {
-				stored = uni.getStorageSync(PROFILES_KEY) || []
+				stored = await loadAstroProfiles()
 				active = uni.getStorageSync(ACTIVE_KEY) || ''
 			} catch (e) {}
 			if (!Array.isArray(stored)) stored = []
-			// 出生时间/地点已是选填：只要求出生日期即可选中档案
-			const chosen = stored.find(item => item && item.id === active) ||
+			// 出生时间/地点已是选填：只要求出生日期即可选中档案；与社区档案条共用 active id
+			const chosen = stored.find(item => item && String(item.id) === String(active)) ||
 				stored.find(item => item && item.birthDate)
 			if (!chosen) {
+				this.aiReading = null
 				this.loadError = ''
 				this.hasProfileRecord = false
 				this.ready = false
 				return
 			}
+			try {
+				uni.setStorageSync(ACTIVE_KEY, chosen.id)
+			} catch (e) {}
 			this.hasProfileRecord = true
 			const safeProfile = JSON.parse(JSON.stringify(chosen))
 			// 缺省出生信息按默认值估算排盘，并提示用户补全
 			const hints = []
-			if (!safeProfile.birthTime) {
+			this.birthTimeEstimated = !safeProfile.birthTime
+			if (this.birthTimeEstimated) {
 				safeProfile.birthTime = DEFAULT_BIRTH_TIME
 				hints.push('出生时间未填写，按中午 ' + DEFAULT_BIRTH_TIME + ' 估算')
 			}
-			if (!Number.isFinite(Number(safeProfile.lat)) || !Number.isFinite(Number(safeProfile.lng))) {
+			this.birthCityEstimated = !Number.isFinite(Number(safeProfile.lat)) ||
+				!Number.isFinite(Number(safeProfile.lng))
+			if (this.birthCityEstimated) {
 				safeProfile.lat = DEFAULT_CITY.lat
 				safeProfile.lng = DEFAULT_CITY.lng
 				hints.push('出生地点未填写，按' + DEFAULT_CITY.name + '估算')
 			}
 			this.birthHint = hints.length ? '出生信息不完整：' + hints.join('；') + '。' : ''
 			try {
+				this.aiReading = null
 				this.profile = safeProfile
 				this.chart = computeChart(this.profile)
 				this.ready = true
+				if (this.constellationAiEnabled && seq === this.aiLoadSeq) {
+					this.loadAiReading()
+				}
 			} catch (e) {
 				this.loadError = (e && e.message) || '星盘档案无法计算'
 				this.ready = false
+			}
+		},
+		/** 从解读表只读加载已生成的星座内容（不实时调用模型）；没有记录时保留本地盘面兜底文案 */
+		async loadAiReading() {
+			if (!this.ready || !this.chart || !this.profile || !this.profile.id) return
+			// 未登录时直接展示本地盘面文案，避免触发 401 登录跳转
+			if (!useUserStore().isLogin) return
+			const seq = this.aiLoadSeq
+			try {
+				const res = await getProfileInterpretation({
+					archiveId: this.profile.id,
+					type: 'xingzuo'
+				})
+				if (seq !== this.aiLoadSeq) return
+				if (res && res.found && res.content) {
+					const mapped = parseConstellationContent(res.content)
+					if (mapped) this.aiReading = mapped
+				}
+			} catch (e) {
+				// 查询异常时保留本地盘面文案，页面不出现空白
+				console.warn('读取星座解读失败，使用本地盘面文案', e)
 			}
 		}
 	}

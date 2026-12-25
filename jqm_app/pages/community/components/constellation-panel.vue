@@ -19,7 +19,7 @@
 					<view class="hero-copy">
 						<view class="hero-kicker">
 							<image class="hero-star" src="/static/xingzuo/top_star.svg" mode="aspectFit" />
-							<text class="hero-kicker-text">我的星座原型</text>
+							<text class="hero-kicker-text">{{ profileName }}的星座原型</text>
 						</view>
 						<text class="hero-headline">{{ headline }}</text>
 						<text class="hero-sub">{{ heroSub }}</text>
@@ -100,7 +100,7 @@
 
 				<!-- 我的性格关键词：2×3 星体卡片 -->
 				<view class="kw-section">
-					<text class="section-title">我的性格关键词</text>
+					<text class="section-title">{{ profileName }}的性格关键词</text>
 					<view class="kw-grid">
 						<view v-for="card in keywordCards" :key="'kw-' + card.key" class="kw-cell"
 							:style="{ background: card.bg }">
@@ -247,7 +247,7 @@
 					</view>
 				</view>
 
-				<text class="foot-note">星座解读由本机星盘档案生成 · 深度解读与合盘请进星盘</text>
+				<text class="foot-note">星座解读由 AI 结合当前星盘档案生成 · 深度解读与合盘请进星盘</text>
 			</view>
 		</template>
 	</view>
@@ -258,7 +258,13 @@
 
 	// 「星座」盘式内容组件：hero 头部 + 星座解读正文
 	export default {
-		mixins: [base]
+		mixins: [base],
+		data() {
+			return {
+				// 标记本组件需要 AI 星座页解读（与生辰页共用 mixin 但互不影响）
+				constellationAiEnabled: true
+			}
+		}
 	}
 </script>
 

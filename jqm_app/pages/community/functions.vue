@@ -43,6 +43,7 @@
 <script>
 	import ConstellationPanel from './components/constellation-panel.vue'
 	import ShengchenPanel from './components/shengchen-panel.vue'
+	import { loadAstroProfiles } from '@/utils/astroArchive.js'
 	import { useUserStore } from '@/store/user.js'
 
 	// 盘式 Tab：key 用于路由 ?tab= 参数，label 用于展示
@@ -64,6 +65,13 @@
 	const PROFILES_KEY = 'rikalm_astro_profiles_v1'
 	const ACTIVE_KEY = 'rikalm_astro_active_profile_v1'
 
+	// 档案内容签名：用于识别「同一档案 id 但资料被修改」的场景
+	function profileSign(item) {
+		if (!item) return ''
+		return [item.id, item.name, item.birthDate, item.birthTime, item.lat, item.lng, item.city, item.gender, item.mbti]
+			.map(v => (v === undefined || v === null) ? '' : String(v)).join('|')
+	}
+
 	// 星座 / 生辰盘式容器页：?tab=xxx 切换盘式并渲染对应内容组件
 	export default {
 		components: {
@@ -74,7 +82,10 @@
 			return {
 				tabKey: 'xingzuo',
 				reloadTick: 0,
-				profileName: '未设置'
+				profileName: '未设置',
+				renderedProfileId: '',
+				renderedProfileSign: '',
+				shownOnce: false
 			}
 		},
 		computed: {
@@ -98,6 +109,15 @@
 				this.tabKey = options.tab
 			}
 			this.loadProfileName()
+		},
+		onShow() {
+			// 首次 onShow 由子组件 mounted 自行加载，避免重复触发两次 AI 请求；
+			// 之后从档案页/社区返回时，若当前档案变化再重建内容组件
+			if (!this.shownOnce) {
+				this.shownOnce = true
+				return
+			}
+			this.syncCurrentProfile()
 		},
 		methods: {
 			onKindTab(tab) {
@@ -157,10 +177,32 @@
 				} catch (e) {}
 				if (!Array.isArray(stored)) stored = []
 				// 与星座页 loadChart 相同的取档案逻辑：先按 active id 找，找不到取第一个有出生日期的
-				const chosen = stored.find(item => item && item.id === active) ||
+				const chosen = stored.find(item => item && String(item.id) === String(active)) ||
 					stored.find(item => item && item.birthDate)
+				this.renderedProfileId = chosen ? String(chosen.id) : ''
+				this.renderedProfileSign = profileSign(chosen)
 				this.profileName = (chosen && chosen.name) ||
 					(useUserStore().userInfo && useUserStore().userInfo.nickname) || '未设置'
+			},
+			async syncCurrentProfile() {
+				let stored = []
+				let active = ''
+				try {
+					stored = await loadAstroProfiles()
+					active = uni.getStorageSync(ACTIVE_KEY) || ''
+				} catch (e) {}
+				if (!Array.isArray(stored)) stored = []
+				const chosen = stored.find(item => item && String(item.id) === String(active)) ||
+					stored.find(item => item && item.birthDate)
+				const nextId = chosen ? String(chosen.id) : ''
+				const nextSign = profileSign(chosen)
+				this.profileName = (chosen && chosen.name) ||
+					(useUserStore().userInfo && useUserStore().userInfo.nickname) || '未设置'
+				if (nextId !== this.renderedProfileId || nextSign !== this.renderedProfileSign) {
+					this.renderedProfileId = nextId
+					this.renderedProfileSign = nextSign
+					this.reloadTick++
+				}
 			}
 		}
 	}
