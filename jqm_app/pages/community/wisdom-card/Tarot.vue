@@ -570,11 +570,8 @@ const stars = Array.from({ length: 144 }, (_, j) => {
 let pointer,
   pointerMoved = false;
 const innerAngle = ref(0);
-const paperLayers = Array.from(
-  { length: 9 },
-  (_, i) => +(-1.8 + i * 0.45).toFixed(2),
-);
 const revealCard = ref(null);
+const edgeFacets = ref([]);
 const cornerFacets = ref([]);
 function updateCornerFacets() {
   const el = revealCard.value;
@@ -611,6 +608,41 @@ function updateCornerFacets() {
       });
     }
   }
+  // 仅保留 4px 真实侧边，避免多层整面白片在大角度透视下错位露出
+  edgeFacets.value = [
+    {
+      left: "0px",
+      top: ry + "px",
+      width: "4px",
+      height: h - 2 * ry + "px",
+      marginLeft: "-2px",
+      transform: "rotateY(90deg)",
+    },
+    {
+      left: w + "px",
+      top: ry + "px",
+      width: "4px",
+      height: h - 2 * ry + "px",
+      marginLeft: "-2px",
+      transform: "rotateY(90deg)",
+    },
+    {
+      left: rx + "px",
+      top: "0px",
+      width: w - 2 * rx + "px",
+      height: "4px",
+      marginTop: "-2px",
+      transform: "rotateX(90deg)",
+    },
+    {
+      left: rx + "px",
+      top: h + "px",
+      width: w - 2 * rx + "px",
+      height: "4px",
+      marginTop: "-2px",
+      transform: "rotateX(90deg)",
+    },
+  ];
   cornerFacets.value = list;
 }
 const currentBack = computed(
@@ -999,10 +1031,10 @@ onBeforeUnmount(() => {
               :style="{ transform: 'rotateY(' + innerAngle + 'deg)' }"
             >
               <div
-                v-for="(z, i) in paperLayers"
-                :key="'paper-' + i"
-                class="paper-layer"
-                :style="{ transform: 'translateZ(' + z + 'px)' }"
+                v-for="(style, i) in edgeFacets"
+                :key="'edge-' + i"
+                class="card-edge"
+                :style="style"
               ></div>
               <div
                 v-for="(style, i) in cornerFacets"
@@ -1486,12 +1518,10 @@ TEXTAREA {
   transition: transform 1s cubic-bezier(0.2, 0.75, 0.25, 1);
   will-change: transform;
 }
-.paper-layer {
+.card-edge {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
   background: #ffffff;
-  box-shadow: 0 0 0 0.8px #ffffff;
+  pointer-events: none;
 }
 .corner-facet {
   position: absolute;
