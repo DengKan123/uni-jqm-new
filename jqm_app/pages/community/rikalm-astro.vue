@@ -82,6 +82,62 @@
 					this.frameSynced = true
 					this.stopHandshake()
 				}
+				if (data.type === 'discuss') this.openLegacyDiscussion(data)
+				if (data.type === 'full-reading') this.openLegacyReading(data)
+			},
+			async openLegacyDiscussion(data) {
+				const context = data && data.context
+				if (context && context.dimension && context.typeKey) {
+					try {
+						uni.setStorageSync('rikalm_astrology_comment_context_v1', {
+							dimension: context.dimension,
+							typeKey: context.typeKey,
+							typeLabel: context.typeLabel || '',
+							signLabel: context.signLabel || '',
+							summary: context.summary || ''
+						})
+					} catch (e) {}
+					await this.syncLegacyCommentPermission(context)
+					uni.navigateTo({
+						url: '/pages/community/astrology-personality-comments?dimension=' +
+							encodeURIComponent(context.dimension) + '&typeKey=' + encodeURIComponent(context.typeKey)
+					})
+					return
+				}
+				// 新盘式没有旧版同类房间时，仍回到旧星盘页面，不用本机演示讨论。
+				this.openLegacyReading(data)
+			},
+			async syncLegacyCommentPermission(context) {
+				let token = ''
+				try { token = uni.getStorageSync('token') || '' } catch (e) {}
+				if (!token || typeof token !== 'string') return
+				const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }
+				try {
+					if (context.identity && context.dimension === 'element') {
+						// 旧评论区的「物质型 / 情感型」等房间依赖旧的人格档案权限。
+						await fetch(BASE_URL + '/community/astrology/personality/member', {
+							method: 'POST', headers, body: JSON.stringify(context.identity)
+						})
+					}
+					if (Array.isArray(context.natalItems) && context.natalItems.length) {
+						// 旧版进入本命解读时会同步整张盘的 sign / house / aspect 准入，这里沿用同一接口。
+						await fetch(BASE_URL + '/community/astrology/natal-interpretations/sync-membership', {
+							method: 'POST', headers, body: JSON.stringify({ items: context.natalItems })
+						})
+					}
+				} catch (e) {}
+			},
+			openLegacyReading(data) {
+				const kindMap = {
+					'天象': 'sky', '本命': 'natal', '行运': 'transit', '三限': 'tertiary', '次限': 'secondary',
+					'月返': 'lunarReturn', '日返': 'solarReturn', '日弧': 'solarArc', '法达': 'firdaria',
+					'小限': 'profections', '重置': 'relocation'
+				}
+				let kind = kindMap[data.chartKey] || ''
+				if (!kind && /^比较盘/.test(data.chartKey || '')) kind = 'synastry'
+				let url = '/pages/community/astrology-chart?view=reading'
+				if (kind) url += '&kind=' + kind
+				uni.navigateTo({ url })
 			},
 			goBack() {
 				if (getCurrentPages().length > 1) uni.navigateBack()

@@ -393,10 +393,131 @@ function point(x) {
 function aspect(x) {
   show('相位详情', x);
 }
-function discuss(s) {
+const legacyObjectKeys = ['sun','moon','mercury','venus','mars','jupiter','saturn','uranus','neptune','pluto','ascendant','descendant','imumcoeli','midheaven','northnode','southnode','fortune','vertex','eastpoint','lilith','chiron','juno','ceres','vesta','pallas'];
+const legacyAspectKeys = ['conjunction','sextile','square','trine','opposition','semisextile','semisquare','', 'sesquiquadrate','', 'quincunx'];
+const legacySignKeys = ['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
+function legacyNatalItems() {
+  const items = [];
+  const seen = {};
+  function add(category, itemKey, title) {
+    if (seen[category + ':' + itemKey]) return;
+    seen[category + ':' + itemKey] = true;
+    items.push({ category, itemKey, title });
+  }
+  for (let idx = 0; idx < legacyObjectKeys.length; idx++) {
+    const key = legacyObjectKeys[idx], lon = m.value.l[idx];
+    if (!Number.isFinite(lon)) continue;
+    const signIndex = sg(lon);
+    add('sign', key + ':' + legacySignKeys[signIndex], names[idx] + '·' + signs[signIndex]);
+    if (!['ascendant', 'midheaven', 'descendant', 'imumcoeli'].includes(key)) {
+      const h = house(lon, ch.value.h);
+      add('house', key + ':' + h, names[idx] + '·' + h + '宫');
+    }
+  }
+  for (const x of ch.value.asp || []) {
+    const aspectKey = legacyAspectKeys[x.k];
+    const first = legacyObjectKeys[x.i], second = legacyObjectKeys[x.j];
+    if (!aspectKey || !first || !second) continue;
+    const ordered = first < second ? [first, second] : [second, first];
+    add('aspect', ordered[0] + ':' + ordered[1] + ':' + aspectKey, names[x.i] + ' ' + aspNames[x.k] + ' ' + names[x.j]);
+  }
+  return items;
+}
+function legacyCommentContext(topic, extra) {
+  const context = extra || (topic === '四象分布' ? { kind: 'elements' } : topic === '月亮' ? { kind: 'moon' } : null);
+  if (!context) return null;
+  // 旧评论房间中的性格/星座/落宫/相位类型来自旧版本命盘逻辑；其他盘式回退到旧星盘页。
+  if (key.value !== '本命') return null;
+  if (context.kind === 'elements') {
+    // 沿用旧页的主导元素判定：从火、土、风、水顺序比较，同数时取更靠前者。
+    const nums = {};
+    counts.value.forEach((x) => { nums[x.k] = x.num; });
+    let dominant = 0;
+    for (const k of [0, 1, 2, 3]) if ((nums[k] || 0) > (nums[dominant] || 0)) dominant = k;
+    const typeKey = ['fire', 'earth', 'air', 'water'][dominant];
+    const activeCount = (nums[0] || 0) + (nums[2] || 0), passiveCount = (nums[1] || 0) + (nums[3] || 0);
+    return {
+      dimension: 'element',
+      typeKey,
+      typeLabel: ['动力型', '物质型', '社交型', '情感型'][dominant],
+      signLabel: '',
+      summary: '',
+      identity: { polarityType: activeCount >= passiveCount ? 'active' : 'passive', elementType: typeKey },
+    };
+  }
+  if (context.kind === 'moon') {
+    const h = house(m.l[1], ch.h);
+    return {
+      dimension: 'house',
+      typeKey: 'moon:' + h,
+      typeLabel: '月亮·' + h + '宫',
+      signLabel: '',
+      summary: story(m, 1, ch.h),
+      natalItems: legacyNatalItems(),
+    };
+  }
+  if (context.kind === 'point') {
+    const key = legacyObjectKeys[context.index];
+    if (!key) return null;
+    const source = context.w ? ch.inner : m;
+    const h = house(source.l[context.index], ch.h);
+    return {
+      dimension: 'house',
+      typeKey: key + ':' + h,
+      typeLabel: names[context.index] + '·' + h + '宫',
+      signLabel: '',
+      summary: story(source, context.index, ch.h),
+      natalItems: legacyNatalItems(),
+    };
+  }
+  if (context.kind === 'aspect' && context.aspect) {
+    const x = context.aspect;
+    const first = legacyObjectKeys[x.i];
+    const second = legacyObjectKeys[x.j];
+    const aspectKey = legacyAspectKeys[x.k];
+    if (!first || !second || !aspectKey) return null;
+    const ordered = first < second ? [first, second] : [second, first];
+    return {
+      dimension: 'aspect',
+      typeKey: ordered[0] + ':' + ordered[1] + ':' + aspectKey,
+      typeLabel: names[x.i] + ' ' + aspNames[x.k] + ' ' + names[x.j],
+      signLabel: '',
+      summary: aspectText(x),
+      natalItems: legacyNatalItems(),
+    };
+  }
+  return null;
+}
+function discuss(s, extra = null) {
+  if (window.parent !== window) {
+    window.parent.postMessage({
+      source: 'rikalm-astro',
+      type: 'discuss',
+      topic: s,
+      context: legacyCommentContext(s, extra),
+      chartKey: key.value,
+      pairing: pairing.value,
+    }, '*');
+    return;
+  }
   topic.value = s;
   text.value = '';
   show('参与讨论');
+}
+function fullReading(section, value) {
+  if (window.parent !== window) {
+    window.parent.postMessage({
+      source: 'rikalm-astro',
+      type: 'full-reading',
+      section,
+      chartKey: key.value,
+      pairing: pairing.value,
+    }, '*');
+    return;
+  }
+  if (section === 'elements') route('params');
+  else if (section === 'moon') point({ i: 1, w: 0 });
+  else if (section === 'aspect' && value) aspect(value);
 }
 function post() {
   if (!text.value.trim()) return;
@@ -1012,7 +1133,7 @@ watch(
               </div>
               <div class="foot">
                 <b><span class="pink">✦</span>　精选评论</b
-                ><button @click="discuss('四象分布')">
+                ><button @click="discuss('四象分布', { kind: 'elements' })">
                   全部 {{ 1 + (u.comments[key + ' · 四象分布']?.length || 0) }} <ChevronRight />
                 </button>
               </div>
@@ -1024,8 +1145,8 @@ watch(
                 </div>
               </div>
               <div class="foot no">
-                <button @click="discuss('四象分布')"><MessageCircleMore />参与讨论</button
-                ><button @click="route('params')">完整解读 <ChevronRight /></button>
+                <button @click="discuss('四象分布', { kind: 'elements' })"><MessageCircleMore />参与讨论</button
+                ><button @click="fullReading('elements')">完整解读 <ChevronRight /></button>
               </div>
             </article>
             <article v-else-if="!ch.inner || !feed.length">
@@ -1033,8 +1154,8 @@ watch(
               <b>{{ houses[house(m.l[1], ch.h) - 1] }}</b>
               <p>{{ story(m, 1, ch.h) }}</p>
               <div class="foot">
-                <button @click="discuss('月亮')">参与讨论</button
-                ><button @click="point({ i: 1, w: 0 })">完整解读 ›</button>
+                <button @click="discuss('月亮', { kind: 'moon' })">参与讨论</button
+                ><button @click="fullReading('moon')">完整解读 ›</button>
               </div>
             </article>
             <button v-if="pairing || i === 1" class="soft" @click="pairing ? relation(1) : route('个人报告')">
@@ -1073,8 +1194,8 @@ watch(
               </div>
               <p>{{ aspectText(x) }}</p>
               <div class="foot">
-                <button @click="discuss(x.txt)"><MessageCircleMore />参与讨论</button
-                ><button @click="aspect(x)">完整解读 <ChevronRight /></button>
+                <button @click="discuss(x.txt, { kind: 'aspect', aspect: x })"><MessageCircleMore />参与讨论</button
+                ><button @click="fullReading('aspect', x)">完整解读 <ChevronRight /></button>
               </div>
             </article> </template
         ></template></div
@@ -1530,7 +1651,7 @@ watch(
           @click="aspect(x)"
         >
           {{ x.txt }} <small class="ml">偏差 {{ x.e.toFixed(2) }}°</small><ChevronRight /></button
-        ><button class="main" @click="discuss(names[sel.i])">参与讨论</button></template
+        ><button class="main" @click="discuss(names[sel.i], { kind: 'point', index: sel.i, w: sel.w || 0 })">参与讨论</button></template
       >
       <template v-else-if="modal === '相位详情'"
         ><h3>
@@ -1539,7 +1660,7 @@ watch(
         <p>{{ aspectText(sel) }}</p>
         <button class="line" v-for="(v, j) in [sel.i, sel.j]" @click="point({ i: v, w: ch.inner ? j : 0 })">
           {{ position(j && ch.inner ? ch.inner : m, v, ch.h) }}<ChevronRight class="ml" /></button
-        ><button class="main" @click="discuss(sel.txt)">参与讨论</button></template
+        ><button class="main" @click="discuss(sel.txt, { kind: 'aspect', aspect: sel })">参与讨论</button></template
       >
       <template v-else-if="modal === '放大星盘'"
         ><div class="zoom">
